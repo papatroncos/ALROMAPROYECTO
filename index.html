@@ -172,14 +172,18 @@
     .textbox-stack {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 10px;
     }
 
     .textbox-row {
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    .textbox-row .combo-wrapper {
+      flex: 1;
+      min-width: 0;
     }
 
     .textbox-row input[type="text"] {
@@ -189,7 +193,7 @@
 
     .textbox-row input[type="text"][readonly] {
       background: var(--surface-subtle);
-      cursor: default;
+      cursor: pointer;
     }
 
     .textbox-row.highlight input[type="text"] {
@@ -525,35 +529,8 @@
         <span class="counter-pill" id="registered-count">0 añadidas</span>
       </div>
 
-      <form id="person-form" novalidate>
-        <label class="field-label" for="person-input">Nombre y apellidos</label>
-        <div class="combo-wrapper" id="s1-combo-wrapper">
-          <input
-            type="text"
-            id="person-input"
-            class="combo-input"
-            role="combobox"
-            autocomplete="off"
-            aria-expanded="false"
-            aria-autocomplete="list"
-            aria-controls="s1-combo-listbox"
-            aria-describedby="register-feedback"
-            placeholder="Ej. Carlos Mendoza Quispe"
-          />
-          <button
-            type="button"
-            id="s1-combo-toggle"
-            class="combo-toggle"
-            aria-label="Abrir menú desplegable de personas añadidas"
-            disabled
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6"></path>
-            </svg>
-          </button>
-          <ul id="s1-combo-listbox" class="combo-listbox" role="listbox" hidden></ul>
-        </div>
-      </form>
+      <label class="field-label" for="s1-active-input">Nombre y apellidos</label>
+      <div id="s1-boxes" class="textbox-stack"></div>
 
       <div id="register-feedback" class="feedback" role="alert" aria-live="polite">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -563,8 +540,6 @@
         </svg>
         <span id="register-feedback-text"></span>
       </div>
-
-      <div id="s1-boxes" class="textbox-stack" hidden></div>
 
       <div class="sub-section">
         <div class="card-header" style="margin-bottom: 10px;">
@@ -639,13 +614,13 @@
     (function () {
       const STORAGE_KEY = "alroma_personas_state_v1";
 
+      const MAX_S1_BOXES = 3;
+
       const state = {
         // { id: string, name: string }
         registered: [],
-        // Cuadros generados visibles en el Paso 1
+        // Cuadros secuenciales en el Paso 1 (máximo 3)
         section1Ids: [],
-        // Última persona recién añadida que sigue viéndose en el input principal hasta que se escriba otro nombre
-        pendingPerson: null,
         s1EditingId: null,
         // Lista seleccionada en el Paso 1
         s1SelectedIds: [],
@@ -655,8 +630,6 @@
         s2EditingId: null,
       };
 
-      const form = document.getElementById("person-form");
-      const input = document.getElementById("person-input");
       const registerFeedback = document.getElementById("register-feedback");
       const registerFeedbackText = document.getElementById("register-feedback-text");
       const registeredCount = document.getElementById("registered-count");
@@ -738,15 +711,11 @@
 
       function saveState() {
         try {
-          const persistedS1 = [...state.section1Ids];
-          if (state.pendingPerson && !persistedS1.includes(state.pendingPerson.id)) {
-            persistedS1.unshift(state.pendingPerson.id);
-          }
           localStorage.setItem(
             STORAGE_KEY,
             JSON.stringify({
               registered: state.registered,
-              section1Ids: persistedS1,
+              section1Ids: state.section1Ids,
               s1SelectedIds: state.s1SelectedIds,
               selectedIds: state.selectedIds,
             })
@@ -782,9 +751,9 @@
           const validIds = new Set(state.registered.map((p) => p.id));
 
           if (Array.isArray(parsed.section1Ids)) {
-            state.section1Ids = parsed.section1Ids.filter((id) => validIds.has(id));
+            state.section1Ids = parsed.section1Ids.filter((id) => validIds.has(id)).slice(0, MAX_S1_BOXES);
           } else {
-            state.section1Ids = state.registered.map((p) => p.id);
+            state.section1Ids = state.registered.map((p) => p.id).slice(0, MAX_S1_BOXES);
           }
 
           if (Array.isArray(parsed.s1SelectedIds)) {
@@ -803,19 +772,22 @@
         }
       }
 
-      function showRegisterFeedback(message, type, shouldShake) {
+      function showRegisterFeedback(message, type, shouldShake, targetInput) {
         clearTimeout(registerSuccessTimer);
-        if (type === "error") {
-          input.classList.add("is-error");
-          input.setAttribute("aria-invalid", "true");
+        const activeTarget = targetInput || document.getElementById("s1-active-input");
+        s1Boxes.querySelectorAll("input.is-error").forEach((el) => {
+          el.classList.remove("is-error", "shake");
+          el.removeAttribute("aria-invalid");
+        });
+        if (type === "error" && activeTarget) {
+          activeTarget.classList.add("is-error");
+          activeTarget.setAttribute("aria-invalid", "true");
           if (shouldShake !== false) {
-            input.classList.remove("shake");
-            void input.offsetWidth;
-            input.classList.add("shake");
+            activeTarget.classList.remove("shake");
+            void activeTarget.offsetWidth;
+            activeTarget.classList.add("shake");
           }
-        } else {
-          input.classList.remove("is-error", "shake");
-          input.removeAttribute("aria-invalid");
+        } else if (type !== "error") {
           registerSuccessTimer = setTimeout(() => {
             clearRegisterFeedback();
           }, 2600);
@@ -826,8 +798,10 @@
 
       function clearRegisterFeedback() {
         clearTimeout(registerSuccessTimer);
-        input.classList.remove("is-error", "shake");
-        input.removeAttribute("aria-invalid");
+        s1Boxes.querySelectorAll("input.is-error").forEach((el) => {
+          el.classList.remove("is-error", "shake");
+          el.removeAttribute("aria-invalid");
+        });
         registerFeedback.className = "feedback";
         registerFeedbackText.textContent = "";
       }
@@ -925,10 +899,7 @@
         let activeIndex = -1;
 
         function getMatches() {
-          const query =
-            allowNewEntry && state.pendingPerson && inputEl.value === state.pendingPerson.name
-              ? ""
-              : inputEl.value;
+          const query = inputEl.readOnly ? "" : inputEl.value;
           return getFilteredSortedPeople(query);
         }
 
@@ -1025,7 +996,9 @@
         function choose(personId) {
           if (!personId) return;
           onSelect(personId);
-          if (!allowNewEntry) {
+          if (!inputEl.readOnly && !allowNewEntry) {
+            inputEl.value = "";
+          } else if (!inputEl.readOnly && allowNewEntry) {
             inputEl.value = "";
           }
           close();
@@ -1056,16 +1029,13 @@
         }
 
         inputEl.addEventListener("click", () => {
-          if (allowNewEntry && inputEl.value.trim() !== "") return;
+          if (allowNewEntry && !inputEl.readOnly && inputEl.value.trim() !== "") return;
           if (!isOpen) open();
         });
 
         inputEl.addEventListener("input", () => {
           activeIndex = allowNewEntry ? -1 : 0;
           if (onInputClear) onInputClear();
-          if (allowNewEntry && state.pendingPerson && inputEl.value === state.pendingPerson.name) {
-            return;
-          }
           open();
         });
 
@@ -1121,13 +1091,11 @@
           }
         });
 
-        document.addEventListener("click", (e) => {
-          if (!wrapper.contains(e.target)) {
-            close();
-          }
-        });
-
-        return { syncAvailability, close };
+        return {
+          syncAvailability,
+          close,
+          containsTarget: (target) => wrapper.contains(target),
+        };
       }
 
       function renderEditableList(config) {
@@ -1225,10 +1193,6 @@
               }
 
               person.name = result.name;
-              if (state.pendingPerson && state.pendingPerson.id === person.id) {
-                state.pendingPerson.name = result.name;
-                input.value = result.name;
-              }
               state.s1EditingId = null;
               state.s1SelectedEditingId = null;
               state.s2EditingId = null;
@@ -1290,35 +1254,130 @@
         });
       }
 
-      function highlightRow(listEl, personId) {
-        const existingRow = listEl.querySelector('[data-person-id="' + personId + '"]');
-        if (existingRow) {
-          existingRow.classList.add("highlight");
-          setTimeout(() => existingRow.classList.remove("highlight"), 1200);
+      const s1ComboControllers = [];
+
+      function createBoxComboMarkup(inputEl, isReadOnly, initialValue, placeholderText, ariaLabel) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "combo-wrapper";
+
+        inputEl.type = "text";
+        inputEl.className = "combo-input";
+        inputEl.setAttribute("role", "combobox");
+        inputEl.autocomplete = "off";
+        inputEl.setAttribute("aria-expanded", "false");
+        inputEl.setAttribute("aria-autocomplete", "list");
+        inputEl.setAttribute("aria-label", ariaLabel);
+        inputEl.value = initialValue;
+        inputEl.readOnly = isReadOnly;
+        if (placeholderText) {
+          inputEl.placeholder = placeholderText;
         }
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "combo-toggle";
+        toggleBtn.setAttribute("aria-label", "Abrir menú desplegable de personas añadidas");
+        toggleBtn.disabled = state.registered.length === 0;
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("width", "18");
+        svg.setAttribute("height", "18");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute("d", "m6 9 6 6 6-6");
+        svg.appendChild(path);
+        toggleBtn.appendChild(svg);
+
+        const listbox = document.createElement("ul");
+        listbox.className = "combo-listbox";
+        listbox.setAttribute("role", "listbox");
+        listbox.hidden = true;
+
+        wrapper.appendChild(inputEl);
+        wrapper.appendChild(toggleBtn);
+        wrapper.appendChild(listbox);
+
+        const comboCtrl = createComboController({
+          wrapper,
+          inputEl,
+          toggleEl: toggleBtn,
+          listboxEl: listbox,
+          allowNewEntry: true,
+          getBadgeIds: () => state.s1SelectedIds,
+          onSelect: (personId) => {
+            if (!isReadOnly) {
+              inputEl.value = "";
+            }
+            addPersonToS1Selected(personId);
+          },
+        });
+        s1ComboControllers.push(comboCtrl);
+
+        return { wrapper, comboCtrl };
       }
 
-      function flushPendingToSection1() {
-        if (!state.pendingPerson) return;
-        const pendingId = state.pendingPerson.id;
-        if (!state.section1Ids.includes(pendingId)) {
-          state.section1Ids.unshift(pendingId);
+      function addPersonToS1Selected(personId) {
+        if (state.s1SelectedIds.includes(personId)) {
+          showBannerFeedback(registerFeedback, registerFeedbackText, "Esta persona ya se encuentra en la lista seleccionada.", "info");
+          renderSection1Selected();
+          highlightRow(s1SelectedList, personId);
+          return;
         }
-        state.pendingPerson = null;
+
+        state.s1SelectedIds.push(personId);
+        clearRegisterFeedback();
+        saveState();
+        renderAll();
+      }
+
+      function submitNewPerson(sourceInput) {
+        if (state.section1Ids.length >= MAX_S1_BOXES) {
+          showRegisterFeedback("Máximo 3 cuadros permitidos.", "info", false, sourceInput);
+          return;
+        }
+
+        const result = validatePersonName(sourceInput.value, null);
+        if (!result.ok) {
+          showRegisterFeedback(result.message, "error", true, sourceInput);
+          sourceInput.focus();
+          if (sourceInput.value) {
+            sourceInput.select();
+          }
+          return;
+        }
+
+        const newPerson = {
+          id: createId(),
+          name: result.name,
+        };
+        state.registered.push(newPerson);
+        state.section1Ids.push(newPerson.id);
+
+        showRegisterFeedback("Añadido: " + newPerson.name, "success", false);
+        clearBannerFeedback(selectFeedback, selectFeedbackText);
+        saveState();
+        renderAll();
+
+        const nextInput = document.getElementById("s1-active-input");
+        if (nextInput) {
+          nextInput.focus();
+        }
       }
 
       function renderSection1Boxes() {
         s1Boxes.innerHTML = "";
+        s1ComboControllers.length = 0;
 
-        if (state.section1Ids.length === 0) {
-          s1Boxes.hidden = true;
-          return;
-        }
-
-        s1Boxes.hidden = false;
         const personById = new Map(state.registered.map((p) => [p.id, p]));
 
-        state.section1Ids.forEach((id) => {
+        state.section1Ids.forEach((id, idx) => {
           const person = personById.get(id);
           if (!person) return;
 
@@ -1327,11 +1386,12 @@
           row.dataset.personId = person.id;
 
           const boxInput = document.createElement("input");
-          boxInput.type = "text";
-          boxInput.value = person.name;
-          boxInput.setAttribute("aria-label", "Nombre añadido: " + person.name);
 
           if (state.s1EditingId === person.id) {
+            boxInput.type = "text";
+            boxInput.value = person.name;
+            boxInput.setAttribute("aria-label", "Editar nombre de " + person.name);
+
             const editForm = document.createElement("form");
             editForm.className = "edit-form";
 
@@ -1357,7 +1417,7 @@
             boxInput.addEventListener("input", () => {
               if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
                 boxInput.classList.add("is-error");
-                showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false);
+                showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
                 return;
               }
               boxInput.classList.remove("is-error");
@@ -1383,16 +1443,12 @@
               const result = validatePersonName(boxInput.value, person.id);
               if (!result.ok) {
                 boxInput.classList.add("is-error");
-                showBannerFeedback(registerFeedback, registerFeedbackText, result.message, "error");
+                showRegisterFeedback(result.message, "error", true, boxInput);
                 boxInput.focus();
                 return;
               }
 
               person.name = result.name;
-              if (state.pendingPerson && state.pendingPerson.id === person.id) {
-                state.pendingPerson.name = result.name;
-                input.value = result.name;
-              }
               state.s1EditingId = null;
               clearRegisterFeedback();
               saveState();
@@ -1407,7 +1463,13 @@
             return;
           }
 
-          boxInput.readOnly = true;
+          const { wrapper } = createBoxComboMarkup(
+            boxInput,
+            true,
+            person.name,
+            "",
+            "Persona " + (idx + 1) + ": " + person.name
+          );
 
           const editBtn = document.createElement("button");
           editBtn.type = "button";
@@ -1435,38 +1497,61 @@
             renderAll();
           });
 
-          row.appendChild(boxInput);
+          row.appendChild(wrapper);
           row.appendChild(editBtn);
           row.appendChild(deleteBtn);
           s1Boxes.appendChild(row);
         });
+
+        // Si hay menos de 3 cuadros, generamos el siguiente cuadro de texto secuencial con su menú desplegable
+        if (state.section1Ids.length < MAX_S1_BOXES) {
+          const activeRow = document.createElement("div");
+          activeRow.className = "textbox-row";
+
+          const activeInput = document.createElement("input");
+          activeInput.id = "s1-active-input";
+
+          const placeholder =
+            state.section1Ids.length === 0
+              ? "Ej. Carlos Mendoza Quispe"
+              : "Escribe otro nombre (" + (state.section1Ids.length + 1) + " de " + MAX_S1_BOXES + ")...";
+
+          const { wrapper, comboCtrl } = createBoxComboMarkup(
+            activeInput,
+            false,
+            "",
+            placeholder,
+            "Nombre y apellidos " + (state.section1Ids.length + 1)
+          );
+
+          activeInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.defaultPrevented) {
+              e.preventDefault();
+              comboCtrl.close();
+              submitNewPerson(activeInput);
+              return;
+            }
+            if (e.key === "Tab" && !e.shiftKey && activeInput.value.trim() !== "") {
+              e.preventDefault();
+              comboCtrl.close();
+              submitNewPerson(activeInput);
+            }
+          });
+
+          activeInput.addEventListener("input", () => {
+            if (activeInput.value && INVALID_CHAR_REGEX.test(activeInput.value)) {
+              showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, activeInput);
+              return;
+            }
+            if (registerFeedback.classList.contains("visible") && registerFeedback.classList.contains("error")) {
+              clearRegisterFeedback();
+            }
+          });
+
+          activeRow.appendChild(wrapper);
+          s1Boxes.appendChild(activeRow);
+        }
       }
-
-      const s1Combo = createComboController({
-        wrapper: document.getElementById("s1-combo-wrapper"),
-        inputEl: input,
-        toggleEl: document.getElementById("s1-combo-toggle"),
-        listboxEl: document.getElementById("s1-combo-listbox"),
-        allowNewEntry: true,
-        getBadgeIds: () => state.s1SelectedIds,
-        onSelect: (personId) => {
-          flushPendingToSection1();
-          input.value = "";
-
-          if (state.s1SelectedIds.includes(personId)) {
-            showBannerFeedback(registerFeedback, registerFeedbackText, "Esta persona ya se encuentra en la lista seleccionada.", "info");
-            saveState();
-            renderAll();
-            highlightRow(s1SelectedList, personId);
-            return;
-          }
-
-          state.s1SelectedIds.push(personId);
-          clearRegisterFeedback();
-          saveState();
-          renderAll();
-        },
-      });
 
       const s2Combo = createComboController({
         wrapper: document.getElementById("combo-wrapper"),
@@ -1489,12 +1574,15 @@
         },
       });
 
-      function renderSection1() {
-        const count = state.registered.length;
-        registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
+      function highlightRow(listEl, personId) {
+        const existingRow = listEl.querySelector('[data-person-id="' + personId + '"]');
+        if (existingRow) {
+          existingRow.classList.add("highlight");
+          setTimeout(() => existingRow.classList.remove("highlight"), 1200);
+        }
+      }
 
-        renderSection1Boxes();
-
+      function renderSection1Selected() {
         const selectedCount1 = state.s1SelectedIds.length;
         s1SelectedCount.textContent = selectedCount1 + " en lista";
 
@@ -1507,12 +1595,12 @@
           onStartEdit: (id) => {
             state.s1SelectedEditingId = id;
             clearRegisterFeedback();
-            renderSection1();
+            renderSection1Selected();
           },
           onCancelEdit: () => {
             state.s1SelectedEditingId = null;
             clearRegisterFeedback();
-            renderSection1();
+            renderSection1Selected();
           },
           onRemove: (id) => {
             state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== id);
@@ -1524,6 +1612,14 @@
           onEditError: (msg) => showBannerFeedback(registerFeedback, registerFeedbackText, msg, "error"),
           onClearFeedback: () => clearRegisterFeedback(),
         });
+      }
+
+      function renderSection1() {
+        const count = state.registered.length;
+        registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
+
+        renderSection1Boxes();
+        renderSection1Selected();
       }
 
       function renderSection2() {
@@ -1560,84 +1656,17 @@
 
       function renderAll() {
         renderSection1();
-        s1Combo.syncAvailability();
+        s1ComboControllers.forEach((ctrl) => ctrl.syncAvailability());
         s2Combo.syncAvailability();
         renderSection2();
       }
 
-      function submitPersonFromInput() {
-        // Si el usuario vuelve a presionar Enter/Tab sin cambiar el último nombre recién agregado,
-        // mostramos la validación normal de duplicado; si está escribiendo un nombre distinto,
-        // el nombre anterior ya pasó al cuadro generado en el evento input.
-        const result = validatePersonName(input.value, null);
-
-        if (!result.ok) {
-          showRegisterFeedback(result.message, "error", true);
-          input.focus();
-          if (input.value) {
-            input.select();
+      document.addEventListener("click", (e) => {
+        [...s1ComboControllers, s2Combo].forEach((ctrl) => {
+          if (!ctrl.containsTarget(e.target)) {
+            ctrl.close();
           }
-          return;
-        }
-
-        // Si por alguna razón quedaba un pendingPerson distinto, aseguramos pasarlo primero
-        flushPendingToSection1();
-
-        const newPerson = {
-          id: createId(),
-          name: result.name,
-        };
-        state.registered.push(newPerson);
-        state.pendingPerson = newPerson;
-
-        // Mantener el nombre visible en el cuadro de texto
-        input.value = newPerson.name;
-        s1Combo.close();
-        showRegisterFeedback("Añadido: " + newPerson.name, "success");
-        clearBannerFeedback(selectFeedback, selectFeedbackText);
-        saveState();
-        renderAll();
-
-        input.focus();
-        input.select();
-      }
-
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        submitPersonFromInput();
-      });
-
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Tab" && !e.shiftKey && input.value.trim() !== "") {
-          if (state.pendingPerson && normalizeDisplay(input.value) === state.pendingPerson.name) {
-            flushPendingToSection1();
-            input.value = "";
-            clearRegisterFeedback();
-            saveState();
-            renderAll();
-            return;
-          }
-          e.preventDefault();
-          submitPersonFromInput();
-        }
-      });
-
-      input.addEventListener("input", () => {
-        // Cuando el usuario empieza a escribir otro nombre (o borra), el primer nombre pasa al cuadro generado
-        if (state.pendingPerson && input.value !== state.pendingPerson.name) {
-          flushPendingToSection1();
-          saveState();
-          renderAll();
-        }
-
-        if (input.value && INVALID_CHAR_REGEX.test(input.value)) {
-          showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false);
-          return;
-        }
-
-        if (registerFeedback.classList.contains("visible")) {
-          clearRegisterFeedback();
-        }
+        });
       });
 
       loadState();
