@@ -1362,7 +1362,7 @@
             if (!isReadOnly) {
               inputEl.value = "";
             }
-            addPersonToS1Selected(personId);
+            selectPersonInSection1(personId);
           },
         });
         s1ComboControllers.push(comboCtrl);
@@ -1370,18 +1370,55 @@
         return { wrapper, comboCtrl };
       }
 
-      function addPersonToS1Selected(personId) {
-        if (state.s1SelectedIds.includes(personId)) {
-          showBannerFeedback(registerFeedback, registerFeedbackText, "Esta persona ya se encuentra en la lista seleccionada.", "info");
-          renderSection1Selected();
+      function selectPersonInSection1(personId) {
+        const alreadyInBoxes = state.section1Ids.includes(personId);
+        const alreadyInSelected = state.s1SelectedIds.includes(personId);
+
+        let addedToBoxes = false;
+        let boxLimitReached = false;
+
+        if (!alreadyInBoxes) {
+          if (state.section1Ids.length < MAX_S1_BOXES) {
+            state.section1Ids.push(personId);
+            addedToBoxes = true;
+          } else {
+            boxLimitReached = true;
+          }
+        }
+
+        let addedToSelected = false;
+        if (!alreadyInSelected) {
+          state.s1SelectedIds.push(personId);
+          addedToSelected = true;
+        }
+
+        if (!addedToBoxes && !addedToSelected) {
+          const msg = boxLimitReached
+            ? "Esta persona ya está en la lista seleccionada (máximo " + MAX_S1_BOXES + " cuadros alcanzados)."
+            : "Esta persona ya se encuentra en los cuadros y en la lista seleccionada.";
+          showBannerFeedback(registerFeedback, registerFeedbackText, msg, "info");
+          highlightRow(s1Boxes, personId);
           highlightRow(s1SelectedList, personId);
           return;
         }
 
-        state.s1SelectedIds.push(personId);
-        clearRegisterFeedback();
+        if (boxLimitReached && addedToSelected) {
+          showBannerFeedback(
+            registerFeedback,
+            registerFeedbackText,
+            "Añadido a la lista seleccionada (máximo " + MAX_S1_BOXES + " cuadros alcanzados).",
+            "info"
+          );
+        } else {
+          clearRegisterFeedback();
+        }
+
         saveState();
         renderAll();
+
+        if (addedToBoxes) {
+          highlightRow(s1Boxes, personId);
+        }
       }
 
       function submitNewPerson(sourceInput) {
