@@ -168,22 +168,33 @@
       box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
     }
 
-    .enter-hint {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 2px 7px;
-      pointer-events: none;
+    /* Cuadros de texto generados en Paso 1 */
+    .textbox-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
     }
 
-    .has-hint {
-      padding-right: 78px !important;
+    .textbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .textbox-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .textbox-row input[type="text"][readonly] {
+      background: var(--surface-subtle);
+      cursor: default;
+    }
+
+    .textbox-row.highlight input[type="text"] {
+      border-color: var(--primary);
+      background: var(--primary-soft);
     }
 
     /* Buscador desplegable (combobox) */
@@ -494,14 +505,6 @@
       .card {
         padding: 18px;
       }
-
-      .enter-hint {
-        display: none;
-      }
-
-      .has-hint {
-        padding-right: 14px !important;
-      }
     }
   </style>
 </head>
@@ -509,10 +512,10 @@
   <main class="container">
     <header class="page-header">
       <h1>Registro y Lista de Personas</h1>
-      <p>Ingresa nombres completos con Enter, búscalos por inicial en orden alfabético y gestiona tu lista.</p>
+      <p>Agrega nombres con Enter o Tab, usa el menú desplegable en orden alfabético y edita o elimina fácilmente.</p>
     </header>
 
-    <!-- Paso 1: Solo cuadro de texto con Enter y validación de duplicados -->
+    <!-- Paso 1: Ingreso con Tab o Enter, cuadro generado dinámico, menú desplegable y editar/eliminar -->
     <section class="card" aria-labelledby="registro-title">
       <div class="card-header">
         <div class="card-title-group">
@@ -524,30 +527,58 @@
 
       <form id="person-form" novalidate>
         <label class="field-label" for="person-input">Nombre y apellidos</label>
-        <div class="input-wrapper">
+        <div class="combo-wrapper" id="s1-combo-wrapper">
           <input
             type="text"
             id="person-input"
-            class="has-hint"
-            placeholder="Ej. Carlos Mendoza Quispe"
+            class="combo-input"
+            role="combobox"
             autocomplete="off"
+            aria-expanded="false"
+            aria-autocomplete="list"
+            aria-controls="s1-combo-listbox"
             aria-describedby="register-feedback"
+            placeholder="Ej. Carlos Mendoza Quispe"
           />
-          <span class="enter-hint">Enter ↵</span>
+          <button
+            type="button"
+            id="s1-combo-toggle"
+            class="combo-toggle"
+            aria-label="Abrir menú desplegable de personas añadidas"
+            disabled
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+          <ul id="s1-combo-listbox" class="combo-listbox" role="listbox" hidden></ul>
         </div>
       </form>
 
       <div id="register-feedback" class="feedback" role="alert" aria-live="polite">
-        <svg id="register-feedback-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
           <line x1="12" y1="16" x2="12.01" y2="16"></line>
         </svg>
         <span id="register-feedback-text"></span>
       </div>
+
+      <div id="s1-boxes" class="textbox-stack" hidden></div>
+
+      <div class="sub-section">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <h3 class="sub-title" style="margin: 0;">Lista seleccionada</h3>
+          <span class="counter-pill" id="s1-selected-count">0 en lista</span>
+        </div>
+        <div id="s1-selected-empty" class="empty-state">
+          Elige una persona desde el menú desplegable del cuadro superior para sumarla a esta lista.
+        </div>
+        <ul id="s1-selected-list" class="person-list" hidden></ul>
+      </div>
     </section>
 
-    <!-- Paso 2: Menú desplegable filtrable por inicial en orden alfabético + lista con editar/eliminar -->
+    <!-- Paso 2: Se mantiene como ayuda -->
     <section class="card" aria-labelledby="seleccion-title">
       <div class="card-header">
         <div class="card-title-group">
@@ -611,11 +642,17 @@
       const state = {
         // { id: string, name: string }
         registered: [],
-        // array of registered person ids currently in the bottom list
+        // Cuadros generados visibles en el Paso 1
+        section1Ids: [],
+        // Última persona recién añadida que sigue viéndose en el input principal hasta que se escriba otro nombre
+        pendingPerson: null,
+        s1EditingId: null,
+        // Lista seleccionada en el Paso 1
+        s1SelectedIds: [],
+        s1SelectedEditingId: null,
+        // Lista seleccionada en el Paso 2
         selectedIds: [],
-        editingId: null,
-        comboOpen: false,
-        activeIndex: -1,
+        s2EditingId: null,
       };
 
       const form = document.getElementById("person-form");
@@ -623,11 +660,11 @@
       const registerFeedback = document.getElementById("register-feedback");
       const registerFeedbackText = document.getElementById("register-feedback-text");
       const registeredCount = document.getElementById("registered-count");
+      const s1Boxes = document.getElementById("s1-boxes");
+      const s1SelectedCount = document.getElementById("s1-selected-count");
+      const s1SelectedEmpty = document.getElementById("s1-selected-empty");
+      const s1SelectedList = document.getElementById("s1-selected-list");
 
-      const comboWrapper = document.getElementById("combo-wrapper");
-      const personSearch = document.getElementById("person-search");
-      const comboToggle = document.getElementById("combo-toggle");
-      const comboListbox = document.getElementById("combo-listbox");
       const selectFeedback = document.getElementById("select-feedback");
       const selectFeedbackText = document.getElementById("select-feedback-text");
       const selectedCount = document.getElementById("selected-count");
@@ -645,6 +682,13 @@
 
       function normalizeKey(value) {
         return normalizeDisplay(value).toLocaleLowerCase("es");
+      }
+
+      function normalizeSearch(value) {
+        return normalizeDisplay(value)
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
       }
 
       function validatePersonName(rawValue, excludeId) {
@@ -678,13 +722,6 @@
         return { ok: true, name: cleanName };
       }
 
-      function normalizeSearch(value) {
-        return normalizeDisplay(value)
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase();
-      }
-
       function createId() {
         if (window.crypto && typeof window.crypto.randomUUID === "function") {
           return window.crypto.randomUUID();
@@ -701,10 +738,16 @@
 
       function saveState() {
         try {
+          const persistedS1 = [...state.section1Ids];
+          if (state.pendingPerson && !persistedS1.includes(state.pendingPerson.id)) {
+            persistedS1.unshift(state.pendingPerson.id);
+          }
           localStorage.setItem(
             STORAGE_KEY,
             JSON.stringify({
               registered: state.registered,
+              section1Ids: persistedS1,
+              s1SelectedIds: state.s1SelectedIds,
               selectedIds: state.selectedIds,
             })
           );
@@ -735,10 +778,23 @@
                 name: normalizeDisplay(item.name),
               }));
           }
+
+          const validIds = new Set(state.registered.map((p) => p.id));
+
+          if (Array.isArray(parsed.section1Ids)) {
+            state.section1Ids = parsed.section1Ids.filter((id) => validIds.has(id));
+          } else {
+            state.section1Ids = state.registered.map((p) => p.id);
+          }
+
+          if (Array.isArray(parsed.s1SelectedIds)) {
+            state.s1SelectedIds = parsed.s1SelectedIds.filter((id) => validIds.has(id));
+          }
+
           if (Array.isArray(parsed.selectedIds)) {
-            const validIds = new Set(state.registered.map((p) => p.id));
             state.selectedIds = parsed.selectedIds.filter((id) => validIds.has(id));
           }
+
           if (cleaned) {
             saveState();
           }
@@ -776,14 +832,17 @@
         registerFeedbackText.textContent = "";
       }
 
-      function showSelectFeedback(message, type) {
-        selectFeedback.className = "feedback visible " + (type || "info");
-        selectFeedbackText.textContent = message;
+      function showBannerFeedback(container, textEl, message, type) {
+        if (container === registerFeedback) {
+          clearTimeout(registerSuccessTimer);
+        }
+        container.className = "feedback visible " + (type || "info");
+        textEl.textContent = message;
       }
 
-      function clearSelectFeedback() {
-        selectFeedback.className = "feedback";
-        selectFeedbackText.textContent = "";
+      function clearBannerFeedback(container, textEl) {
+        container.className = "feedback";
+        textEl.textContent = "";
       }
 
       function createSvgIcon(type) {
@@ -824,12 +883,12 @@
         return svg;
       }
 
-      function getFilteredSortedPeople() {
+      function getFilteredSortedPeople(queryText) {
         const sorted = [...state.registered].sort((a, b) =>
           a.name.localeCompare(b.name, "es", { sensitivity: "base" })
         );
 
-        const query = normalizeSearch(personSearch.value);
+        const query = normalizeSearch(queryText);
         if (!query) return sorted;
 
         const startsFull = [];
@@ -851,157 +910,262 @@
         return [...startsFull, ...startsWord, ...contains];
       }
 
-      function openCombo() {
-        if (state.registered.length === 0) return;
-        state.comboOpen = true;
-        comboWrapper.classList.add("open");
-        personSearch.setAttribute("aria-expanded", "true");
-        renderComboOptions();
-      }
+      function createComboController(config) {
+        const {
+          wrapper,
+          inputEl,
+          toggleEl,
+          listboxEl,
+          getBadgeIds,
+          onSelect,
+          onInputClear,
+          allowNewEntry = false,
+        } = config;
+        let isOpen = false;
+        let activeIndex = -1;
 
-      function closeCombo() {
-        state.comboOpen = false;
-        state.activeIndex = -1;
-        comboWrapper.classList.remove("open");
-        personSearch.setAttribute("aria-expanded", "false");
-        comboListbox.hidden = true;
-      }
-
-      function selectPersonFromCombo(personId) {
-        if (!personId) return;
-
-        if (state.selectedIds.includes(personId)) {
-          showSelectFeedback("Esta persona ya se encuentra en la lista.", "info");
-          const existingRow = selectedList.querySelector('[data-person-id="' + personId + '"]');
-          if (existingRow) {
-            existingRow.classList.add("highlight");
-            setTimeout(() => existingRow.classList.remove("highlight"), 1200);
-          }
-        } else {
-          state.selectedIds.push(personId);
-          clearSelectFeedback();
-          saveState();
+        function getMatches() {
+          const query =
+            allowNewEntry && state.pendingPerson && inputEl.value === state.pendingPerson.name
+              ? ""
+              : inputEl.value;
+          return getFilteredSortedPeople(query);
         }
 
-        personSearch.value = "";
-        closeCombo();
-        renderSelectedList();
-      }
-
-      function renderRegisteredCounter() {
-        const count = state.registered.length;
-        registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
-      }
-
-      function renderComboState() {
-        const hasPeople = state.registered.length > 0;
-        personSearch.disabled = !hasPeople;
-        comboToggle.disabled = !hasPeople;
-        personSearch.placeholder = hasPeople
-          ? "Escribe la inicial o nombre (orden alfabético)..."
-          : "Primero añade personas arriba...";
-
-        if (!hasPeople) {
-          personSearch.value = "";
-          closeCombo();
-        } else if (state.comboOpen) {
-          renderComboOptions();
-        }
-      }
-
-      function renderComboOptions() {
-        comboListbox.innerHTML = "";
-        if (!state.comboOpen || state.registered.length === 0) {
-          comboListbox.hidden = true;
-          return;
-        }
-
-        const matches = getFilteredSortedPeople();
-        comboListbox.hidden = false;
-
-        if (matches.length === 0) {
-          state.activeIndex = -1;
-          const emptyLi = document.createElement("li");
-          emptyLi.className = "combo-empty";
-          emptyLi.textContent = "No hay personas que coincidan con esa búsqueda.";
-          comboListbox.appendChild(emptyLi);
-          return;
-        }
-
-        if (state.activeIndex >= matches.length) {
-          state.activeIndex = matches.length - 1;
-        }
-
-        const selectedSet = new Set(state.selectedIds);
-
-        matches.forEach((person, index) => {
-          const li = document.createElement("li");
-          li.className = "combo-option" + (index === state.activeIndex ? " active" : "");
-          li.setAttribute("role", "option");
-          li.setAttribute("aria-selected", index === state.activeIndex ? "true" : "false");
-          li.dataset.personId = person.id;
-
-          const left = document.createElement("div");
-          left.className = "combo-option-left";
-
-          const avatar = document.createElement("span");
-          avatar.className = "avatar avatar-sm";
-          avatar.textContent = getInitials(person.name);
-
-          const nameSpan = document.createElement("span");
-          nameSpan.className = "combo-option-name";
-          nameSpan.textContent = person.name;
-
-          left.appendChild(avatar);
-          left.appendChild(nameSpan);
-          li.appendChild(left);
-
-          if (selectedSet.has(person.id)) {
-            const badge = document.createElement("span");
-            badge.className = "combo-badge";
-            badge.textContent = "En la lista";
-            li.appendChild(badge);
+        function renderOptions() {
+          listboxEl.innerHTML = "";
+          if (!isOpen || state.registered.length === 0) {
+            listboxEl.hidden = true;
+            return;
           }
 
-          li.addEventListener("click", () => {
-            selectPersonFromCombo(person.id);
-          });
+          const matches = getMatches();
 
-          comboListbox.appendChild(li);
+          if (matches.length === 0) {
+            activeIndex = -1;
+            if (allowNewEntry) {
+              close();
+              return;
+            }
+            listboxEl.hidden = false;
+            const emptyLi = document.createElement("li");
+            emptyLi.className = "combo-empty";
+            emptyLi.textContent = "No hay personas que coincidan con esa búsqueda.";
+            listboxEl.appendChild(emptyLi);
+            return;
+          }
 
-          if (index === state.activeIndex) {
-            requestAnimationFrame(() => {
-              li.scrollIntoView({ block: "nearest" });
+          listboxEl.hidden = false;
+
+          if (activeIndex >= matches.length) {
+            activeIndex = matches.length - 1;
+          }
+
+          const badgeSet = new Set(getBadgeIds());
+
+          matches.forEach((person, index) => {
+            const li = document.createElement("li");
+            li.className = "combo-option" + (index === activeIndex ? " active" : "");
+            li.setAttribute("role", "option");
+            li.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
+            li.dataset.personId = person.id;
+
+            const left = document.createElement("div");
+            left.className = "combo-option-left";
+
+            const avatar = document.createElement("span");
+            avatar.className = "avatar avatar-sm";
+            avatar.textContent = getInitials(person.name);
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "combo-option-name";
+            nameSpan.textContent = person.name;
+
+            left.appendChild(avatar);
+            left.appendChild(nameSpan);
+            li.appendChild(left);
+
+            if (badgeSet.has(person.id)) {
+              const badge = document.createElement("span");
+              badge.className = "combo-badge";
+              badge.textContent = "En la lista";
+              li.appendChild(badge);
+            }
+
+            li.addEventListener("click", () => {
+              choose(person.id);
             });
+
+            listboxEl.appendChild(li);
+
+            if (index === activeIndex) {
+              requestAnimationFrame(() => {
+                li.scrollIntoView({ block: "nearest" });
+              });
+            }
+          });
+        }
+
+        function open() {
+          if (state.registered.length === 0) return;
+          isOpen = true;
+          wrapper.classList.add("open");
+          inputEl.setAttribute("aria-expanded", "true");
+          renderOptions();
+        }
+
+        function close() {
+          isOpen = false;
+          activeIndex = -1;
+          wrapper.classList.remove("open");
+          inputEl.setAttribute("aria-expanded", "false");
+          listboxEl.hidden = true;
+        }
+
+        function choose(personId) {
+          if (!personId) return;
+          onSelect(personId);
+          if (!allowNewEntry) {
+            inputEl.value = "";
+          }
+          close();
+        }
+
+        function syncAvailability() {
+          const hasPeople = state.registered.length > 0;
+          if (!allowNewEntry) {
+            inputEl.disabled = !hasPeople;
+            inputEl.placeholder = hasPeople
+              ? "Escribe la inicial o nombre (orden alfabético)..."
+              : "Primero añade personas arriba...";
+          }
+          toggleEl.disabled = !hasPeople;
+
+          if (!hasPeople) {
+            if (!allowNewEntry) {
+              inputEl.value = "";
+            }
+            close();
+          } else if (isOpen) {
+            renderOptions();
+          }
+        }
+
+        if (!allowNewEntry) {
+          inputEl.addEventListener("focus", open);
+        }
+
+        inputEl.addEventListener("click", () => {
+          if (allowNewEntry && inputEl.value.trim() !== "") return;
+          if (!isOpen) open();
+        });
+
+        inputEl.addEventListener("input", () => {
+          activeIndex = allowNewEntry ? -1 : 0;
+          if (onInputClear) onInputClear();
+          if (allowNewEntry && state.pendingPerson && inputEl.value === state.pendingPerson.name) {
+            return;
+          }
+          open();
+        });
+
+        inputEl.addEventListener("keydown", (e) => {
+          if (state.registered.length === 0) return;
+          const matches = getMatches();
+
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!isOpen) {
+              activeIndex = 0;
+              open();
+            } else if (matches.length > 0) {
+              activeIndex = (activeIndex + 1) % matches.length;
+              renderOptions();
+            }
+            return;
+          }
+
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!isOpen) {
+              activeIndex = matches.length - 1;
+              open();
+            } else if (matches.length > 0) {
+              activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+              renderOptions();
+            }
+            return;
+          }
+
+          if (e.key === "Enter") {
+            if (isOpen && matches.length > 0 && (!allowNewEntry || activeIndex >= 0)) {
+              e.preventDefault();
+              const chosenIndex = activeIndex >= 0 ? activeIndex : 0;
+              choose(matches[chosenIndex].id);
+            }
+            return;
+          }
+
+          if (e.key === "Escape" || e.key === "Tab") {
+            close();
           }
         });
+
+        toggleEl.addEventListener("click", () => {
+          if (state.registered.length === 0) return;
+          if (isOpen) {
+            close();
+          } else {
+            inputEl.focus();
+            open();
+          }
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!wrapper.contains(e.target)) {
+            close();
+          }
+        });
+
+        return { syncAvailability, close };
       }
 
-      function renderSelectedList() {
-        const count = state.selectedIds.length;
-        selectedCount.textContent = count + " en lista";
+      function renderEditableList(config) {
+        const {
+          listEl,
+          emptyEl,
+          ids,
+          itemClass,
+          editingId,
+          onStartEdit,
+          onCancelEdit,
+          onRemove,
+          onEditError,
+          onClearFeedback,
+        } = config;
 
-        selectedList.innerHTML = "";
-        if (count === 0) {
-          selectedEmpty.hidden = false;
-          selectedList.hidden = true;
+        listEl.innerHTML = "";
+
+        if (ids.length === 0) {
+          if (emptyEl) emptyEl.hidden = false;
+          listEl.hidden = true;
           return;
         }
 
-        selectedEmpty.hidden = true;
-        selectedList.hidden = false;
+        if (emptyEl) emptyEl.hidden = true;
+        listEl.hidden = false;
 
         const personById = new Map(state.registered.map((p) => [p.id, p]));
 
-        state.selectedIds.forEach((id) => {
+        ids.forEach((id) => {
           const person = personById.get(id);
           if (!person) return;
 
           const li = document.createElement("li");
-          li.className = "person-item";
+          li.className = itemClass;
           li.dataset.personId = person.id;
 
-          if (state.editingId === person.id) {
+          if (editingId === person.id) {
             const editForm = document.createElement("form");
             editForm.className = "edit-form";
 
@@ -1033,25 +1197,21 @@
             editInput.addEventListener("input", () => {
               if (editInput.value && INVALID_CHAR_REGEX.test(editInput.value)) {
                 editInput.classList.add("is-error");
-                showSelectFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error");
+                onEditError("Solo se permiten letras y espacios (sin números ni símbolos).");
                 return;
               }
               editInput.classList.remove("is-error");
-              clearSelectFeedback();
+              onClearFeedback();
             });
 
             editInput.addEventListener("keydown", (e) => {
               if (e.key === "Escape") {
-                state.editingId = null;
-                clearSelectFeedback();
-                renderSelectedList();
+                onCancelEdit();
               }
             });
 
             cancelBtn.addEventListener("click", () => {
-              state.editingId = null;
-              clearSelectFeedback();
-              renderSelectedList();
+              onCancelEdit();
             });
 
             editForm.addEventListener("submit", (e) => {
@@ -1059,19 +1219,25 @@
               const result = validatePersonName(editInput.value, person.id);
               if (!result.ok) {
                 editInput.classList.add("is-error");
-                showSelectFeedback(result.message, "error");
+                onEditError(result.message);
                 editInput.focus();
                 return;
               }
 
               person.name = result.name;
-              state.editingId = null;
-              clearSelectFeedback();
+              if (state.pendingPerson && state.pendingPerson.id === person.id) {
+                state.pendingPerson.name = result.name;
+                input.value = result.name;
+              }
+              state.s1EditingId = null;
+              state.s1SelectedEditingId = null;
+              state.s2EditingId = null;
+              onClearFeedback();
               saveState();
               renderAll();
             });
 
-            selectedList.appendChild(li);
+            listEl.appendChild(li);
             requestAnimationFrame(() => {
               editInput.focus();
               editInput.select();
@@ -1104,9 +1270,7 @@
           editBtn.setAttribute("aria-label", "Editar nombre de " + person.name);
           editBtn.appendChild(createSvgIcon("edit"));
           editBtn.addEventListener("click", () => {
-            state.editingId = person.id;
-            clearSelectFeedback();
-            renderSelectedList();
+            onStartEdit(person.id);
           });
 
           const deleteBtn = document.createElement("button");
@@ -1116,28 +1280,295 @@
           deleteBtn.setAttribute("aria-label", "Quitar a " + person.name + " de la lista");
           deleteBtn.appendChild(createSvgIcon("trash"));
           deleteBtn.addEventListener("click", () => {
-            state.selectedIds = state.selectedIds.filter((selectedId) => selectedId !== person.id);
-            clearSelectFeedback();
-            saveState();
-            renderComboState();
-            renderSelectedList();
+            onRemove(person.id);
           });
 
           actions.appendChild(editBtn);
           actions.appendChild(deleteBtn);
           li.appendChild(actions);
-          selectedList.appendChild(li);
+          listEl.appendChild(li);
+        });
+      }
+
+      function highlightRow(listEl, personId) {
+        const existingRow = listEl.querySelector('[data-person-id="' + personId + '"]');
+        if (existingRow) {
+          existingRow.classList.add("highlight");
+          setTimeout(() => existingRow.classList.remove("highlight"), 1200);
+        }
+      }
+
+      function flushPendingToSection1() {
+        if (!state.pendingPerson) return;
+        const pendingId = state.pendingPerson.id;
+        if (!state.section1Ids.includes(pendingId)) {
+          state.section1Ids.unshift(pendingId);
+        }
+        state.pendingPerson = null;
+      }
+
+      function renderSection1Boxes() {
+        s1Boxes.innerHTML = "";
+
+        if (state.section1Ids.length === 0) {
+          s1Boxes.hidden = true;
+          return;
+        }
+
+        s1Boxes.hidden = false;
+        const personById = new Map(state.registered.map((p) => [p.id, p]));
+
+        state.section1Ids.forEach((id) => {
+          const person = personById.get(id);
+          if (!person) return;
+
+          const row = document.createElement("div");
+          row.className = "textbox-row";
+          row.dataset.personId = person.id;
+
+          const boxInput = document.createElement("input");
+          boxInput.type = "text";
+          boxInput.value = person.name;
+          boxInput.setAttribute("aria-label", "Nombre añadido: " + person.name);
+
+          if (state.s1EditingId === person.id) {
+            const editForm = document.createElement("form");
+            editForm.className = "edit-form";
+
+            const saveBtn = document.createElement("button");
+            saveBtn.type = "submit";
+            saveBtn.className = "icon-btn save-btn";
+            saveBtn.title = "Guardar cambio";
+            saveBtn.setAttribute("aria-label", "Guardar nombre");
+            saveBtn.appendChild(createSvgIcon("check"));
+
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "icon-btn cancel-btn";
+            cancelBtn.title = "Cancelar edición";
+            cancelBtn.setAttribute("aria-label", "Cancelar edición");
+            cancelBtn.appendChild(createSvgIcon("close"));
+
+            editForm.appendChild(boxInput);
+            editForm.appendChild(saveBtn);
+            editForm.appendChild(cancelBtn);
+            row.appendChild(editForm);
+
+            boxInput.addEventListener("input", () => {
+              if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
+                boxInput.classList.add("is-error");
+                showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false);
+                return;
+              }
+              boxInput.classList.remove("is-error");
+              clearRegisterFeedback();
+            });
+
+            boxInput.addEventListener("keydown", (e) => {
+              if (e.key === "Escape") {
+                state.s1EditingId = null;
+                clearRegisterFeedback();
+                renderSection1();
+              }
+            });
+
+            cancelBtn.addEventListener("click", () => {
+              state.s1EditingId = null;
+              clearRegisterFeedback();
+              renderSection1();
+            });
+
+            editForm.addEventListener("submit", (e) => {
+              e.preventDefault();
+              const result = validatePersonName(boxInput.value, person.id);
+              if (!result.ok) {
+                boxInput.classList.add("is-error");
+                showBannerFeedback(registerFeedback, registerFeedbackText, result.message, "error");
+                boxInput.focus();
+                return;
+              }
+
+              person.name = result.name;
+              if (state.pendingPerson && state.pendingPerson.id === person.id) {
+                state.pendingPerson.name = result.name;
+                input.value = result.name;
+              }
+              state.s1EditingId = null;
+              clearRegisterFeedback();
+              saveState();
+              renderAll();
+            });
+
+            s1Boxes.appendChild(row);
+            requestAnimationFrame(() => {
+              boxInput.focus();
+              boxInput.select();
+            });
+            return;
+          }
+
+          boxInput.readOnly = true;
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn edit-btn";
+          editBtn.title = "Editar nombre";
+          editBtn.setAttribute("aria-label", "Editar nombre de " + person.name);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", () => {
+            state.s1EditingId = person.id;
+            clearRegisterFeedback();
+            renderSection1();
+          });
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "icon-btn delete-btn";
+          deleteBtn.title = "Quitar cuadro";
+          deleteBtn.setAttribute("aria-label", "Quitar a " + person.name);
+          deleteBtn.appendChild(createSvgIcon("trash"));
+          deleteBtn.addEventListener("click", () => {
+            state.section1Ids = state.section1Ids.filter((itemId) => itemId !== person.id);
+            if (state.s1EditingId === person.id) state.s1EditingId = null;
+            clearRegisterFeedback();
+            saveState();
+            renderAll();
+          });
+
+          row.appendChild(boxInput);
+          row.appendChild(editBtn);
+          row.appendChild(deleteBtn);
+          s1Boxes.appendChild(row);
+        });
+      }
+
+      const s1Combo = createComboController({
+        wrapper: document.getElementById("s1-combo-wrapper"),
+        inputEl: input,
+        toggleEl: document.getElementById("s1-combo-toggle"),
+        listboxEl: document.getElementById("s1-combo-listbox"),
+        allowNewEntry: true,
+        getBadgeIds: () => state.s1SelectedIds,
+        onSelect: (personId) => {
+          flushPendingToSection1();
+          input.value = "";
+
+          if (state.s1SelectedIds.includes(personId)) {
+            showBannerFeedback(registerFeedback, registerFeedbackText, "Esta persona ya se encuentra en la lista seleccionada.", "info");
+            saveState();
+            renderAll();
+            highlightRow(s1SelectedList, personId);
+            return;
+          }
+
+          state.s1SelectedIds.push(personId);
+          clearRegisterFeedback();
+          saveState();
+          renderAll();
+        },
+      });
+
+      const s2Combo = createComboController({
+        wrapper: document.getElementById("combo-wrapper"),
+        inputEl: document.getElementById("person-search"),
+        toggleEl: document.getElementById("combo-toggle"),
+        listboxEl: document.getElementById("combo-listbox"),
+        getBadgeIds: () => state.selectedIds,
+        onInputClear: () => clearBannerFeedback(selectFeedback, selectFeedbackText),
+        onSelect: (personId) => {
+          if (state.selectedIds.includes(personId)) {
+            showBannerFeedback(selectFeedback, selectFeedbackText, "Esta persona ya se encuentra en la lista.", "info");
+            highlightRow(selectedList, personId);
+            return;
+          }
+
+          state.selectedIds.push(personId);
+          clearBannerFeedback(selectFeedback, selectFeedbackText);
+          saveState();
+          renderAll();
+        },
+      });
+
+      function renderSection1() {
+        const count = state.registered.length;
+        registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
+
+        renderSection1Boxes();
+
+        const selectedCount1 = state.s1SelectedIds.length;
+        s1SelectedCount.textContent = selectedCount1 + " en lista";
+
+        renderEditableList({
+          listEl: s1SelectedList,
+          emptyEl: s1SelectedEmpty,
+          ids: state.s1SelectedIds,
+          itemClass: "person-item",
+          editingId: state.s1SelectedEditingId,
+          onStartEdit: (id) => {
+            state.s1SelectedEditingId = id;
+            clearRegisterFeedback();
+            renderSection1();
+          },
+          onCancelEdit: () => {
+            state.s1SelectedEditingId = null;
+            clearRegisterFeedback();
+            renderSection1();
+          },
+          onRemove: (id) => {
+            state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== id);
+            if (state.s1SelectedEditingId === id) state.s1SelectedEditingId = null;
+            clearRegisterFeedback();
+            saveState();
+            renderAll();
+          },
+          onEditError: (msg) => showBannerFeedback(registerFeedback, registerFeedbackText, msg, "error"),
+          onClearFeedback: () => clearRegisterFeedback(),
+        });
+      }
+
+      function renderSection2() {
+        const count = state.selectedIds.length;
+        selectedCount.textContent = count + " en lista";
+
+        renderEditableList({
+          listEl: selectedList,
+          emptyEl: selectedEmpty,
+          ids: state.selectedIds,
+          itemClass: "person-item",
+          editingId: state.s2EditingId,
+          onStartEdit: (id) => {
+            state.s2EditingId = id;
+            clearBannerFeedback(selectFeedback, selectFeedbackText);
+            renderSection2();
+          },
+          onCancelEdit: () => {
+            state.s2EditingId = null;
+            clearBannerFeedback(selectFeedback, selectFeedbackText);
+            renderSection2();
+          },
+          onRemove: (id) => {
+            state.selectedIds = state.selectedIds.filter((itemId) => itemId !== id);
+            if (state.s2EditingId === id) state.s2EditingId = null;
+            clearBannerFeedback(selectFeedback, selectFeedbackText);
+            saveState();
+            renderAll();
+          },
+          onEditError: (msg) => showBannerFeedback(selectFeedback, selectFeedbackText, msg, "error"),
+          onClearFeedback: () => clearBannerFeedback(selectFeedback, selectFeedbackText),
         });
       }
 
       function renderAll() {
-        renderRegisteredCounter();
-        renderComboState();
-        renderSelectedList();
+        renderSection1();
+        s1Combo.syncAvailability();
+        s2Combo.syncAvailability();
+        renderSection2();
       }
 
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
+      function submitPersonFromInput() {
+        // Si el usuario vuelve a presionar Enter/Tab sin cambiar el último nombre recién agregado,
+        // mostramos la validación normal de duplicado; si está escribiendo un nombre distinto,
+        // el nombre anterior ya pasó al cuadro generado en el evento input.
         const result = validatePersonName(input.value, null);
 
         if (!result.ok) {
@@ -1149,101 +1580,63 @@
           return;
         }
 
-        state.registered.push({
+        // Si por alguna razón quedaba un pendingPerson distinto, aseguramos pasarlo primero
+        flushPendingToSection1();
+
+        const newPerson = {
           id: createId(),
           name: result.name,
-        });
+        };
+        state.registered.push(newPerson);
+        state.pendingPerson = newPerson;
 
-        input.value = "";
-        showRegisterFeedback("Añadido: " + result.name, "success");
-        clearSelectFeedback();
+        // Mantener el nombre visible en el cuadro de texto
+        input.value = newPerson.name;
+        s1Combo.close();
+        showRegisterFeedback("Añadido: " + newPerson.name, "success");
+        clearBannerFeedback(selectFeedback, selectFeedbackText);
         saveState();
         renderAll();
+
         input.focus();
+        input.select();
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitPersonFromInput();
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Tab" && !e.shiftKey && input.value.trim() !== "") {
+          if (state.pendingPerson && normalizeDisplay(input.value) === state.pendingPerson.name) {
+            flushPendingToSection1();
+            input.value = "";
+            clearRegisterFeedback();
+            saveState();
+            renderAll();
+            return;
+          }
+          e.preventDefault();
+          submitPersonFromInput();
+        }
       });
 
       input.addEventListener("input", () => {
+        // Cuando el usuario empieza a escribir otro nombre (o borra), el primer nombre pasa al cuadro generado
+        if (state.pendingPerson && input.value !== state.pendingPerson.name) {
+          flushPendingToSection1();
+          saveState();
+          renderAll();
+        }
+
         if (input.value && INVALID_CHAR_REGEX.test(input.value)) {
           showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false);
           return;
         }
+
         if (registerFeedback.classList.contains("visible")) {
           clearRegisterFeedback();
-        }
-      });
-
-      personSearch.addEventListener("focus", () => {
-        openCombo();
-      });
-
-      personSearch.addEventListener("click", () => {
-        if (!state.comboOpen) {
-          openCombo();
-        }
-      });
-
-      personSearch.addEventListener("input", () => {
-        state.activeIndex = 0;
-        clearSelectFeedback();
-        openCombo();
-      });
-
-      personSearch.addEventListener("keydown", (e) => {
-        if (state.registered.length === 0) return;
-
-        const matches = getFilteredSortedPeople();
-
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          if (!state.comboOpen) {
-            state.activeIndex = 0;
-            openCombo();
-          } else if (matches.length > 0) {
-            state.activeIndex = (state.activeIndex + 1) % matches.length;
-            renderComboOptions();
-          }
-          return;
-        }
-
-        if (e.key === "ArrowUp") {
-          e.preventDefault();
-          if (!state.comboOpen) {
-            state.activeIndex = matches.length - 1;
-            openCombo();
-          } else if (matches.length > 0) {
-            state.activeIndex = (state.activeIndex - 1 + matches.length) % matches.length;
-            renderComboOptions();
-          }
-          return;
-        }
-
-        if (e.key === "Enter") {
-          if (state.comboOpen && matches.length > 0) {
-            e.preventDefault();
-            const chosenIndex = state.activeIndex >= 0 ? state.activeIndex : 0;
-            selectPersonFromCombo(matches[chosenIndex].id);
-          }
-          return;
-        }
-
-        if (e.key === "Escape" || e.key === "Tab") {
-          closeCombo();
-        }
-      });
-
-      comboToggle.addEventListener("click", () => {
-        if (state.registered.length === 0) return;
-        if (state.comboOpen) {
-          closeCombo();
-        } else {
-          personSearch.focus();
-          openCombo();
-        }
-      });
-
-      document.addEventListener("click", (e) => {
-        if (!comboWrapper.contains(e.target)) {
-          closeCombo();
         }
       });
 
