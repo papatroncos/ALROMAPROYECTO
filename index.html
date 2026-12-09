@@ -305,6 +305,39 @@
       flex-shrink: 0;
     }
 
+    .combo-option-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn-sm {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+    }
+
+    .combo-option-editing {
+      cursor: default;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .combo-option-editing:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .combo-edit-error {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--danger);
+      padding-left: 2px;
+    }
+
     .combo-empty {
       padding: 12px 10px;
       text-align: center;
@@ -614,20 +647,17 @@
     (function () {
       const STORAGE_KEY = "alroma_personas_state_v1";
 
-      const MAX_S1_BOXES = 3;
+      const MAX_S1_BOXES = 12;
 
       const state = {
         // { id: string, name: string }
         registered: [],
-        // Cuadros secuenciales en el Paso 1 (máximo 3)
+        // Cuadros secuenciales en el Paso 1 (máximo 12)
         section1Ids: [],
-        s1EditingId: null,
         // Lista seleccionada en el Paso 1
         s1SelectedIds: [],
-        s1SelectedEditingId: null,
         // Lista seleccionada en el Paso 2
         selectedIds: [],
-        s2EditingId: null,
       };
 
       const registerFeedback = document.getElementById("register-feedback");
@@ -897,6 +927,7 @@
         } = config;
         let isOpen = false;
         let activeIndex = -1;
+        let editingId = null;
 
         function getMatches() {
           const query = inputEl.readOnly ? "" : inputEl.value;
@@ -936,10 +967,99 @@
 
           matches.forEach((person, index) => {
             const li = document.createElement("li");
-            li.className = "combo-option" + (index === activeIndex ? " active" : "");
             li.setAttribute("role", "option");
             li.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
             li.dataset.personId = person.id;
+
+            if (editingId === person.id) {
+              li.className = "combo-option combo-option-editing";
+              li.addEventListener("click", (e) => e.stopPropagation());
+
+              const editForm = document.createElement("form");
+              editForm.className = "edit-form";
+
+              const editInput = document.createElement("input");
+              editInput.type = "text";
+              editInput.className = "edit-input";
+              editInput.value = person.name;
+              editInput.setAttribute("aria-label", "Editar nombre de " + person.name);
+
+              const saveBtn = document.createElement("button");
+              saveBtn.type = "submit";
+              saveBtn.className = "icon-btn icon-btn-sm save-btn";
+              saveBtn.title = "Guardar cambio";
+              saveBtn.setAttribute("aria-label", "Guardar nombre");
+              saveBtn.appendChild(createSvgIcon("check"));
+
+              const cancelBtn = document.createElement("button");
+              cancelBtn.type = "button";
+              cancelBtn.className = "icon-btn icon-btn-sm cancel-btn";
+              cancelBtn.title = "Cancelar edición";
+              cancelBtn.setAttribute("aria-label", "Cancelar edición");
+              cancelBtn.appendChild(createSvgIcon("close"));
+
+              const errorMsg = document.createElement("div");
+              errorMsg.className = "combo-edit-error";
+              errorMsg.hidden = true;
+
+              editForm.appendChild(editInput);
+              editForm.appendChild(saveBtn);
+              editForm.appendChild(cancelBtn);
+              li.appendChild(editForm);
+              li.appendChild(errorMsg);
+
+              editInput.addEventListener("input", () => {
+                if (editInput.value && INVALID_CHAR_REGEX.test(editInput.value)) {
+                  editInput.classList.add("is-error");
+                  errorMsg.textContent = "Solo se permiten letras y espacios (sin números ni símbolos).";
+                  errorMsg.hidden = false;
+                  return;
+                }
+                editInput.classList.remove("is-error");
+                errorMsg.hidden = true;
+              });
+
+              editInput.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  editingId = null;
+                  renderOptions();
+                }
+              });
+
+              cancelBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                editingId = null;
+                renderOptions();
+              });
+
+              editForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const result = validatePersonName(editInput.value, person.id);
+                if (!result.ok) {
+                  editInput.classList.add("is-error");
+                  errorMsg.textContent = result.message;
+                  errorMsg.hidden = false;
+                  editInput.focus();
+                  return;
+                }
+
+                person.name = result.name;
+                editingId = null;
+                saveState();
+                renderAll();
+              });
+
+              listboxEl.appendChild(li);
+              requestAnimationFrame(() => {
+                editInput.focus();
+                editInput.select();
+              });
+              return;
+            }
+
+            li.className = "combo-option" + (index === activeIndex ? " active" : "");
 
             const left = document.createElement("div");
             left.className = "combo-option-left";
@@ -956,12 +1076,30 @@
             left.appendChild(nameSpan);
             li.appendChild(left);
 
+            const right = document.createElement("div");
+            right.className = "combo-option-right";
+
             if (badgeSet.has(person.id)) {
               const badge = document.createElement("span");
               badge.className = "combo-badge";
               badge.textContent = "En la lista";
-              li.appendChild(badge);
+              right.appendChild(badge);
             }
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "icon-btn icon-btn-sm edit-btn";
+            editBtn.title = "Editar nombre";
+            editBtn.setAttribute("aria-label", "Editar nombre de " + person.name);
+            editBtn.appendChild(createSvgIcon("edit"));
+            editBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              editingId = person.id;
+              renderOptions();
+            });
+            right.appendChild(editBtn);
+
+            li.appendChild(right);
 
             li.addEventListener("click", () => {
               choose(person.id);
@@ -988,6 +1126,7 @@
         function close() {
           isOpen = false;
           activeIndex = -1;
+          editingId = null;
           wrapper.classList.remove("open");
           inputEl.setAttribute("aria-expanded", "false");
           listboxEl.hidden = true;
@@ -1098,18 +1237,13 @@
         };
       }
 
-      function renderEditableList(config) {
+      function renderSelectableList(config) {
         const {
           listEl,
           emptyEl,
           ids,
           itemClass,
-          editingId,
-          onStartEdit,
-          onCancelEdit,
           onRemove,
-          onEditError,
-          onClearFeedback,
         } = config;
 
         listEl.innerHTML = "";
@@ -1133,82 +1267,6 @@
           li.className = itemClass;
           li.dataset.personId = person.id;
 
-          if (editingId === person.id) {
-            const editForm = document.createElement("form");
-            editForm.className = "edit-form";
-
-            const editInput = document.createElement("input");
-            editInput.type = "text";
-            editInput.className = "edit-input";
-            editInput.value = person.name;
-            editInput.setAttribute("aria-label", "Editar nombre de " + person.name);
-
-            const saveBtn = document.createElement("button");
-            saveBtn.type = "submit";
-            saveBtn.className = "icon-btn save-btn";
-            saveBtn.title = "Guardar cambio";
-            saveBtn.setAttribute("aria-label", "Guardar nombre");
-            saveBtn.appendChild(createSvgIcon("check"));
-
-            const cancelBtn = document.createElement("button");
-            cancelBtn.type = "button";
-            cancelBtn.className = "icon-btn cancel-btn";
-            cancelBtn.title = "Cancelar edición";
-            cancelBtn.setAttribute("aria-label", "Cancelar edición");
-            cancelBtn.appendChild(createSvgIcon("close"));
-
-            editForm.appendChild(editInput);
-            editForm.appendChild(saveBtn);
-            editForm.appendChild(cancelBtn);
-            li.appendChild(editForm);
-
-            editInput.addEventListener("input", () => {
-              if (editInput.value && INVALID_CHAR_REGEX.test(editInput.value)) {
-                editInput.classList.add("is-error");
-                onEditError("Solo se permiten letras y espacios (sin números ni símbolos).");
-                return;
-              }
-              editInput.classList.remove("is-error");
-              onClearFeedback();
-            });
-
-            editInput.addEventListener("keydown", (e) => {
-              if (e.key === "Escape") {
-                onCancelEdit();
-              }
-            });
-
-            cancelBtn.addEventListener("click", () => {
-              onCancelEdit();
-            });
-
-            editForm.addEventListener("submit", (e) => {
-              e.preventDefault();
-              const result = validatePersonName(editInput.value, person.id);
-              if (!result.ok) {
-                editInput.classList.add("is-error");
-                onEditError(result.message);
-                editInput.focus();
-                return;
-              }
-
-              person.name = result.name;
-              state.s1EditingId = null;
-              state.s1SelectedEditingId = null;
-              state.s2EditingId = null;
-              onClearFeedback();
-              saveState();
-              renderAll();
-            });
-
-            listEl.appendChild(li);
-            requestAnimationFrame(() => {
-              editInput.focus();
-              editInput.select();
-            });
-            return;
-          }
-
           const info = document.createElement("div");
           info.className = "person-info";
 
@@ -1227,16 +1285,6 @@
           const actions = document.createElement("div");
           actions.className = "item-actions";
 
-          const editBtn = document.createElement("button");
-          editBtn.type = "button";
-          editBtn.className = "icon-btn edit-btn";
-          editBtn.title = "Editar nombre";
-          editBtn.setAttribute("aria-label", "Editar nombre de " + person.name);
-          editBtn.appendChild(createSvgIcon("edit"));
-          editBtn.addEventListener("click", () => {
-            onStartEdit(person.id);
-          });
-
           const deleteBtn = document.createElement("button");
           deleteBtn.type = "button";
           deleteBtn.className = "icon-btn delete-btn";
@@ -1247,7 +1295,6 @@
             onRemove(person.id);
           });
 
-          actions.appendChild(editBtn);
           actions.appendChild(deleteBtn);
           li.appendChild(actions);
           listEl.appendChild(li);
@@ -1339,7 +1386,7 @@
 
       function submitNewPerson(sourceInput) {
         if (state.section1Ids.length >= MAX_S1_BOXES) {
-          showRegisterFeedback("Máximo 3 cuadros permitidos.", "info", false, sourceInput);
+          showRegisterFeedback("Máximo " + MAX_S1_BOXES + " cuadros permitidos.", "info", false, sourceInput);
           return;
         }
 
@@ -1387,82 +1434,6 @@
 
           const boxInput = document.createElement("input");
 
-          if (state.s1EditingId === person.id) {
-            boxInput.type = "text";
-            boxInput.value = person.name;
-            boxInput.setAttribute("aria-label", "Editar nombre de " + person.name);
-
-            const editForm = document.createElement("form");
-            editForm.className = "edit-form";
-
-            const saveBtn = document.createElement("button");
-            saveBtn.type = "submit";
-            saveBtn.className = "icon-btn save-btn";
-            saveBtn.title = "Guardar cambio";
-            saveBtn.setAttribute("aria-label", "Guardar nombre");
-            saveBtn.appendChild(createSvgIcon("check"));
-
-            const cancelBtn = document.createElement("button");
-            cancelBtn.type = "button";
-            cancelBtn.className = "icon-btn cancel-btn";
-            cancelBtn.title = "Cancelar edición";
-            cancelBtn.setAttribute("aria-label", "Cancelar edición");
-            cancelBtn.appendChild(createSvgIcon("close"));
-
-            editForm.appendChild(boxInput);
-            editForm.appendChild(saveBtn);
-            editForm.appendChild(cancelBtn);
-            row.appendChild(editForm);
-
-            boxInput.addEventListener("input", () => {
-              if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
-                boxInput.classList.add("is-error");
-                showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
-                return;
-              }
-              boxInput.classList.remove("is-error");
-              clearRegisterFeedback();
-            });
-
-            boxInput.addEventListener("keydown", (e) => {
-              if (e.key === "Escape") {
-                state.s1EditingId = null;
-                clearRegisterFeedback();
-                renderSection1();
-              }
-            });
-
-            cancelBtn.addEventListener("click", () => {
-              state.s1EditingId = null;
-              clearRegisterFeedback();
-              renderSection1();
-            });
-
-            editForm.addEventListener("submit", (e) => {
-              e.preventDefault();
-              const result = validatePersonName(boxInput.value, person.id);
-              if (!result.ok) {
-                boxInput.classList.add("is-error");
-                showRegisterFeedback(result.message, "error", true, boxInput);
-                boxInput.focus();
-                return;
-              }
-
-              person.name = result.name;
-              state.s1EditingId = null;
-              clearRegisterFeedback();
-              saveState();
-              renderAll();
-            });
-
-            s1Boxes.appendChild(row);
-            requestAnimationFrame(() => {
-              boxInput.focus();
-              boxInput.select();
-            });
-            return;
-          }
-
           const { wrapper } = createBoxComboMarkup(
             boxInput,
             true,
@@ -1470,18 +1441,6 @@
             "",
             "Persona " + (idx + 1) + ": " + person.name
           );
-
-          const editBtn = document.createElement("button");
-          editBtn.type = "button";
-          editBtn.className = "icon-btn edit-btn";
-          editBtn.title = "Editar nombre";
-          editBtn.setAttribute("aria-label", "Editar nombre de " + person.name);
-          editBtn.appendChild(createSvgIcon("edit"));
-          editBtn.addEventListener("click", () => {
-            state.s1EditingId = person.id;
-            clearRegisterFeedback();
-            renderSection1();
-          });
 
           const deleteBtn = document.createElement("button");
           deleteBtn.type = "button";
@@ -1491,19 +1450,17 @@
           deleteBtn.appendChild(createSvgIcon("trash"));
           deleteBtn.addEventListener("click", () => {
             state.section1Ids = state.section1Ids.filter((itemId) => itemId !== person.id);
-            if (state.s1EditingId === person.id) state.s1EditingId = null;
             clearRegisterFeedback();
             saveState();
             renderAll();
           });
 
           row.appendChild(wrapper);
-          row.appendChild(editBtn);
           row.appendChild(deleteBtn);
           s1Boxes.appendChild(row);
         });
 
-        // Si hay menos de 3 cuadros, generamos el siguiente cuadro de texto secuencial con su menú desplegable
+        // Si hay menos de 12 cuadros, generamos el siguiente cuadro de texto secuencial con su menú desplegable
         if (state.section1Ids.length < MAX_S1_BOXES) {
           const activeRow = document.createElement("div");
           activeRow.className = "textbox-row";
@@ -1586,31 +1543,17 @@
         const selectedCount1 = state.s1SelectedIds.length;
         s1SelectedCount.textContent = selectedCount1 + " en lista";
 
-        renderEditableList({
+        renderSelectableList({
           listEl: s1SelectedList,
           emptyEl: s1SelectedEmpty,
           ids: state.s1SelectedIds,
           itemClass: "person-item",
-          editingId: state.s1SelectedEditingId,
-          onStartEdit: (id) => {
-            state.s1SelectedEditingId = id;
-            clearRegisterFeedback();
-            renderSection1Selected();
-          },
-          onCancelEdit: () => {
-            state.s1SelectedEditingId = null;
-            clearRegisterFeedback();
-            renderSection1Selected();
-          },
           onRemove: (id) => {
             state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== id);
-            if (state.s1SelectedEditingId === id) state.s1SelectedEditingId = null;
             clearRegisterFeedback();
             saveState();
             renderAll();
           },
-          onEditError: (msg) => showBannerFeedback(registerFeedback, registerFeedbackText, msg, "error"),
-          onClearFeedback: () => clearRegisterFeedback(),
         });
       }
 
@@ -1626,31 +1569,17 @@
         const count = state.selectedIds.length;
         selectedCount.textContent = count + " en lista";
 
-        renderEditableList({
+        renderSelectableList({
           listEl: selectedList,
           emptyEl: selectedEmpty,
           ids: state.selectedIds,
           itemClass: "person-item",
-          editingId: state.s2EditingId,
-          onStartEdit: (id) => {
-            state.s2EditingId = id;
-            clearBannerFeedback(selectFeedback, selectFeedbackText);
-            renderSection2();
-          },
-          onCancelEdit: () => {
-            state.s2EditingId = null;
-            clearBannerFeedback(selectFeedback, selectFeedbackText);
-            renderSection2();
-          },
           onRemove: (id) => {
             state.selectedIds = state.selectedIds.filter((itemId) => itemId !== id);
-            if (state.s2EditingId === id) state.s2EditingId = null;
             clearBannerFeedback(selectFeedback, selectFeedbackText);
             saveState();
             renderAll();
           },
-          onEditError: (msg) => showBannerFeedback(selectFeedback, selectFeedbackText, msg, "error"),
-          onClearFeedback: () => clearBannerFeedback(selectFeedback, selectFeedbackText),
         });
       }
 
@@ -1662,6 +1591,7 @@
       }
 
       document.addEventListener("click", (e) => {
+        if (e.target instanceof Node && !e.target.isConnected) return;
         [...s1ComboControllers, s2Combo].forEach((ctrl) => {
           if (!ctrl.containsTarget(e.target)) {
             ctrl.close();
