@@ -21,8 +21,9 @@
       --danger-border: #fca5a5;
       --success: #16a34a;
       --success-soft: #f0fdf4;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --success-border: #86efac;
       --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+      --shadow-dropdown: 0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
       --radius: 14px;
       --radius-sm: 10px;
     }
@@ -128,18 +129,12 @@
       color: var(--text);
     }
 
-    .input-row {
-      display: flex;
-      gap: 10px;
-    }
-
     .input-wrapper {
       position: relative;
-      flex: 1;
+      width: 100%;
     }
 
-    input[type="text"],
-    select {
+    input[type="text"] {
       width: 100%;
       font: inherit;
       font-size: 0.95rem;
@@ -156,10 +151,15 @@
       color: #94a3b8;
     }
 
-    input[type="text"]:focus,
-    select:focus {
+    input[type="text"]:focus {
       border-color: var(--border-focus);
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    input[type="text"]:disabled {
+      background-color: var(--surface-subtle);
+      color: #94a3b8;
+      cursor: not-allowed;
     }
 
     input[type="text"].is-error {
@@ -186,26 +186,115 @@
       padding-right: 78px !important;
     }
 
-    .btn-primary {
+    /* Buscador desplegable (combobox) */
+    .combo-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .combo-input {
+      padding-right: 42px !important;
+    }
+
+    .combo-toggle {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
       border: none;
-      background: var(--primary);
-      color: #ffffff;
-      font: inherit;
-      font-size: 0.92rem;
-      font-weight: 600;
-      padding: 0 18px;
-      border-radius: var(--radius-sm);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.1s ease;
-      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .btn-primary:hover {
-      background: var(--primary-hover);
+    .combo-toggle:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
     }
 
-    .btn-primary:active {
-      transform: translateY(1px);
+    .combo-toggle:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .combo-toggle svg {
+      transition: transform 0.18s ease;
+    }
+
+    .combo-wrapper.open .combo-toggle svg {
+      transform: rotate(180deg);
+    }
+
+    .combo-listbox {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 30;
+      margin: 0;
+      padding: 6px;
+      list-style: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-dropdown);
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .combo-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.94rem;
+      transition: background-color 0.12s ease;
+    }
+
+    .combo-option:hover,
+    .combo-option.active {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+    }
+
+    .combo-option-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .combo-option-name {
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    .combo-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--success);
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .combo-empty {
+      padding: 12px 10px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
     }
 
     .feedback {
@@ -227,6 +316,12 @@
       background: var(--danger-soft);
       border: 1px solid var(--danger-border);
       color: var(--danger);
+    }
+
+    .feedback.success {
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      color: var(--success);
     }
 
     .feedback.info {
@@ -303,6 +398,12 @@
       text-transform: uppercase;
     }
 
+    .avatar-sm {
+      width: 26px;
+      height: 26px;
+      font-size: 0.72rem;
+    }
+
     .person-name {
       font-weight: 550;
       font-size: 0.95rem;
@@ -345,7 +446,7 @@
 
     .icon-btn:hover.save-btn {
       color: var(--success);
-      border-color: #86efac;
+      border-color: var(--success-border);
       background: var(--success-soft);
     }
 
@@ -377,21 +478,6 @@
       background: var(--surface-subtle);
     }
 
-    select {
-      cursor: pointer;
-      appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 12px center;
-      padding-right: 38px;
-    }
-
-    select:disabled {
-      background-color: var(--surface-subtle);
-      color: #94a3b8;
-      cursor: not-allowed;
-    }
-
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-5px); }
@@ -409,14 +495,6 @@
         padding: 18px;
       }
 
-      .input-row {
-        flex-direction: column;
-      }
-
-      .btn-primary {
-        padding: 11px 16px;
-      }
-
       .enter-hint {
         display: none;
       }
@@ -431,10 +509,10 @@
   <main class="container">
     <header class="page-header">
       <h1>Registro y Lista de Personas</h1>
-      <p>Ingresa nombres completos, evita duplicados y adminístralos desde la lista desplegable.</p>
+      <p>Ingresa nombres completos con Enter, búscalos por inicial en orden alfabético y gestiona tu lista.</p>
     </header>
 
-    <!-- Paso 1: Ingreso de persona con validación de duplicados -->
+    <!-- Paso 1: Solo cuadro de texto con Enter y validación de duplicados -->
     <section class="card" aria-labelledby="registro-title">
       <div class="card-header">
         <div class="card-title-group">
@@ -446,41 +524,30 @@
 
       <form id="person-form" novalidate>
         <label class="field-label" for="person-input">Nombre y apellidos</label>
-        <div class="input-row">
-          <div class="input-wrapper">
-            <input
-              type="text"
-              id="person-input"
-              class="has-hint"
-              placeholder="Ej. Carlos Mendoza Quispe"
-              autocomplete="off"
-              aria-describedby="register-feedback"
-            />
-            <span class="enter-hint">Enter ↵</span>
-          </div>
-          <button type="submit" class="btn-primary">Agregar</button>
+        <div class="input-wrapper">
+          <input
+            type="text"
+            id="person-input"
+            class="has-hint"
+            placeholder="Ej. Carlos Mendoza Quispe"
+            autocomplete="off"
+            aria-describedby="register-feedback"
+          />
+          <span class="enter-hint">Enter ↵</span>
         </div>
       </form>
 
-      <div id="register-feedback" class="feedback error" role="alert" aria-live="polite">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <div id="register-feedback" class="feedback" role="alert" aria-live="polite">
+        <svg id="register-feedback-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
           <line x1="12" y1="16" x2="12.01" y2="16"></line>
         </svg>
         <span id="register-feedback-text"></span>
       </div>
-
-      <div class="sub-section">
-        <h3 class="sub-title">Personas añadidas</h3>
-        <div id="registered-empty" class="empty-state">
-          Aún no has añadido personas. Escribe un nombre con sus apellidos y presiona <strong>Enter</strong>.
-        </div>
-        <ul id="registered-list" class="person-list" hidden></ul>
-      </div>
     </section>
 
-    <!-- Paso 2: Menú desplegable y lista con edición / tacho de basura -->
+    <!-- Paso 2: Menú desplegable filtrable por inicial en orden alfabético + lista con editar/eliminar -->
     <section class="card" aria-labelledby="seleccion-title">
       <div class="card-header">
         <div class="card-title-group">
@@ -490,10 +557,33 @@
         <span class="counter-pill" id="selected-count">0 en lista</span>
       </div>
 
-      <label class="field-label" for="person-select">Menú desplegable de personas añadidas</label>
-      <select id="person-select" disabled>
-        <option value="">Primero añade personas arriba...</option>
-      </select>
+      <label class="field-label" for="person-search">Menú desplegable de personas añadidas</label>
+      <div class="combo-wrapper" id="combo-wrapper">
+        <input
+          type="text"
+          id="person-search"
+          class="combo-input"
+          role="combobox"
+          autocomplete="off"
+          aria-expanded="false"
+          aria-autocomplete="list"
+          aria-controls="combo-listbox"
+          placeholder="Primero añade personas arriba..."
+          disabled
+        />
+        <button
+          type="button"
+          id="combo-toggle"
+          class="combo-toggle"
+          aria-label="Abrir menú desplegable"
+          disabled
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </button>
+        <ul id="combo-listbox" class="combo-listbox" role="listbox" hidden></ul>
+      </div>
 
       <div id="select-feedback" class="feedback" role="status" aria-live="polite">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -507,7 +597,7 @@
       <div class="sub-section">
         <h3 class="sub-title">Lista seleccionada</h3>
         <div id="selected-empty" class="empty-state">
-          Selecciona una persona del menú desplegable para sumarla a esta lista.
+          Escribe una inicial o elige una persona del menú desplegable para sumarla a esta lista.
         </div>
         <ul id="selected-list" class="person-list" hidden></ul>
       </div>
@@ -524,6 +614,8 @@
         // array of registered person ids currently in the bottom list
         selectedIds: [],
         editingId: null,
+        comboOpen: false,
+        activeIndex: -1,
       };
 
       const form = document.getElementById("person-form");
@@ -531,15 +623,21 @@
       const registerFeedback = document.getElementById("register-feedback");
       const registerFeedbackText = document.getElementById("register-feedback-text");
       const registeredCount = document.getElementById("registered-count");
-      const registeredEmpty = document.getElementById("registered-empty");
-      const registeredList = document.getElementById("registered-list");
 
-      const select = document.getElementById("person-select");
+      const comboWrapper = document.getElementById("combo-wrapper");
+      const personSearch = document.getElementById("person-search");
+      const comboToggle = document.getElementById("combo-toggle");
+      const comboListbox = document.getElementById("combo-listbox");
       const selectFeedback = document.getElementById("select-feedback");
       const selectFeedbackText = document.getElementById("select-feedback-text");
       const selectedCount = document.getElementById("selected-count");
       const selectedEmpty = document.getElementById("selected-empty");
       const selectedList = document.getElementById("selected-list");
+
+      let registerSuccessTimer = null;
+
+      const VALID_NAME_REGEX = /^\p{L}+(?:\s+\p{L}+)*$/u;
+      const INVALID_CHAR_REGEX = /[^\p{L}\s]/u;
 
       function normalizeDisplay(value) {
         return value.trim().replace(/\s+/g, " ");
@@ -547,6 +645,44 @@
 
       function normalizeKey(value) {
         return normalizeDisplay(value).toLocaleLowerCase("es");
+      }
+
+      function validatePersonName(rawValue, excludeId) {
+        const cleanName = normalizeDisplay(rawValue);
+        if (!cleanName) {
+          return {
+            ok: false,
+            message: excludeId
+              ? "El nombre no puede quedar vacío."
+              : "Por favor, ingresa el nombre y los apellidos.",
+          };
+        }
+        if (!VALID_NAME_REGEX.test(cleanName)) {
+          return {
+            ok: false,
+            message: "Solo se permiten letras y espacios (sin números ni símbolos).",
+          };
+        }
+        const key = normalizeKey(cleanName);
+        const duplicate = state.registered.some(
+          (p) => p.id !== excludeId && normalizeKey(p.name) === key
+        );
+        if (duplicate) {
+          return {
+            ok: false,
+            message: excludeId
+              ? "Ya existe otra persona con ese nombre."
+              : "Esta persona ya fue añadida.",
+          };
+        }
+        return { ok: true, name: cleanName };
+      }
+
+      function normalizeSearch(value) {
+        return normalizeDisplay(value)
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
       }
 
       function createId() {
@@ -582,35 +718,61 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           const parsed = JSON.parse(raw);
+          let cleaned = false;
           if (Array.isArray(parsed.registered)) {
-            state.registered = parsed.registered.filter(
-              (item) => item && typeof item.id === "string" && typeof item.name === "string"
-            );
+            state.registered = parsed.registered
+              .filter((item) => {
+                const valid =
+                  item &&
+                  typeof item.id === "string" &&
+                  typeof item.name === "string" &&
+                  VALID_NAME_REGEX.test(normalizeDisplay(item.name));
+                if (!valid) cleaned = true;
+                return valid;
+              })
+              .map((item) => ({
+                id: item.id,
+                name: normalizeDisplay(item.name),
+              }));
           }
           if (Array.isArray(parsed.selectedIds)) {
             const validIds = new Set(state.registered.map((p) => p.id));
             state.selectedIds = parsed.selectedIds.filter((id) => validIds.has(id));
+          }
+          if (cleaned) {
+            saveState();
           }
         } catch (_) {
           // Ignorar datos corruptos
         }
       }
 
-      function showRegisterError(message) {
-        input.classList.add("is-error");
-        input.setAttribute("aria-invalid", "true");
+      function showRegisterFeedback(message, type, shouldShake) {
+        clearTimeout(registerSuccessTimer);
+        if (type === "error") {
+          input.classList.add("is-error");
+          input.setAttribute("aria-invalid", "true");
+          if (shouldShake !== false) {
+            input.classList.remove("shake");
+            void input.offsetWidth;
+            input.classList.add("shake");
+          }
+        } else {
+          input.classList.remove("is-error", "shake");
+          input.removeAttribute("aria-invalid");
+          registerSuccessTimer = setTimeout(() => {
+            clearRegisterFeedback();
+          }, 2600);
+        }
+        registerFeedback.className = "feedback visible " + type;
         registerFeedbackText.textContent = message;
-        registerFeedback.classList.add("visible");
-
-        input.classList.remove("shake");
-        void input.offsetWidth;
-        input.classList.add("shake");
       }
 
-      function clearRegisterError() {
+      function clearRegisterFeedback() {
+        clearTimeout(registerSuccessTimer);
         input.classList.remove("is-error", "shake");
         input.removeAttribute("aria-invalid");
-        registerFeedback.classList.remove("visible");
+        registerFeedback.className = "feedback";
         registerFeedbackText.textContent = "";
       }
 
@@ -662,91 +824,156 @@
         return svg;
       }
 
-      function renderRegisteredList() {
+      function getFilteredSortedPeople() {
+        const sorted = [...state.registered].sort((a, b) =>
+          a.name.localeCompare(b.name, "es", { sensitivity: "base" })
+        );
+
+        const query = normalizeSearch(personSearch.value);
+        if (!query) return sorted;
+
+        const startsFull = [];
+        const startsWord = [];
+        const contains = [];
+
+        sorted.forEach((person) => {
+          const norm = normalizeSearch(person.name);
+          const words = norm.split(" ").filter(Boolean);
+          if (norm.startsWith(query)) {
+            startsFull.push(person);
+          } else if (words.some((w) => w.startsWith(query))) {
+            startsWord.push(person);
+          } else if (norm.includes(query)) {
+            contains.push(person);
+          }
+        });
+
+        return [...startsFull, ...startsWord, ...contains];
+      }
+
+      function openCombo() {
+        if (state.registered.length === 0) return;
+        state.comboOpen = true;
+        comboWrapper.classList.add("open");
+        personSearch.setAttribute("aria-expanded", "true");
+        renderComboOptions();
+      }
+
+      function closeCombo() {
+        state.comboOpen = false;
+        state.activeIndex = -1;
+        comboWrapper.classList.remove("open");
+        personSearch.setAttribute("aria-expanded", "false");
+        comboListbox.hidden = true;
+      }
+
+      function selectPersonFromCombo(personId) {
+        if (!personId) return;
+
+        if (state.selectedIds.includes(personId)) {
+          showSelectFeedback("Esta persona ya se encuentra en la lista.", "info");
+          const existingRow = selectedList.querySelector('[data-person-id="' + personId + '"]');
+          if (existingRow) {
+            existingRow.classList.add("highlight");
+            setTimeout(() => existingRow.classList.remove("highlight"), 1200);
+          }
+        } else {
+          state.selectedIds.push(personId);
+          clearSelectFeedback();
+          saveState();
+        }
+
+        personSearch.value = "";
+        closeCombo();
+        renderSelectedList();
+      }
+
+      function renderRegisteredCounter() {
         const count = state.registered.length;
         registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
+      }
 
-        registeredList.innerHTML = "";
-        if (count === 0) {
-          registeredEmpty.hidden = false;
-          registeredList.hidden = true;
+      function renderComboState() {
+        const hasPeople = state.registered.length > 0;
+        personSearch.disabled = !hasPeople;
+        comboToggle.disabled = !hasPeople;
+        personSearch.placeholder = hasPeople
+          ? "Escribe la inicial o nombre (orden alfabético)..."
+          : "Primero añade personas arriba...";
+
+        if (!hasPeople) {
+          personSearch.value = "";
+          closeCombo();
+        } else if (state.comboOpen) {
+          renderComboOptions();
+        }
+      }
+
+      function renderComboOptions() {
+        comboListbox.innerHTML = "";
+        if (!state.comboOpen || state.registered.length === 0) {
+          comboListbox.hidden = true;
           return;
         }
 
-        registeredEmpty.hidden = true;
-        registeredList.hidden = false;
+        const matches = getFilteredSortedPeople();
+        comboListbox.hidden = false;
 
-        state.registered.forEach((person) => {
+        if (matches.length === 0) {
+          state.activeIndex = -1;
+          const emptyLi = document.createElement("li");
+          emptyLi.className = "combo-empty";
+          emptyLi.textContent = "No hay personas que coincidan con esa búsqueda.";
+          comboListbox.appendChild(emptyLi);
+          return;
+        }
+
+        if (state.activeIndex >= matches.length) {
+          state.activeIndex = matches.length - 1;
+        }
+
+        const selectedSet = new Set(state.selectedIds);
+
+        matches.forEach((person, index) => {
           const li = document.createElement("li");
-          li.className = "person-item";
+          li.className = "combo-option" + (index === state.activeIndex ? " active" : "");
+          li.setAttribute("role", "option");
+          li.setAttribute("aria-selected", index === state.activeIndex ? "true" : "false");
+          li.dataset.personId = person.id;
 
-          const info = document.createElement("div");
-          info.className = "person-info";
+          const left = document.createElement("div");
+          left.className = "combo-option-left";
 
           const avatar = document.createElement("span");
-          avatar.className = "avatar";
+          avatar.className = "avatar avatar-sm";
           avatar.textContent = getInitials(person.name);
 
           const nameSpan = document.createElement("span");
-          nameSpan.className = "person-name";
+          nameSpan.className = "combo-option-name";
           nameSpan.textContent = person.name;
 
-          info.appendChild(avatar);
-          info.appendChild(nameSpan);
-          li.appendChild(info);
+          left.appendChild(avatar);
+          left.appendChild(nameSpan);
+          li.appendChild(left);
 
-          const actions = document.createElement("div");
-          actions.className = "item-actions";
+          if (selectedSet.has(person.id)) {
+            const badge = document.createElement("span");
+            badge.className = "combo-badge";
+            badge.textContent = "En la lista";
+            li.appendChild(badge);
+          }
 
-          const removeBtn = document.createElement("button");
-          removeBtn.type = "button";
-          removeBtn.className = "icon-btn delete-btn";
-          removeBtn.title = "Eliminar del registro";
-          removeBtn.setAttribute("aria-label", "Eliminar a " + person.name + " del registro");
-          removeBtn.appendChild(createSvgIcon("trash"));
-          removeBtn.addEventListener("click", () => {
-            state.registered = state.registered.filter((p) => p.id !== person.id);
-            state.selectedIds = state.selectedIds.filter((id) => id !== person.id);
-            if (state.editingId === person.id) {
-              state.editingId = null;
-            }
-            clearRegisterError();
-            clearSelectFeedback();
-            saveState();
-            renderAll();
+          li.addEventListener("click", () => {
+            selectPersonFromCombo(person.id);
           });
 
-          actions.appendChild(removeBtn);
-          li.appendChild(actions);
-          registeredList.appendChild(li);
-        });
-      }
+          comboListbox.appendChild(li);
 
-      function renderSelectDropdown() {
-        select.innerHTML = "";
-
-        if (state.registered.length === 0) {
-          select.disabled = true;
-          const opt = document.createElement("option");
-          opt.value = "";
-          opt.textContent = "Primero añade personas arriba...";
-          select.appendChild(opt);
-          return;
-        }
-
-        select.disabled = false;
-        const placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = "Selecciona una persona para sumar a la lista...";
-        select.appendChild(placeholder);
-
-        const selectedSet = new Set(state.selectedIds);
-        state.registered.forEach((person) => {
-          const opt = document.createElement("option");
-          opt.value = person.id;
-          const alreadySelected = selectedSet.has(person.id);
-          opt.textContent = alreadySelected ? person.name + " (Ya en la lista)" : person.name;
-          select.appendChild(opt);
+          if (index === state.activeIndex) {
+            requestAnimationFrame(() => {
+              li.scrollIntoView({ block: "nearest" });
+            });
+          }
         });
       }
 
@@ -804,6 +1031,11 @@
             li.appendChild(editForm);
 
             editInput.addEventListener("input", () => {
+              if (editInput.value && INVALID_CHAR_REGEX.test(editInput.value)) {
+                editInput.classList.add("is-error");
+                showSelectFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error");
+                return;
+              }
               editInput.classList.remove("is-error");
               clearSelectFeedback();
             });
@@ -824,27 +1056,15 @@
 
             editForm.addEventListener("submit", (e) => {
               e.preventDefault();
-              const newName = normalizeDisplay(editInput.value);
-              if (!newName) {
+              const result = validatePersonName(editInput.value, person.id);
+              if (!result.ok) {
                 editInput.classList.add("is-error");
-                showSelectFeedback("El nombre no puede quedar vacío.", "error");
+                showSelectFeedback(result.message, "error");
                 editInput.focus();
                 return;
               }
 
-              const newKey = normalizeKey(newName);
-              const duplicate = state.registered.some(
-                (p) => p.id !== person.id && normalizeKey(p.name) === newKey
-              );
-
-              if (duplicate) {
-                editInput.classList.add("is-error");
-                showSelectFeedback("Ya existe otra persona con ese nombre.", "error");
-                editInput.focus();
-                return;
-              }
-
-              person.name = newName;
+              person.name = result.name;
               state.editingId = null;
               clearSelectFeedback();
               saveState();
@@ -899,7 +1119,7 @@
             state.selectedIds = state.selectedIds.filter((selectedId) => selectedId !== person.id);
             clearSelectFeedback();
             saveState();
-            renderSelectDropdown();
+            renderComboState();
             renderSelectedList();
           });
 
@@ -911,38 +1131,31 @@
       }
 
       function renderAll() {
-        renderRegisteredList();
-        renderSelectDropdown();
+        renderRegisteredCounter();
+        renderComboState();
         renderSelectedList();
       }
 
       form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const cleanName = normalizeDisplay(input.value);
+        const result = validatePersonName(input.value, null);
 
-        if (!cleanName) {
-          showRegisterError("Por favor, ingresa el nombre y los apellidos.");
+        if (!result.ok) {
+          showRegisterFeedback(result.message, "error", true);
           input.focus();
-          return;
-        }
-
-        const key = normalizeKey(cleanName);
-        const alreadyExists = state.registered.some((p) => normalizeKey(p.name) === key);
-
-        if (alreadyExists) {
-          showRegisterError("Esta persona ya fue añadida.");
-          input.focus();
-          input.select();
+          if (input.value) {
+            input.select();
+          }
           return;
         }
 
         state.registered.push({
           id: createId(),
-          name: cleanName,
+          name: result.name,
         });
 
         input.value = "";
-        clearRegisterError();
+        showRegisterFeedback("Añadido: " + result.name, "success");
         clearSelectFeedback();
         saveState();
         renderAll();
@@ -950,32 +1163,88 @@
       });
 
       input.addEventListener("input", () => {
-        if (input.classList.contains("is-error")) {
-          clearRegisterError();
+        if (input.value && INVALID_CHAR_REGEX.test(input.value)) {
+          showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false);
+          return;
+        }
+        if (registerFeedback.classList.contains("visible")) {
+          clearRegisterFeedback();
         }
       });
 
-      select.addEventListener("change", () => {
-        const selectedId = select.value;
-        if (!selectedId) return;
+      personSearch.addEventListener("focus", () => {
+        openCombo();
+      });
 
-        if (state.selectedIds.includes(selectedId)) {
-          showSelectFeedback("Esta persona ya se encuentra en la lista.", "info");
-          const existingRow = selectedList.querySelector('[data-person-id="' + selectedId + '"]');
-          if (existingRow) {
-            existingRow.classList.add("highlight");
-            setTimeout(() => existingRow.classList.remove("highlight"), 1200);
+      personSearch.addEventListener("click", () => {
+        if (!state.comboOpen) {
+          openCombo();
+        }
+      });
+
+      personSearch.addEventListener("input", () => {
+        state.activeIndex = 0;
+        clearSelectFeedback();
+        openCombo();
+      });
+
+      personSearch.addEventListener("keydown", (e) => {
+        if (state.registered.length === 0) return;
+
+        const matches = getFilteredSortedPeople();
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (!state.comboOpen) {
+            state.activeIndex = 0;
+            openCombo();
+          } else if (matches.length > 0) {
+            state.activeIndex = (state.activeIndex + 1) % matches.length;
+            renderComboOptions();
           }
-          select.value = "";
           return;
         }
 
-        state.selectedIds.push(selectedId);
-        clearSelectFeedback();
-        saveState();
-        renderSelectDropdown();
-        renderSelectedList();
-        select.value = "";
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (!state.comboOpen) {
+            state.activeIndex = matches.length - 1;
+            openCombo();
+          } else if (matches.length > 0) {
+            state.activeIndex = (state.activeIndex - 1 + matches.length) % matches.length;
+            renderComboOptions();
+          }
+          return;
+        }
+
+        if (e.key === "Enter") {
+          if (state.comboOpen && matches.length > 0) {
+            e.preventDefault();
+            const chosenIndex = state.activeIndex >= 0 ? state.activeIndex : 0;
+            selectPersonFromCombo(matches[chosenIndex].id);
+          }
+          return;
+        }
+
+        if (e.key === "Escape" || e.key === "Tab") {
+          closeCombo();
+        }
+      });
+
+      comboToggle.addEventListener("click", () => {
+        if (state.registered.length === 0) return;
+        if (state.comboOpen) {
+          closeCombo();
+        } else {
+          personSearch.focus();
+          openCombo();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!comboWrapper.contains(e.target)) {
+          closeCombo();
+        }
       });
 
       loadState();
