@@ -10,6 +10,9 @@ import {
 import {
   addGradoTrabajo,
   addTenidaTipo,
+  deleteGradoTrabajo,
+  deletePerson,
+  deleteTenidaTipo,
   getAppState,
   getGradosTrabajo,
   getPeople,
@@ -148,12 +151,83 @@ export function createUIController(dom) {
     s2PersonSearch,
     s2ComboToggle,
     s2ComboListbox,
+    confirmModal,
+    confirmModalTitle,
+    confirmModalMessage,
+    confirmModalCancel,
+    confirmModalConfirm,
   } = dom;
 
   const state = getAppState();
   const s1ComboControllers = [];
   let registerSuccessTimer = null;
   let tenidaSuccessTimer = null;
+  let activeConfirmHandler = null;
+  let previousFocusedElement = null;
+  let isConfirmingDialog = false;
+
+  function closeConfirmDialog() {
+    confirmModal.hidden = true;
+    activeConfirmHandler = null;
+    isConfirmingDialog = false;
+    if (previousFocusedElement && previousFocusedElement.isConnected) {
+      previousFocusedElement.focus();
+    }
+    previousFocusedElement = null;
+  }
+
+  function openConfirmDialog({ title, message, confirmLabel, onConfirm }) {
+    previousFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    isConfirmingDialog = false;
+    confirmModalTitle.textContent = title;
+    confirmModalMessage.textContent = message;
+    confirmModalConfirm.textContent = confirmLabel || "Eliminar";
+    activeConfirmHandler = onConfirm;
+    confirmModal.hidden = false;
+    requestAnimationFrame(() => {
+      confirmModalCancel.focus();
+    });
+  }
+
+  confirmModalCancel.addEventListener("click", () => {
+    closeConfirmDialog();
+  });
+
+  confirmModalConfirm.addEventListener("click", () => {
+    if (isConfirmingDialog || typeof activeConfirmHandler !== "function") return;
+    isConfirmingDialog = true;
+    const handler = activeConfirmHandler;
+    closeConfirmDialog();
+    handler();
+  });
+
+  confirmModal.addEventListener("click", (e) => {
+    if (e.target === confirmModal) {
+      closeConfirmDialog();
+    }
+  });
+
+  confirmModal.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeConfirmDialog();
+      return;
+    }
+    if (e.key === "Tab") {
+      const focusables = [confirmModalCancel, confirmModalConfirm];
+      const currentIdx = focusables.indexOf(document.activeElement);
+      if (e.shiftKey) {
+        if (currentIdx <= 0) {
+          e.preventDefault();
+          confirmModalConfirm.focus();
+        }
+      } else if (currentIdx === focusables.length - 1) {
+        e.preventDefault();
+        confirmModalCancel.focus();
+      }
+    }
+  });
 
   function showTenidaFeedback(message, type, shouldShake, targetInput) {
     clearTimeout(tenidaSuccessTimer);
@@ -441,8 +515,8 @@ export function createUIController(dom) {
           const editBtn = document.createElement("button");
           editBtn.type = "button";
           editBtn.className = "icon-btn icon-btn-sm edit-btn";
-          editBtn.title = "Editar nombre";
-          editBtn.setAttribute("aria-label", "Editar nombre de " + person.name);
+          editBtn.title = "Editar persona";
+          editBtn.setAttribute("aria-label", "Editar a " + person.name);
           editBtn.appendChild(createSvgIcon("edit"));
           editBtn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -450,6 +524,35 @@ export function createUIController(dom) {
             renderOptions();
           });
           right.appendChild(editBtn);
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "icon-btn icon-btn-sm delete-btn";
+          deleteBtn.title = "Eliminar persona permanentemente";
+          deleteBtn.setAttribute("aria-label", "Eliminar permanentemente a " + person.name);
+          deleteBtn.appendChild(createSvgIcon("trash"));
+          deleteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openConfirmDialog({
+              title: "¿Eliminar persona?",
+              message:
+                "Se eliminará permanentemente a «" +
+                person.name +
+                "». También se quitará de todos los cuadros y listas donde aparezca. Esta acción no se puede deshacer.",
+              confirmLabel: "Eliminar persona",
+              onConfirm: () => {
+                const res = deletePerson(person.id);
+                if (!res.ok) return;
+                editingId = null;
+                [tenidaTipoCombo, tenidaGradoCombo, ...s1ComboControllers, s2Combo].forEach((ctrl) =>
+                  ctrl.close()
+                );
+                renderAll();
+                showRegisterFeedback("Persona eliminada permanentemente.", "success", false);
+              },
+            });
+          });
+          right.appendChild(deleteBtn);
         }
 
         li.appendChild(right);
@@ -633,8 +736,8 @@ export function createUIController(dom) {
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
       deleteBtn.className = "icon-btn delete-btn";
-      deleteBtn.title = "Quitar de la lista";
-      deleteBtn.setAttribute("aria-label", "Quitar a " + person.name + " de la lista");
+      deleteBtn.title = "Quitar de esta lista";
+      deleteBtn.setAttribute("aria-label", "Quitar a " + person.name + " de esta lista");
       deleteBtn.appendChild(createSvgIcon("trash"));
       deleteBtn.addEventListener("click", () => {
         onRemove(person.id);
@@ -983,8 +1086,8 @@ export function createUIController(dom) {
         const deleteBtn = document.createElement("button");
         deleteBtn.type = "button";
         deleteBtn.className = "icon-btn delete-btn";
-        deleteBtn.title = "Limpiar cuadro";
-        deleteBtn.setAttribute("aria-label", "Limpiar cuadro " + (idx + 1));
+        deleteBtn.title = "Limpiar este cuadro";
+        deleteBtn.setAttribute("aria-label", "Limpiar este cuadro");
         deleteBtn.appendChild(createSvgIcon("trash"));
         deleteBtn.addEventListener("click", () => {
           state.slots[idx].personId = null;
@@ -1058,10 +1161,21 @@ export function createUIController(dom) {
       onSelectExisting,
       onAddNew,
       onUpdateItem,
+      onDeleteItem,
       invalidCharRegex,
       invalidCharMessage,
       addedMessage,
       updatedMessage,
+      deletedMessage,
+      emptyCatalogMessage,
+      editTitle,
+      editAriaPrefix,
+      deleteTitle,
+      deleteAriaPrefix,
+      deleteModalTitle,
+      deleteModalItemLabel,
+      deleteModalSelectedNote,
+      deleteConfirmLabel,
     } = config;
 
     let isOpen = false;
@@ -1082,8 +1196,18 @@ export function createUIController(dom) {
         return;
       }
 
+      const allItems = getItems();
       const matches = getMatches();
       listboxEl.hidden = false;
+
+      if (allItems.length === 0) {
+        activeIndex = -1;
+        const emptyLi = document.createElement("li");
+        emptyLi.className = "combo-empty";
+        emptyLi.textContent = emptyCatalogMessage;
+        listboxEl.appendChild(emptyLi);
+        return;
+      }
 
       if (matches.length === 0) {
         activeIndex = -1;
@@ -1203,8 +1327,8 @@ export function createUIController(dom) {
         const editBtn = document.createElement("button");
         editBtn.type = "button";
         editBtn.className = "icon-btn icon-btn-sm edit-btn";
-        editBtn.title = "Editar opción";
-        editBtn.setAttribute("aria-label", "Editar opción " + item);
+        editBtn.title = editTitle;
+        editBtn.setAttribute("aria-label", editAriaPrefix + " " + item);
         editBtn.appendChild(createSvgIcon("edit"));
         editBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1212,6 +1336,38 @@ export function createUIController(dom) {
           renderOptions();
         });
         right.appendChild(editBtn);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "icon-btn icon-btn-sm delete-btn";
+        deleteBtn.title = deleteTitle;
+        deleteBtn.setAttribute("aria-label", deleteAriaPrefix + " " + item);
+        deleteBtn.appendChild(createSvgIcon("trash"));
+        deleteBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isSelected = normalizeCatalogKey(getCurrentValue()) === normalizeCatalogKey(item);
+          const baseMsg =
+            "Se eliminará permanentemente " +
+            deleteModalItemLabel +
+            " «" +
+            item +
+            "». Esta acción no se puede deshacer.";
+          const fullMsg = isSelected ? baseMsg + " " + deleteModalSelectedNote : baseMsg;
+          openConfirmDialog({
+            title: deleteModalTitle,
+            message: fullMsg,
+            confirmLabel: deleteConfirmLabel,
+            onConfirm: () => {
+              const res = onDeleteItem(item);
+              if (!res.ok) return;
+              editingValue = null;
+              close();
+              renderAll();
+              showTenidaFeedback(deletedMessage, "success", false);
+            },
+          });
+        });
+        right.appendChild(deleteBtn);
 
         li.appendChild(right);
 
@@ -1366,10 +1522,21 @@ export function createUIController(dom) {
     onSelectExisting: (val) => updateTenidaField("tipo", val),
     onAddNew: addTenidaTipo,
     onUpdateItem: updateTenidaTipo,
+    onDeleteItem: deleteTenidaTipo,
     invalidCharRegex: INVALID_TENIDA_TIPO_CHAR_REGEX,
     invalidCharMessage: "Solo se permiten letras y espacios (sin números ni símbolos).",
     addedMessage: "Nuevo tipo de tenida añadido.",
     updatedMessage: "Tipo de tenida actualizado.",
+    deletedMessage: "Tipo de tenida eliminado permanentemente.",
+    emptyCatalogMessage: "No hay tipos registrados. Escribe uno nuevo.",
+    editTitle: "Editar tipo de tenida",
+    editAriaPrefix: "Editar tipo",
+    deleteTitle: "Eliminar tipo permanentemente",
+    deleteAriaPrefix: "Eliminar permanentemente el tipo",
+    deleteModalTitle: "¿Eliminar tipo de tenida?",
+    deleteModalItemLabel: "el tipo",
+    deleteModalSelectedNote: "Este tipo está seleccionado en la tenida actual. El campo quedará vacío.",
+    deleteConfirmLabel: "Eliminar tipo",
   });
 
   const tenidaGradoCombo = createCatalogComboController({
@@ -1382,10 +1549,21 @@ export function createUIController(dom) {
     onSelectExisting: (val) => updateTenidaField("gradoTrabajo", val),
     onAddNew: addGradoTrabajo,
     onUpdateItem: updateGradoTrabajo,
+    onDeleteItem: deleteGradoTrabajo,
     invalidCharRegex: INVALID_GRADO_CHAR_REGEX,
     invalidCharMessage: "Solo se permiten letras, números, espacios, puntos y guiones.",
     addedMessage: "Nuevo grado de los trabajos añadido.",
     updatedMessage: "Grado de los trabajos actualizado.",
+    deletedMessage: "Grado eliminado permanentemente.",
+    emptyCatalogMessage: "No hay grados registrados. Escribe uno nuevo.",
+    editTitle: "Editar grado",
+    editAriaPrefix: "Editar grado",
+    deleteTitle: "Eliminar grado permanentemente",
+    deleteAriaPrefix: "Eliminar permanentemente el grado",
+    deleteModalTitle: "¿Eliminar grado de los trabajos?",
+    deleteModalItemLabel: "el grado",
+    deleteModalSelectedNote: "Este grado está seleccionado en la tenida actual. El campo quedará vacío.",
+    deleteConfirmLabel: "Eliminar grado",
   });
 
   function renderTenida() {

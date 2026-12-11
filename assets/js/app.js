@@ -29,6 +29,11 @@ const dom = {
   s2PersonSearch: document.getElementById("person-search"),
   s2ComboToggle: document.getElementById("combo-toggle"),
   s2ComboListbox: document.getElementById("combo-listbox"),
+  confirmModal: document.getElementById("confirm-modal"),
+  confirmModalTitle: document.getElementById("confirm-modal-title"),
+  confirmModalMessage: document.getElementById("confirm-modal-message"),
+  confirmModalCancel: document.getElementById("confirm-modal-cancel"),
+  confirmModalConfirm: document.getElementById("confirm-modal-confirm"),
 };
 
 const ui = createUIController(dom);

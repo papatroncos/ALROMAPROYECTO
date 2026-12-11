@@ -174,6 +174,71 @@ export function updatePerson(personId, rawName) {
 }
 
 /**
+ * Elimina permanentemente una persona del registro maestro, de los 13 cuadros y de ambas listas.
+ * Contrato futuro: DELETE sobre tabla `personas`.
+ */
+export function deletePerson(personId) {
+  const exists = state.registered.some((p) => p.id === personId);
+  if (!exists) {
+    return { ok: false, reason: "not_found" };
+  }
+  state.registered = state.registered.filter((p) => p.id !== personId);
+  state.slots.forEach((slot) => {
+    if (slot.personId === personId) {
+      slot.personId = null;
+    }
+  });
+  state.s1SelectedIds = state.s1SelectedIds.filter((id) => id !== personId);
+  state.selectedIds = state.selectedIds.filter((id) => id !== personId);
+  saveState();
+  return { ok: true };
+}
+
+/**
+ * Elimina permanentemente un tipo de tenida del catálogo y limpia la selección si estaba activo.
+ * Contrato futuro: DELETE sobre catálogo `tipos_tenida`.
+ */
+export function deleteTenidaTipo(nombre) {
+  const targetKey = normalizeCatalogKey(nombre);
+  const exists = state.catalogos.tiposTenida.some(
+    (item) => normalizeCatalogKey(item) === targetKey
+  );
+  if (!exists) {
+    return { ok: false, reason: "not_found" };
+  }
+  state.catalogos.tiposTenida = state.catalogos.tiposTenida.filter(
+    (item) => normalizeCatalogKey(item) !== targetKey
+  );
+  if (normalizeCatalogKey(state.tenida.tipo) === targetKey) {
+    state.tenida.tipo = "";
+  }
+  saveState();
+  return { ok: true };
+}
+
+/**
+ * Elimina permanentemente un grado de trabajo del catálogo y limpia la selección si estaba activo.
+ * Contrato futuro: DELETE sobre catálogo `grados_trabajo`.
+ */
+export function deleteGradoTrabajo(nombre) {
+  const targetKey = normalizeCatalogKey(nombre);
+  const exists = state.catalogos.gradosTrabajo.some(
+    (item) => normalizeCatalogKey(item) === targetKey
+  );
+  if (!exists) {
+    return { ok: false, reason: "not_found" };
+  }
+  state.catalogos.gradosTrabajo = state.catalogos.gradosTrabajo.filter(
+    (item) => normalizeCatalogKey(item) !== targetKey
+  );
+  if (normalizeCatalogKey(state.tenida.gradoTrabajo) === targetKey) {
+    state.tenida.gradoTrabajo = "";
+  }
+  saveState();
+  return { ok: true };
+}
+
+/**
  * Obtiene los datos actuales de la tenida.
  */
 export function getTenidas() {
