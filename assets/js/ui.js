@@ -1,0 +1,1065 @@
+import {
+  DESIERTO_ID,
+  DESIERTO_LABEL,
+  INVALID_CHAR_REGEX,
+  MAX_S1_BOXES,
+  VALID_NAME_REGEX,
+} from "./config.js";
+import {
+  getAppState,
+  getGradosTrabajo,
+  getPeople,
+  getRoles,
+  getTenidaTipos,
+  persistAppState,
+  savePerson,
+  updatePerson,
+} from "./data-service.js";
+import {
+  normalizeDisplay,
+  normalizeKey,
+  normalizeSearch,
+} from "./validation.js";
+
+function getInitials(fullName) {
+  const parts = normalizeDisplay(fullName).split(" ").filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2);
+  return parts[0][0] + parts[parts.length - 1][0];
+}
+
+function createSvgIcon(type) {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  const paths = {
+    edit: [
+      "M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7",
+      "M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z",
+    ],
+    trash: [
+      "M3 6h18",
+      "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
+      "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+      "M10 11v6",
+      "M14 11v6",
+    ],
+    check: ["M20 6 9 17l-5-5"],
+    close: ["M18 6 6 18", "M6 6l12 12"],
+  };
+
+  (paths[type] || []).forEach((d) => {
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("d", d);
+    svg.appendChild(path);
+  });
+
+  return svg;
+}
+
+function createChevronSvg() {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svgNS, "path");
+  path.setAttribute("d", "m6 9 6 6 6-6");
+  svg.appendChild(path);
+  return svg;
+}
+
+function getFilteredSortedPeople(queryText) {
+  const sorted = [...getPeople()].sort((a, b) =>
+    a.name.localeCompare(b.name, "es", { sensitivity: "base" })
+  );
+
+  const query = normalizeSearch(queryText);
+  if (!query) return sorted;
+
+  const startsFull = [];
+  const startsWord = [];
+  const contains = [];
+
+  sorted.forEach((person) => {
+    const norm = normalizeSearch(person.name);
+    const words = norm.split(" ").filter(Boolean);
+    if (norm.startsWith(query)) {
+      startsFull.push(person);
+    } else if (words.some((w) => w.startsWith(query))) {
+      startsWord.push(person);
+    } else if (norm.includes(query)) {
+      contains.push(person);
+    }
+  });
+
+  return [...startsFull, ...startsWord, ...contains];
+}
+
+export function createUIController(dom) {
+  const {
+    tenidaTipoEl,
+    tenidaFechaEl,
+    tenidaGradoEl,
+    registerFeedback,
+    registerFeedbackText,
+    registeredCount,
+    s1Boxes,
+    s1SelectedCount,
+    s1SelectedEmpty,
+    s1SelectedList,
+    selectFeedback,
+    selectFeedbackText,
+    selectedCount,
+    selectedEmpty,
+    selectedList,
+    s2ComboWrapper,
+    s2PersonSearch,
+    s2ComboToggle,
+    s2ComboListbox,
+  } = dom;
+
+  const state = getAppState();
+  const s1ComboControllers = [];
+  let registerSuccessTimer = null;
+
+  function showRegisterFeedback(message, type, shouldShake, targetInput) {
+    clearTimeout(registerSuccessTimer);
+    const activeTarget = targetInput || document.getElementById("s1-input-0");
+    s1Boxes.querySelectorAll("input.is-error").forEach((el) => {
+      el.classList.remove("is-error", "shake");
+      el.removeAttribute("aria-invalid");
+    });
+    if (type === "error" && activeTarget) {
+      activeTarget.classList.add("is-error");
+      activeTarget.setAttribute("aria-invalid", "true");
+      if (shouldShake !== false) {
+        activeTarget.classList.remove("shake");
+        void activeTarget.offsetWidth;
+        activeTarget.classList.add("shake");
+      }
+    } else if (type !== "error") {
+      registerSuccessTimer = setTimeout(() => {
+        clearRegisterFeedback();
+      }, 2600);
+    }
+    registerFeedback.className = "feedback visible " + type;
+    registerFeedbackText.textContent = message;
+  }
+
+  function clearRegisterFeedback() {
+    clearTimeout(registerSuccessTimer);
+    s1Boxes.querySelectorAll("input.is-error").forEach((el) => {
+      el.classList.remove("is-error", "shake");
+      el.removeAttribute("aria-invalid");
+    });
+    registerFeedback.className = "feedback";
+    registerFeedbackText.textContent = "";
+  }
+
+  function showBannerFeedback(container, textEl, message, type) {
+    if (container === registerFeedback) {
+      clearTimeout(registerSuccessTimer);
+    }
+    container.className = "feedback visible " + (type || "info");
+    textEl.textContent = message;
+  }
+
+  function clearBannerFeedback(container, textEl) {
+    container.className = "feedback";
+    textEl.textContent = "";
+  }
+
+  function highlightRow(listEl, personId) {
+    const existingRow = listEl.querySelector('[data-person-id="' + personId + '"]');
+    if (existingRow) {
+      existingRow.classList.add("highlight");
+      setTimeout(() => existingRow.classList.remove("highlight"), 1200);
+    }
+  }
+
+  function createComboController(config) {
+    const {
+      wrapper,
+      inputEl,
+      toggleEl,
+      listboxEl,
+      getBadgeIds,
+      onSelect,
+      onInputClear,
+      allowNewEntry = false,
+      includeDesierto = false,
+      getInitialDisplay = null,
+    } = config;
+    let isOpen = false;
+    let activeIndex = -1;
+    let editingId = null;
+
+    function hasAnyOption() {
+      return includeDesierto || getPeople().length > 0;
+    }
+
+    function getMatches() {
+      const raw = inputEl.value;
+      const query = inputEl.readOnly || (getInitialDisplay && raw === getInitialDisplay()) ? "" : raw;
+      const peopleMatches = getFilteredSortedPeople(query);
+      if (!includeDesierto) return peopleMatches;
+
+      const normQuery = normalizeSearch(query);
+      if (!normQuery || "desierto".includes(normQuery)) {
+        return [{ id: DESIERTO_ID, name: DESIERTO_LABEL, isDesierto: true }, ...peopleMatches];
+      }
+      return peopleMatches;
+    }
+
+    function renderOptions() {
+      listboxEl.innerHTML = "";
+      if (!isOpen || !hasAnyOption()) {
+        listboxEl.hidden = true;
+        return;
+      }
+
+      const matches = getMatches();
+
+      if (matches.length === 0) {
+        activeIndex = -1;
+        if (allowNewEntry) {
+          close();
+          return;
+        }
+        listboxEl.hidden = false;
+        const emptyLi = document.createElement("li");
+        emptyLi.className = "combo-empty";
+        emptyLi.textContent = "No hay personas que coincidan con esa búsqueda.";
+        listboxEl.appendChild(emptyLi);
+        return;
+      }
+
+      listboxEl.hidden = false;
+
+      if (activeIndex >= matches.length) {
+        activeIndex = matches.length - 1;
+      }
+
+      const badgeSet = new Set(getBadgeIds());
+
+      matches.forEach((person, index) => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
+        li.dataset.personId = person.id;
+
+        if (editingId === person.id && !person.isDesierto) {
+          li.className = "combo-option combo-option-editing";
+          li.addEventListener("click", (e) => e.stopPropagation());
+
+          const editForm = document.createElement("form");
+          editForm.className = "edit-form";
+
+          const editInput = document.createElement("input");
+          editInput.type = "text";
+          editInput.className = "edit-input";
+          editInput.value = person.name;
+          editInput.setAttribute("aria-label", "Editar nombre de " + person.name);
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "submit";
+          saveBtn.className = "icon-btn icon-btn-sm save-btn";
+          saveBtn.title = "Guardar cambio";
+          saveBtn.setAttribute("aria-label", "Guardar nombre");
+          saveBtn.appendChild(createSvgIcon("check"));
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "icon-btn icon-btn-sm cancel-btn";
+          cancelBtn.title = "Cancelar edición";
+          cancelBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelBtn.appendChild(createSvgIcon("close"));
+
+          const errorMsg = document.createElement("div");
+          errorMsg.className = "combo-edit-error";
+          errorMsg.hidden = true;
+
+          editForm.appendChild(editInput);
+          editForm.appendChild(saveBtn);
+          editForm.appendChild(cancelBtn);
+          li.appendChild(editForm);
+          li.appendChild(errorMsg);
+
+          editInput.addEventListener("input", () => {
+            if (editInput.value && INVALID_CHAR_REGEX.test(editInput.value)) {
+              editInput.classList.add("is-error");
+              errorMsg.textContent = "Solo se permiten letras y espacios (sin números ni símbolos).";
+              errorMsg.hidden = false;
+              return;
+            }
+            editInput.classList.remove("is-error");
+            errorMsg.hidden = true;
+          });
+
+          editInput.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              editingId = null;
+              renderOptions();
+            }
+          });
+
+          cancelBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingId = null;
+            renderOptions();
+          });
+
+          editForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const result = updatePerson(person.id, editInput.value);
+            if (!result.ok) {
+              editInput.classList.add("is-error");
+              errorMsg.textContent = result.message;
+              errorMsg.hidden = false;
+              editInput.focus();
+              return;
+            }
+
+            editingId = null;
+            renderAll();
+          });
+
+          listboxEl.appendChild(li);
+          requestAnimationFrame(() => {
+            editInput.focus();
+            editInput.select();
+          });
+          return;
+        }
+
+        li.className =
+          "combo-option" +
+          (person.isDesierto ? " combo-option-desierto" : "") +
+          (index === activeIndex ? " active" : "");
+
+        const left = document.createElement("div");
+        left.className = "combo-option-left";
+
+        if (!person.isDesierto) {
+          const avatar = document.createElement("span");
+          avatar.className = "avatar avatar-sm";
+          avatar.textContent = getInitials(person.name);
+          left.appendChild(avatar);
+        }
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "combo-option-name";
+        nameSpan.textContent = person.name;
+
+        left.appendChild(nameSpan);
+        li.appendChild(left);
+
+        const right = document.createElement("div");
+        right.className = "combo-option-right";
+
+        if (person.isDesierto) {
+          const desiertoBadge = document.createElement("span");
+          desiertoBadge.className = "combo-badge-desierto";
+          desiertoBadge.textContent = "Vacío / Nulo";
+          right.appendChild(desiertoBadge);
+        } else {
+          if (badgeSet.has(person.id)) {
+            const badge = document.createElement("span");
+            badge.className = "combo-badge";
+            badge.textContent = "En la lista";
+            right.appendChild(badge);
+          }
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar nombre";
+          editBtn.setAttribute("aria-label", "Editar nombre de " + person.name);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingId = person.id;
+            renderOptions();
+          });
+          right.appendChild(editBtn);
+        }
+
+        li.appendChild(right);
+
+        li.addEventListener("click", () => {
+          choose(person.id);
+        });
+
+        listboxEl.appendChild(li);
+
+        if (index === activeIndex) {
+          requestAnimationFrame(() => {
+            li.scrollIntoView({ block: "nearest" });
+          });
+        }
+      });
+    }
+
+    function open() {
+      if (!hasAnyOption()) return;
+      isOpen = true;
+      wrapper.classList.add("open");
+      inputEl.setAttribute("aria-expanded", "true");
+      renderOptions();
+    }
+
+    function close() {
+      isOpen = false;
+      activeIndex = -1;
+      editingId = null;
+      wrapper.classList.remove("open");
+      inputEl.setAttribute("aria-expanded", "false");
+      listboxEl.hidden = true;
+    }
+
+    function choose(personId) {
+      if (!personId) return;
+      onSelect(personId);
+      if (!inputEl.readOnly) {
+        inputEl.value = "";
+      }
+      close();
+    }
+
+    function syncAvailability() {
+      const available = hasAnyOption();
+      if (!allowNewEntry) {
+        inputEl.disabled = !available;
+        inputEl.placeholder = available
+          ? "Escribe la inicial o nombre (orden alfabético)..."
+          : "Primero añade personas arriba...";
+      }
+      toggleEl.disabled = !available;
+
+      if (!available) {
+        if (!allowNewEntry) {
+          inputEl.value = "";
+        }
+        close();
+      } else if (isOpen) {
+        renderOptions();
+      }
+    }
+
+    if (!allowNewEntry) {
+      inputEl.addEventListener("focus", open);
+    }
+
+    inputEl.addEventListener("click", () => {
+      if (allowNewEntry) return;
+      if (!isOpen) open();
+    });
+
+    inputEl.addEventListener("input", () => {
+      activeIndex = allowNewEntry ? -1 : 0;
+      if (onInputClear) onInputClear();
+      open();
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (!hasAnyOption()) return;
+      const matches = getMatches();
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!isOpen) {
+          activeIndex = 0;
+          open();
+        } else if (matches.length > 0) {
+          activeIndex = (activeIndex + 1) % matches.length;
+          renderOptions();
+        }
+        return;
+      }
+
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!isOpen) {
+          activeIndex = matches.length - 1;
+          open();
+        } else if (matches.length > 0) {
+          activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+          renderOptions();
+        }
+        return;
+      }
+
+      if (e.key === "Enter") {
+        if (isOpen && matches.length > 0 && (!allowNewEntry || activeIndex >= 0)) {
+          e.preventDefault();
+          const chosenIndex = activeIndex >= 0 ? activeIndex : 0;
+          choose(matches[chosenIndex].id);
+        }
+        return;
+      }
+
+      if (e.key === "Escape" || e.key === "Tab") {
+        close();
+      }
+    });
+
+    toggleEl.addEventListener("click", () => {
+      if (!hasAnyOption()) return;
+      if (isOpen) {
+        close();
+      } else {
+        inputEl.focus();
+        open();
+      }
+    });
+
+    return {
+      syncAvailability,
+      close,
+      containsTarget: (target) => wrapper.contains(target),
+    };
+  }
+
+  function renderSelectableList(config) {
+    const { listEl, emptyEl, ids, itemClass, onRemove } = config;
+
+    listEl.innerHTML = "";
+
+    if (ids.length === 0) {
+      if (emptyEl) emptyEl.hidden = false;
+      listEl.hidden = true;
+      return;
+    }
+
+    if (emptyEl) emptyEl.hidden = true;
+    listEl.hidden = false;
+
+    const personById = new Map(getPeople().map((p) => [p.id, p]));
+
+    ids.forEach((id) => {
+      const person = personById.get(id);
+      if (!person) return;
+
+      const li = document.createElement("li");
+      li.className = itemClass;
+      li.dataset.personId = person.id;
+
+      const info = document.createElement("div");
+      info.className = "person-info";
+
+      const avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.textContent = getInitials(person.name);
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "person-name";
+      nameSpan.textContent = person.name;
+
+      info.appendChild(avatar);
+      info.appendChild(nameSpan);
+      li.appendChild(info);
+
+      const actions = document.createElement("div");
+      actions.className = "item-actions";
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "icon-btn delete-btn";
+      deleteBtn.title = "Quitar de la lista";
+      deleteBtn.setAttribute("aria-label", "Quitar a " + person.name + " de la lista");
+      deleteBtn.appendChild(createSvgIcon("trash"));
+      deleteBtn.addEventListener("click", () => {
+        onRemove(person.id);
+      });
+
+      actions.appendChild(deleteBtn);
+      li.appendChild(actions);
+      listEl.appendChild(li);
+    });
+  }
+
+  function createRoleComboMarkup(slotIndex, currentRole) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "combo-wrapper role-combo-wrapper";
+
+    const roleInput = document.createElement("input");
+    roleInput.type = "text";
+    roleInput.className = "combo-input";
+    roleInput.readOnly = true;
+    roleInput.value = currentRole;
+    roleInput.setAttribute("role", "combobox");
+    roleInput.setAttribute("aria-expanded", "false");
+    roleInput.setAttribute("aria-label", "Rol para el cuadro " + (slotIndex + 1));
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "combo-toggle";
+    toggleBtn.setAttribute("aria-label", "Seleccionar rol del cuadro " + (slotIndex + 1));
+    toggleBtn.appendChild(createChevronSvg());
+
+    const listbox = document.createElement("ul");
+    listbox.className = "combo-listbox";
+    listbox.setAttribute("role", "listbox");
+    listbox.hidden = true;
+
+    getRoles().forEach((roleName) => {
+      const li = document.createElement("li");
+      li.className = "combo-option" + (roleName === currentRole ? " active" : "");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", roleName === currentRole ? "true" : "false");
+      li.textContent = roleName;
+      li.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.slots[slotIndex].role = roleName;
+        persistAppState();
+        renderAll();
+      });
+      listbox.appendChild(li);
+    });
+
+    wrapper.appendChild(roleInput);
+    wrapper.appendChild(toggleBtn);
+    wrapper.appendChild(listbox);
+
+    let isOpen = false;
+
+    function open() {
+      isOpen = true;
+      wrapper.classList.add("open");
+      roleInput.setAttribute("aria-expanded", "true");
+      listbox.hidden = false;
+    }
+
+    function close() {
+      isOpen = false;
+      wrapper.classList.remove("open");
+      roleInput.setAttribute("aria-expanded", "false");
+      listbox.hidden = true;
+    }
+
+    roleInput.addEventListener("click", () => {
+      if (isOpen) close();
+      else open();
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      if (isOpen) close();
+      else {
+        roleInput.focus();
+        open();
+      }
+    });
+
+    roleInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" || e.key === "Tab") {
+        close();
+      }
+    });
+
+    s1ComboControllers.push({
+      syncAvailability: () => {},
+      close,
+      containsTarget: (target) => wrapper.contains(target),
+    });
+
+    return wrapper;
+  }
+
+  function createBoxComboMarkup(slotIndex, inputEl, initialValue, placeholderText, ariaLabel) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "combo-wrapper person-combo-wrapper";
+
+    inputEl.type = "text";
+    inputEl.className = "combo-input";
+    inputEl.setAttribute("role", "combobox");
+    inputEl.autocomplete = "off";
+    inputEl.setAttribute("aria-expanded", "false");
+    inputEl.setAttribute("aria-autocomplete", "list");
+    inputEl.setAttribute("aria-label", ariaLabel);
+    inputEl.value = initialValue;
+    inputEl.readOnly = false;
+    if (placeholderText) {
+      inputEl.placeholder = placeholderText;
+    }
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "combo-toggle";
+    toggleBtn.setAttribute("aria-label", "Abrir menú desplegable de personas añadidas");
+    toggleBtn.appendChild(createChevronSvg());
+
+    const listbox = document.createElement("ul");
+    listbox.className = "combo-listbox";
+    listbox.setAttribute("role", "listbox");
+    listbox.hidden = true;
+
+    wrapper.appendChild(inputEl);
+    wrapper.appendChild(toggleBtn);
+    wrapper.appendChild(listbox);
+
+    const comboCtrl = createComboController({
+      wrapper,
+      inputEl,
+      toggleEl: toggleBtn,
+      listboxEl: listbox,
+      allowNewEntry: true,
+      includeDesierto: true,
+      getInitialDisplay: () => initialValue,
+      getBadgeIds: () => state.s1SelectedIds,
+      onSelect: (personId) => {
+        selectPersonInSlot(slotIndex, personId);
+      },
+    });
+    s1ComboControllers.push(comboCtrl);
+
+    return { wrapper, comboCtrl };
+  }
+
+  function selectPersonInSlot(slotIndex, personId) {
+    if (personId === DESIERTO_ID) {
+      state.slots[slotIndex].personId = DESIERTO_ID;
+      clearRegisterFeedback();
+      persistAppState();
+      renderAll();
+      return;
+    }
+
+    const usedElsewhereIdx = state.slots.findIndex(
+      (slot, idx) => idx !== slotIndex && slot.personId === personId
+    );
+    if (usedElsewhereIdx !== -1) {
+      const person = getPeople().find((p) => p.id === personId);
+      const roleLabel = state.slots[usedElsewhereIdx].role;
+      showBannerFeedback(
+        registerFeedback,
+        registerFeedbackText,
+        (person ? person.name : "Esta persona") + " ya está asignada en otro cuadro (" + roleLabel + ").",
+        "error"
+      );
+      renderAll();
+      highlightRow(s1Boxes, personId);
+      return;
+    }
+
+    state.slots[slotIndex].personId = personId;
+
+    if (!state.s1SelectedIds.includes(personId)) {
+      state.s1SelectedIds.push(personId);
+    }
+
+    clearRegisterFeedback();
+    persistAppState();
+    renderAll();
+    highlightRow(s1Boxes, personId);
+  }
+
+  function focusNextEmptySlot(afterIndex) {
+    const nextEmptyIndex = state.slots.findIndex((s, i) => i > afterIndex && s.personId === null);
+    const fallbackIndex = nextEmptyIndex !== -1 ? nextEmptyIndex : state.slots.findIndex((s) => s.personId === null);
+    if (fallbackIndex !== -1) {
+      const nextInput = document.getElementById("s1-input-" + fallbackIndex);
+      if (nextInput) {
+        nextInput.focus();
+      }
+    }
+  }
+
+  function submitNewPerson(slotIndex, sourceInput) {
+    const cleanName = normalizeDisplay(sourceInput.value);
+
+    if (!cleanName) {
+      if (state.slots[slotIndex].personId !== null) {
+        state.slots[slotIndex].personId = null;
+        clearRegisterFeedback();
+        persistAppState();
+        renderAll();
+        return;
+      }
+      showRegisterFeedback("Por favor, ingresa el nombre y los apellidos.", "error", true, sourceInput);
+      sourceInput.focus();
+      return;
+    }
+
+    if (!VALID_NAME_REGEX.test(cleanName)) {
+      showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", true, sourceInput);
+      sourceInput.focus();
+      sourceInput.select();
+      return;
+    }
+
+    const key = normalizeKey(cleanName);
+    if (key === "desierto") {
+      selectPersonInSlot(slotIndex, DESIERTO_ID);
+      focusNextEmptySlot(slotIndex);
+      return;
+    }
+
+    const existingPerson = getPeople().find((p) => normalizeKey(p.name) === key);
+    if (existingPerson) {
+      if (state.slots[slotIndex].personId === existingPerson.id) {
+        clearRegisterFeedback();
+        focusNextEmptySlot(slotIndex);
+        return;
+      }
+
+      const usedElsewhereIdx = state.slots.findIndex(
+        (slot, idx) => idx !== slotIndex && slot.personId === existingPerson.id
+      );
+      if (usedElsewhereIdx !== -1) {
+        showRegisterFeedback(
+          existingPerson.name + " ya está asignada en otro cuadro (" + state.slots[usedElsewhereIdx].role + ").",
+          "error",
+          true,
+          sourceInput
+        );
+        sourceInput.focus();
+        sourceInput.select();
+        highlightRow(s1Boxes, existingPerson.id);
+        return;
+      }
+
+      state.slots[slotIndex].personId = existingPerson.id;
+      if (!state.s1SelectedIds.includes(existingPerson.id)) {
+        state.s1SelectedIds.push(existingPerson.id);
+      }
+      showRegisterFeedback("Asignado: " + existingPerson.name, "success", false);
+      persistAppState();
+      renderAll();
+      focusNextEmptySlot(slotIndex);
+      return;
+    }
+
+    const created = savePerson(cleanName);
+    if (!created.ok) {
+      showRegisterFeedback(created.message, "error", true, sourceInput);
+      sourceInput.focus();
+      sourceInput.select();
+      return;
+    }
+
+    state.slots[slotIndex].personId = created.person.id;
+    showRegisterFeedback("Añadido: " + created.person.name, "success", false);
+    clearBannerFeedback(selectFeedback, selectFeedbackText);
+    persistAppState();
+    renderAll();
+    focusNextEmptySlot(slotIndex);
+  }
+
+  function renderSection1Boxes() {
+    s1Boxes.innerHTML = "";
+    s1ComboControllers.length = 0;
+
+    const personById = new Map(getPeople().map((p) => [p.id, p]));
+
+    state.slots.forEach((slot, idx) => {
+      const isDesierto = slot.personId === DESIERTO_ID;
+      const person = !isDesierto && slot.personId ? personById.get(slot.personId) : null;
+      const isAssigned = isDesierto || Boolean(person);
+
+      const row = document.createElement("div");
+      row.className = "textbox-row" + (isDesierto ? " is-desierto" : "");
+      if (person) {
+        row.dataset.personId = person.id;
+      }
+
+      const roleWrapper = createRoleComboMarkup(idx, slot.role);
+      row.appendChild(roleWrapper);
+
+      const boxInput = document.createElement("input");
+      boxInput.id = "s1-input-" + idx;
+
+      const displayValue = isDesierto ? DESIERTO_LABEL : person ? person.name : "";
+      const placeholder =
+        idx === 0
+          ? "Ej. Carlos Mendoza Quispe"
+          : "Nombre y apellidos (" + (idx + 1) + " de " + MAX_S1_BOXES + ")...";
+
+      const { wrapper, comboCtrl } = createBoxComboMarkup(
+        idx,
+        boxInput,
+        displayValue,
+        placeholder,
+        "Persona " + (idx + 1) + " (" + slot.role + ")"
+      );
+
+      boxInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.defaultPrevented) {
+          e.preventDefault();
+          comboCtrl.close();
+          submitNewPerson(idx, boxInput);
+          return;
+        }
+        if (e.key === "Tab" && !e.shiftKey) {
+          const current = normalizeDisplay(boxInput.value);
+          if (current !== "" && (!isAssigned || current !== displayValue)) {
+            e.preventDefault();
+            comboCtrl.close();
+            submitNewPerson(idx, boxInput);
+          }
+        }
+      });
+
+      boxInput.addEventListener("input", () => {
+        if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
+          showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
+          return;
+        }
+        if (registerFeedback.classList.contains("visible") && registerFeedback.classList.contains("error")) {
+          clearRegisterFeedback();
+        }
+      });
+
+      row.appendChild(wrapper);
+
+      if (isAssigned) {
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "icon-btn delete-btn";
+        deleteBtn.title = "Limpiar cuadro";
+        deleteBtn.setAttribute("aria-label", "Limpiar cuadro " + (idx + 1));
+        deleteBtn.appendChild(createSvgIcon("trash"));
+        deleteBtn.addEventListener("click", () => {
+          state.slots[idx].personId = null;
+          clearRegisterFeedback();
+          persistAppState();
+          renderAll();
+          const clearedInput = document.getElementById("s1-input-" + idx);
+          if (clearedInput) {
+            clearedInput.focus();
+          }
+        });
+        row.appendChild(deleteBtn);
+      }
+
+      s1Boxes.appendChild(row);
+    });
+  }
+
+  const s2Combo = createComboController({
+    wrapper: s2ComboWrapper,
+    inputEl: s2PersonSearch,
+    toggleEl: s2ComboToggle,
+    listboxEl: s2ComboListbox,
+    getBadgeIds: () => state.selectedIds,
+    onInputClear: () => clearBannerFeedback(selectFeedback, selectFeedbackText),
+    onSelect: (personId) => {
+      if (state.selectedIds.includes(personId)) {
+        showBannerFeedback(selectFeedback, selectFeedbackText, "Esta persona ya se encuentra en la lista.", "info");
+        highlightRow(selectedList, personId);
+        return;
+      }
+
+      state.selectedIds.push(personId);
+      clearBannerFeedback(selectFeedback, selectFeedbackText);
+      persistAppState();
+      renderAll();
+    },
+  });
+
+  function renderTenida() {
+    tenidaTipoEl.value = state.tenida.tipo;
+    tenidaFechaEl.value = state.tenida.fecha;
+    tenidaGradoEl.value = state.tenida.gradoTrabajo;
+  }
+
+  function renderSection1Selected() {
+    const selectedCount1 = state.s1SelectedIds.length;
+    s1SelectedCount.textContent = selectedCount1 + " en lista";
+
+    renderSelectableList({
+      listEl: s1SelectedList,
+      emptyEl: s1SelectedEmpty,
+      ids: state.s1SelectedIds,
+      itemClass: "person-item",
+      onRemove: (id) => {
+        state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== id);
+        clearRegisterFeedback();
+        persistAppState();
+        renderAll();
+      },
+    });
+  }
+
+  function renderSection1() {
+    const count = getPeople().length;
+    registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
+
+    renderSection1Boxes();
+    renderSection1Selected();
+  }
+
+  function renderSection2() {
+    const count = state.selectedIds.length;
+    selectedCount.textContent = count + " en lista";
+
+    renderSelectableList({
+      listEl: selectedList,
+      emptyEl: selectedEmpty,
+      ids: state.selectedIds,
+      itemClass: "person-item",
+      onRemove: (id) => {
+        state.selectedIds = state.selectedIds.filter((itemId) => itemId !== id);
+        clearBannerFeedback(selectFeedback, selectFeedbackText);
+        persistAppState();
+        renderAll();
+      },
+    });
+  }
+
+  function populateTenidaCatalogs() {
+    getTenidaTipos().forEach((tipo) => {
+      const opt = document.createElement("option");
+      opt.value = tipo;
+      opt.textContent = tipo;
+      tenidaTipoEl.appendChild(opt);
+    });
+
+    getGradosTrabajo().forEach((grado) => {
+      const opt = document.createElement("option");
+      opt.value = grado;
+      opt.textContent = grado;
+      tenidaGradoEl.appendChild(opt);
+    });
+  }
+
+  function renderAll() {
+    renderTenida();
+    renderSection1();
+    s1ComboControllers.forEach((ctrl) => ctrl.syncAvailability());
+    s2Combo.syncAvailability();
+    renderSection2();
+  }
+
+  function handleDocumentClick(target) {
+    if (target instanceof Node && !target.isConnected) return;
+    [...s1ComboControllers, s2Combo].forEach((ctrl) => {
+      if (!ctrl.containsTarget(target)) {
+        ctrl.close();
+      }
+    });
+  }
+
+  return {
+    populateTenidaCatalogs,
+    renderAll,
+    handleDocumentClick,
+  };
+}
