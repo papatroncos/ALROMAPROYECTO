@@ -1,10 +1,17 @@
-import { ROLES } from "./config.js";
+import { GRADOS_TRABAJO, ROLES, TENIDA_TIPOS } from "./config.js";
 
 export function createDefaultTenida() {
   return {
     tipo: "",
     fecha: "",
     gradoTrabajo: "",
+  };
+}
+
+export function createDefaultCatalogs() {
+  return {
+    tiposTenida: [...TENIDA_TIPOS].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" })),
+    gradosTrabajo: [...GRADOS_TRABAJO].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" })),
   };
 }
 
@@ -15,6 +22,7 @@ export function createDefaultSlots() {
 export function createInitialState() {
   return {
     tenida: createDefaultTenida(),
+    catalogos: createDefaultCatalogs(),
     // { id: string, name: string }
     registered: [],
     // 13 cuadros fijos en el Paso 1: { role: string, personId: string | null }
@@ -33,6 +41,7 @@ export const state = createInitialState();
 
 export function replaceState(nextState) {
   state.tenida = nextState.tenida ?? createDefaultTenida();
+  state.catalogos = nextState.catalogos ?? createDefaultCatalogs();
   state.registered = nextState.registered ?? [];
   state.slots = nextState.slots ?? createDefaultSlots();
   state.s1SelectedIds = nextState.s1SelectedIds ?? [];

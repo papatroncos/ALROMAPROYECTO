@@ -18,9 +18,31 @@
       <div class="tenida-grid">
         <div class="tenida-field">
           <label class="field-label" for="tenida-tipo">Tipo de Tenida</label>
-          <select id="tenida-tipo">
-            <option value="">Selecciona un tipo</option>
-          </select>
+          <div class="combo-wrapper" id="tenida-tipo-wrapper">
+            <input
+              type="text"
+              id="tenida-tipo"
+              class="combo-input"
+              role="combobox"
+              autocomplete="off"
+              aria-expanded="false"
+              aria-autocomplete="list"
+              aria-controls="tenida-tipo-listbox"
+              aria-describedby="tenida-feedback"
+              placeholder="Selecciona un tipo"
+            />
+            <button
+              type="button"
+              id="tenida-tipo-toggle"
+              class="combo-toggle"
+              aria-label="Abrir menú de Tipo de Tenida"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </button>
+            <ul id="tenida-tipo-listbox" class="combo-listbox" role="listbox" hidden></ul>
+          </div>
         </div>
 
         <div class="tenida-field">
@@ -30,10 +52,41 @@
 
         <div class="tenida-field tenida-field-full">
           <label class="field-label" for="tenida-grado">Grado de los trabajos</label>
-          <select id="tenida-grado">
-            <option value="">Selecciona un grado</option>
-          </select>
+          <div class="combo-wrapper" id="tenida-grado-wrapper">
+            <input
+              type="text"
+              id="tenida-grado"
+              class="combo-input"
+              role="combobox"
+              autocomplete="off"
+              aria-expanded="false"
+              aria-autocomplete="list"
+              aria-controls="tenida-grado-listbox"
+              aria-describedby="tenida-feedback"
+              placeholder="Selecciona un grado"
+            />
+            <button
+              type="button"
+              id="tenida-grado-toggle"
+              class="combo-toggle"
+              aria-label="Abrir menú de Grado de los trabajos"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </button>
+            <ul id="tenida-grado-listbox" class="combo-listbox" role="listbox" hidden></ul>
+          </div>
         </div>
+      </div>
+
+      <div id="tenida-feedback" class="feedback" role="alert" aria-live="polite">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span id="tenida-feedback-text"></span>
       </div>
     </section>
 

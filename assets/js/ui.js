@@ -2,10 +2,14 @@ import {
   DESIERTO_ID,
   DESIERTO_LABEL,
   INVALID_CHAR_REGEX,
+  INVALID_GRADO_CHAR_REGEX,
+  INVALID_TENIDA_TIPO_CHAR_REGEX,
   MAX_S1_BOXES,
   VALID_NAME_REGEX,
 } from "./config.js";
 import {
+  addGradoTrabajo,
+  addTenidaTipo,
   getAppState,
   getGradosTrabajo,
   getPeople,
@@ -13,9 +17,13 @@ import {
   getTenidaTipos,
   persistAppState,
   savePerson,
+  updateGradoTrabajo,
   updatePerson,
+  updateTenidaField,
+  updateTenidaTipo,
 } from "./data-service.js";
 import {
+  normalizeCatalogKey,
   normalizeDisplay,
   normalizeKey,
   normalizeSearch,
@@ -113,9 +121,17 @@ function getFilteredSortedPeople(queryText) {
 
 export function createUIController(dom) {
   const {
+    tenidaTipoWrapper,
     tenidaTipoEl,
+    tenidaTipoToggle,
+    tenidaTipoListbox,
     tenidaFechaEl,
+    tenidaGradoWrapper,
     tenidaGradoEl,
+    tenidaGradoToggle,
+    tenidaGradoListbox,
+    tenidaFeedback,
+    tenidaFeedbackText,
     registerFeedback,
     registerFeedbackText,
     registeredCount,
@@ -137,6 +153,40 @@ export function createUIController(dom) {
   const state = getAppState();
   const s1ComboControllers = [];
   let registerSuccessTimer = null;
+  let tenidaSuccessTimer = null;
+
+  function showTenidaFeedback(message, type, shouldShake, targetInput) {
+    clearTimeout(tenidaSuccessTimer);
+    [tenidaTipoEl, tenidaGradoEl].forEach((el) => {
+      el.classList.remove("is-error", "shake");
+      el.removeAttribute("aria-invalid");
+    });
+    if (type === "error" && targetInput) {
+      targetInput.classList.add("is-error");
+      targetInput.setAttribute("aria-invalid", "true");
+      if (shouldShake !== false) {
+        targetInput.classList.remove("shake");
+        void targetInput.offsetWidth;
+        targetInput.classList.add("shake");
+      }
+    } else if (type !== "error") {
+      tenidaSuccessTimer = setTimeout(() => {
+        clearTenidaFeedback();
+      }, 2600);
+    }
+    tenidaFeedback.className = "feedback visible " + type;
+    tenidaFeedbackText.textContent = message;
+  }
+
+  function clearTenidaFeedback() {
+    clearTimeout(tenidaSuccessTimer);
+    [tenidaTipoEl, tenidaGradoEl].forEach((el) => {
+      el.classList.remove("is-error", "shake");
+      el.removeAttribute("aria-invalid");
+    });
+    tenidaFeedback.className = "feedback";
+    tenidaFeedbackText.textContent = "";
+  }
 
   function showRegisterFeedback(message, type, shouldShake, targetInput) {
     clearTimeout(registerSuccessTimer);
@@ -974,6 +1024,370 @@ export function createUIController(dom) {
     },
   });
 
+  function filterCatalogItems(items, queryText) {
+    const query = normalizeSearch(queryText);
+    if (!query) return items;
+
+    const startsFull = [];
+    const startsWord = [];
+    const contains = [];
+
+    items.forEach((item) => {
+      const norm = normalizeSearch(item);
+      const words = norm.split(" ").filter(Boolean);
+      if (norm.startsWith(query)) {
+        startsFull.push(item);
+      } else if (words.some((w) => w.startsWith(query))) {
+        startsWord.push(item);
+      } else if (norm.includes(query)) {
+        contains.push(item);
+      }
+    });
+
+    return [...startsFull, ...startsWord, ...contains];
+  }
+
+  function createCatalogComboController(config) {
+    const {
+      wrapper,
+      inputEl,
+      toggleEl,
+      listboxEl,
+      getItems,
+      getCurrentValue,
+      onSelectExisting,
+      onAddNew,
+      onUpdateItem,
+      invalidCharRegex,
+      invalidCharMessage,
+      addedMessage,
+      updatedMessage,
+    } = config;
+
+    let isOpen = false;
+    let activeIndex = -1;
+    let editingValue = null;
+
+    function getMatches() {
+      const raw = inputEl.value;
+      const current = getCurrentValue();
+      const query = raw === current ? "" : raw;
+      return filterCatalogItems(getItems(), query);
+    }
+
+    function renderOptions() {
+      listboxEl.innerHTML = "";
+      if (!isOpen) {
+        listboxEl.hidden = true;
+        return;
+      }
+
+      const matches = getMatches();
+      listboxEl.hidden = false;
+
+      if (matches.length === 0) {
+        activeIndex = -1;
+        const emptyLi = document.createElement("li");
+        emptyLi.className = "combo-empty";
+        emptyLi.textContent = "Sin coincidencias. Presiona Enter o Tab para añadir.";
+        listboxEl.appendChild(emptyLi);
+        return;
+      }
+
+      if (activeIndex >= matches.length) {
+        activeIndex = matches.length - 1;
+      }
+
+      matches.forEach((item, index) => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
+
+        if (editingValue !== null && normalizeCatalogKey(editingValue) === normalizeCatalogKey(item)) {
+          li.className = "combo-option combo-option-editing";
+          li.addEventListener("click", (e) => e.stopPropagation());
+
+          const editForm = document.createElement("form");
+          editForm.className = "edit-form";
+
+          const editInput = document.createElement("input");
+          editInput.type = "text";
+          editInput.className = "edit-input";
+          editInput.value = item;
+          editInput.setAttribute("aria-label", "Editar opción " + item);
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "submit";
+          saveBtn.className = "icon-btn icon-btn-sm save-btn";
+          saveBtn.title = "Guardar cambio";
+          saveBtn.setAttribute("aria-label", "Guardar opción");
+          saveBtn.appendChild(createSvgIcon("check"));
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "icon-btn icon-btn-sm cancel-btn";
+          cancelBtn.title = "Cancelar edición";
+          cancelBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelBtn.appendChild(createSvgIcon("close"));
+
+          const errorMsg = document.createElement("div");
+          errorMsg.className = "combo-edit-error";
+          errorMsg.hidden = true;
+
+          editForm.appendChild(editInput);
+          editForm.appendChild(saveBtn);
+          editForm.appendChild(cancelBtn);
+          li.appendChild(editForm);
+          li.appendChild(errorMsg);
+
+          editInput.addEventListener("input", () => {
+            if (editInput.value && invalidCharRegex.test(editInput.value)) {
+              editInput.classList.add("is-error");
+              errorMsg.textContent = invalidCharMessage;
+              errorMsg.hidden = false;
+              return;
+            }
+            editInput.classList.remove("is-error");
+            errorMsg.hidden = true;
+          });
+
+          editInput.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              editingValue = null;
+              renderOptions();
+            }
+          });
+
+          cancelBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingValue = null;
+            renderOptions();
+          });
+
+          editForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const result = onUpdateItem(item, editInput.value);
+            if (!result.ok) {
+              editInput.classList.add("is-error");
+              errorMsg.textContent = result.message;
+              errorMsg.hidden = false;
+              editInput.focus();
+              return;
+            }
+            editingValue = null;
+            renderAll();
+            renderOptions();
+            showTenidaFeedback(updatedMessage, "success", false);
+          });
+
+          listboxEl.appendChild(li);
+          requestAnimationFrame(() => {
+            editInput.focus();
+            editInput.select();
+          });
+          return;
+        }
+
+        li.className = "combo-option" + (index === activeIndex ? " active" : "");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "combo-option-name";
+        nameSpan.textContent = item;
+        li.appendChild(nameSpan);
+
+        const right = document.createElement("div");
+        right.className = "combo-option-right";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "icon-btn icon-btn-sm edit-btn";
+        editBtn.title = "Editar opción";
+        editBtn.setAttribute("aria-label", "Editar opción " + item);
+        editBtn.appendChild(createSvgIcon("edit"));
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          editingValue = item;
+          renderOptions();
+        });
+        right.appendChild(editBtn);
+
+        li.appendChild(right);
+
+        li.addEventListener("click", () => {
+          onSelectExisting(item);
+          clearTenidaFeedback();
+          close();
+          renderTenida();
+        });
+
+        listboxEl.appendChild(li);
+
+        if (index === activeIndex) {
+          requestAnimationFrame(() => {
+            li.scrollIntoView({ block: "nearest" });
+          });
+        }
+      });
+    }
+
+    function open() {
+      isOpen = true;
+      wrapper.classList.add("open");
+      inputEl.setAttribute("aria-expanded", "true");
+      renderOptions();
+    }
+
+    function close() {
+      isOpen = false;
+      activeIndex = -1;
+      editingValue = null;
+      wrapper.classList.remove("open");
+      inputEl.setAttribute("aria-expanded", "false");
+      listboxEl.hidden = true;
+    }
+
+    function commitTypedValue() {
+      const result = onAddNew(inputEl.value);
+      if (result.ok) {
+        close();
+        renderTenida();
+        showTenidaFeedback(addedMessage, "success", false);
+        return true;
+      }
+      if (result.duplicate && result.existing) {
+        onSelectExisting(result.existing);
+        close();
+        renderTenida();
+        showTenidaFeedback(result.message, "info", false);
+        return true;
+      }
+      showTenidaFeedback(result.message, "error", true, inputEl);
+      inputEl.focus();
+      if (inputEl.value) {
+        inputEl.select();
+      }
+      return false;
+    }
+
+    inputEl.addEventListener("input", () => {
+      activeIndex = -1;
+      if (inputEl.value && invalidCharRegex.test(inputEl.value)) {
+        showTenidaFeedback(invalidCharMessage, "error", false, inputEl);
+      } else if (tenidaFeedback.classList.contains("visible") && tenidaFeedback.classList.contains("error")) {
+        clearTenidaFeedback();
+      }
+      open();
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      const matches = getMatches();
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!isOpen) {
+          activeIndex = 0;
+          open();
+        } else if (matches.length > 0) {
+          activeIndex = (activeIndex + 1) % matches.length;
+          renderOptions();
+        }
+        return;
+      }
+
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!isOpen) {
+          activeIndex = matches.length - 1;
+          open();
+        } else if (matches.length > 0) {
+          activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+          renderOptions();
+        }
+        return;
+      }
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (isOpen && activeIndex >= 0 && matches[activeIndex]) {
+          onSelectExisting(matches[activeIndex]);
+          clearTenidaFeedback();
+          close();
+          renderTenida();
+          return;
+        }
+        commitTypedValue();
+        return;
+      }
+
+      if (e.key === "Tab" && !e.shiftKey) {
+        const typed = normalizeDisplay(inputEl.value);
+        if (typed !== "" && typed !== getCurrentValue()) {
+          const ok = commitTypedValue();
+          if (!ok) {
+            e.preventDefault();
+          }
+        } else {
+          close();
+        }
+        return;
+      }
+
+      if (e.key === "Escape") {
+        inputEl.value = getCurrentValue();
+        clearTenidaFeedback();
+        close();
+      }
+    });
+
+    toggleEl.addEventListener("click", () => {
+      if (isOpen) {
+        close();
+      } else {
+        inputEl.focus();
+        open();
+      }
+    });
+
+    return {
+      close,
+      containsTarget: (target) => wrapper.contains(target),
+    };
+  }
+
+  const tenidaTipoCombo = createCatalogComboController({
+    wrapper: tenidaTipoWrapper,
+    inputEl: tenidaTipoEl,
+    toggleEl: tenidaTipoToggle,
+    listboxEl: tenidaTipoListbox,
+    getItems: getTenidaTipos,
+    getCurrentValue: () => state.tenida.tipo,
+    onSelectExisting: (val) => updateTenidaField("tipo", val),
+    onAddNew: addTenidaTipo,
+    onUpdateItem: updateTenidaTipo,
+    invalidCharRegex: INVALID_TENIDA_TIPO_CHAR_REGEX,
+    invalidCharMessage: "Solo se permiten letras y espacios (sin números ni símbolos).",
+    addedMessage: "Nuevo tipo de tenida añadido.",
+    updatedMessage: "Tipo de tenida actualizado.",
+  });
+
+  const tenidaGradoCombo = createCatalogComboController({
+    wrapper: tenidaGradoWrapper,
+    inputEl: tenidaGradoEl,
+    toggleEl: tenidaGradoToggle,
+    listboxEl: tenidaGradoListbox,
+    getItems: getGradosTrabajo,
+    getCurrentValue: () => state.tenida.gradoTrabajo,
+    onSelectExisting: (val) => updateTenidaField("gradoTrabajo", val),
+    onAddNew: addGradoTrabajo,
+    onUpdateItem: updateGradoTrabajo,
+    invalidCharRegex: INVALID_GRADO_CHAR_REGEX,
+    invalidCharMessage: "Solo se permiten letras, números, espacios, puntos y guiones.",
+    addedMessage: "Nuevo grado de los trabajos añadido.",
+    updatedMessage: "Grado de los trabajos actualizado.",
+  });
+
   function renderTenida() {
     tenidaTipoEl.value = state.tenida.tipo;
     tenidaFechaEl.value = state.tenida.fecha;
@@ -1024,22 +1438,6 @@ export function createUIController(dom) {
     });
   }
 
-  function populateTenidaCatalogs() {
-    getTenidaTipos().forEach((tipo) => {
-      const opt = document.createElement("option");
-      opt.value = tipo;
-      opt.textContent = tipo;
-      tenidaTipoEl.appendChild(opt);
-    });
-
-    getGradosTrabajo().forEach((grado) => {
-      const opt = document.createElement("option");
-      opt.value = grado;
-      opt.textContent = grado;
-      tenidaGradoEl.appendChild(opt);
-    });
-  }
-
   function renderAll() {
     renderTenida();
     renderSection1();
@@ -1050,7 +1448,7 @@ export function createUIController(dom) {
 
   function handleDocumentClick(target) {
     if (target instanceof Node && !target.isConnected) return;
-    [...s1ComboControllers, s2Combo].forEach((ctrl) => {
+    [tenidaTipoCombo, tenidaGradoCombo, ...s1ComboControllers, s2Combo].forEach((ctrl) => {
       if (!ctrl.containsTarget(target)) {
         ctrl.close();
       }
@@ -1058,7 +1456,6 @@ export function createUIController(dom) {
   }
 
   return {
-    populateTenidaCatalogs,
     renderAll,
     handleDocumentClick,
   };

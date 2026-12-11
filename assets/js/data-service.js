@@ -7,14 +7,20 @@
  * a Supabase sin modificar la capa de interfaz (ui.js).
  */
 
-import { GRADOS_TRABAJO, ROLES, TENIDA_TIPOS } from "./config.js";
+import { ROLES } from "./config.js";
 import { createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
-import { isValidDateYYYYMMDD, validatePersonName } from "./validation.js";
+import {
+  isValidDateYYYYMMDD,
+  normalizeCatalogKey,
+  sortCatalog,
+  validateGradoTrabajo,
+  validatePersonName,
+  validateTenidaTipo,
+} from "./validation.js";
 
 /**
  * Inicializa y carga el estado guardado de la aplicación.
- * Contrato futuro: async -> obtener tenida, personas, roles y participantes desde Supabase.
  */
 export function initializeData() {
   loadState();
@@ -30,7 +36,6 @@ export function getAppState() {
 
 /**
  * Persiste el estado actual de la aplicación.
- * Contrato futuro: sincronizar cambios con Supabase.
  */
 export function persistAppState() {
   saveState();
@@ -38,7 +43,6 @@ export function persistAppState() {
 
 /**
  * Obtiene la lista maestra de personas registradas.
- * Contrato futuro: SELECT sobre tabla `personas`.
  */
 export function getPeople() {
   return state.registered;
@@ -46,29 +50,97 @@ export function getPeople() {
 
 /**
  * Obtiene el catálogo de roles disponibles.
- * Contrato futuro: SELECT sobre tabla `roles`.
  */
 export function getRoles() {
   return ROLES;
 }
 
 /**
- * Obtiene el catálogo de tipos de tenida.
+ * Obtiene el catálogo actual de tipos de tenida ordenado alfabéticamente.
  */
 export function getTenidaTipos() {
-  return TENIDA_TIPOS;
+  return state.catalogos.tiposTenida;
 }
 
 /**
- * Obtiene el catálogo de grados de trabajo.
+ * Añade un nuevo tipo de tenida al catálogo, lo selecciona y lo persiste.
+ */
+export function addTenidaTipo(nombre) {
+  const result = validateTenidaTipo(nombre, state.catalogos.tiposTenida, null);
+  if (!result.ok) {
+    return result;
+  }
+  state.catalogos.tiposTenida = sortCatalog([...state.catalogos.tiposTenida, result.name]);
+  state.tenida.tipo = result.name;
+  saveState();
+  return { ok: true, value: result.name };
+}
+
+/**
+ * Actualiza un tipo de tenida existente en el catálogo y en la tenida actual si estaba seleccionado.
+ */
+export function updateTenidaTipo(nombreAnterior, nombreNuevo) {
+  const result = validateTenidaTipo(nombreNuevo, state.catalogos.tiposTenida, nombreAnterior);
+  if (!result.ok) {
+    return result;
+  }
+  const prevKey = normalizeCatalogKey(nombreAnterior);
+  state.catalogos.tiposTenida = sortCatalog(
+    state.catalogos.tiposTenida.map((item) =>
+      normalizeCatalogKey(item) === prevKey ? result.name : item
+    )
+  );
+  if (normalizeCatalogKey(state.tenida.tipo) === prevKey) {
+    state.tenida.tipo = result.name;
+  }
+  saveState();
+  return { ok: true, value: result.name };
+}
+
+/**
+ * Obtiene el catálogo actual de grados de trabajo ordenado alfabéticamente.
  */
 export function getGradosTrabajo() {
-  return GRADOS_TRABAJO;
+  return state.catalogos.gradosTrabajo;
+}
+
+/**
+ * Añade un nuevo grado de trabajo al catálogo, lo selecciona y lo persiste.
+ */
+export function addGradoTrabajo(nombre) {
+  const result = validateGradoTrabajo(nombre, state.catalogos.gradosTrabajo, null);
+  if (!result.ok) {
+    return result;
+  }
+  state.catalogos.gradosTrabajo = sortCatalog([...state.catalogos.gradosTrabajo, result.name]);
+  state.tenida.gradoTrabajo = result.name;
+  saveState();
+  return { ok: true, value: result.name };
+}
+
+/**
+ * Actualiza un grado de trabajo existente en el catálogo y en la tenida actual si estaba seleccionado.
+ */
+export function updateGradoTrabajo(nombreAnterior, nombreNuevo) {
+  const result = validateGradoTrabajo(nombreNuevo, state.catalogos.gradosTrabajo, nombreAnterior);
+  if (!result.ok) {
+    return result;
+  }
+  const prevKey = normalizeCatalogKey(nombreAnterior);
+  state.catalogos.gradosTrabajo = sortCatalog(
+    state.catalogos.gradosTrabajo.map((item) =>
+      normalizeCatalogKey(item) === prevKey ? result.name : item
+    )
+  );
+  if (normalizeCatalogKey(state.tenida.gradoTrabajo) === prevKey) {
+    state.tenida.gradoTrabajo = result.name;
+  }
+  saveState();
+  return { ok: true, value: result.name };
 }
 
 /**
  * Registra una nueva persona tras validar su nombre.
- * Contrato futuro: INSERT sobre tabla `personas`.
  */
 export function savePerson(rawName) {
   const result = validatePersonName(rawName, state.registered, null);
@@ -86,7 +158,6 @@ export function savePerson(rawName) {
 
 /**
  * Actualiza el nombre de una persona existente tras validar su nuevo nombre.
- * Contrato futuro: UPDATE sobre tabla `personas`.
  */
 export function updatePerson(personId, rawName) {
   const result = validatePersonName(rawName, state.registered, personId);
@@ -104,7 +175,6 @@ export function updatePerson(personId, rawName) {
 
 /**
  * Obtiene los datos actuales de la tenida.
- * Contrato futuro: SELECT sobre tabla `tenidas`.
  */
 export function getTenidas() {
   return state.tenida;
@@ -112,16 +182,21 @@ export function getTenidas() {
 
 /**
  * Valida y actualiza un campo de la tenida y lo persiste.
- * Contrato futuro: UPSERT / UPDATE sobre tabla `tenidas`.
  */
-export function saveTenida(field, value) {
-  if (field === "tipo") {
-    state.tenida.tipo = TENIDA_TIPOS.includes(value) ? value : "";
-  } else if (field === "fecha") {
-    state.tenida.fecha = isValidDateYYYYMMDD(value) ? value : "";
-  } else if (field === "gradoTrabajo") {
-    state.tenida.gradoTrabajo = GRADOS_TRABAJO.includes(value) ? value : "";
+export function updateTenidaField(campo, valor) {
+  if (campo === "tipo") {
+    const key = normalizeCatalogKey(valor || "");
+    const match = state.catalogos.tiposTenida.find((t) => normalizeCatalogKey(t) === key);
+    state.tenida.tipo = match || "";
+  } else if (campo === "fecha") {
+    state.tenida.fecha = isValidDateYYYYMMDD(valor) ? valor : "";
+  } else if (campo === "gradoTrabajo") {
+    const key = normalizeCatalogKey(valor || "");
+    const match = state.catalogos.gradosTrabajo.find((g) => normalizeCatalogKey(g) === key);
+    state.tenida.gradoTrabajo = match || "";
   }
   saveState();
   return state.tenida;
 }
+
+export const saveTenida = updateTenidaField;

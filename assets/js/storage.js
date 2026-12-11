@@ -3,10 +3,17 @@ import {
   MAX_S1_BOXES,
   ROLES,
   STORAGE_KEY,
+  VALID_GRADO_REGEX,
   VALID_NAME_REGEX,
+  VALID_TENIDA_TIPO_REGEX,
 } from "./config.js";
-import { createDefaultSlots, state } from "./state.js";
-import { normalizeDisplay, normalizeKey, sanitizeTenida } from "./validation.js";
+import { createDefaultCatalogs, createDefaultSlots, state } from "./state.js";
+import {
+  normalizeDisplay,
+  normalizeKey,
+  sanitizeCatalog,
+  sanitizeTenida,
+} from "./validation.js";
 
 /**
  * Persiste el estado actual en localStorage manteniendo compatibilidad con la clave existente.
@@ -17,6 +24,7 @@ export function saveState() {
       STORAGE_KEY,
       JSON.stringify({
         tenida: state.tenida,
+        catalogos: state.catalogos,
         registered: state.registered,
         slots: state.slots,
         s1SelectedIds: state.s1SelectedIds,
@@ -38,7 +46,36 @@ export function loadState() {
     const parsed = JSON.parse(raw);
     let cleaned = false;
 
-    const tenidaResult = sanitizeTenida(parsed.tenida);
+    const defaultCatalogs = createDefaultCatalogs();
+    if (parsed.catalogos && typeof parsed.catalogos === "object") {
+      if (Array.isArray(parsed.catalogos.tiposTenida)) {
+        const tiposRes = sanitizeCatalog(parsed.catalogos.tiposTenida, VALID_TENIDA_TIPO_REGEX);
+        state.catalogos.tiposTenida = tiposRes.list;
+        if (tiposRes.changed) cleaned = true;
+      } else {
+        state.catalogos.tiposTenida = defaultCatalogs.tiposTenida;
+        cleaned = true;
+      }
+
+      if (Array.isArray(parsed.catalogos.gradosTrabajo)) {
+        const gradosRes = sanitizeCatalog(parsed.catalogos.gradosTrabajo, VALID_GRADO_REGEX);
+        state.catalogos.gradosTrabajo = gradosRes.list;
+        if (gradosRes.changed) cleaned = true;
+      } else {
+        state.catalogos.gradosTrabajo = defaultCatalogs.gradosTrabajo;
+        cleaned = true;
+      }
+    } else {
+      // Migración inicial desde datos anteriores sin `catalogos`
+      state.catalogos = defaultCatalogs;
+      cleaned = true;
+    }
+
+    const tenidaResult = sanitizeTenida(
+      parsed.tenida,
+      state.catalogos.tiposTenida,
+      state.catalogos.gradosTrabajo
+    );
     state.tenida = tenidaResult.data;
     if (tenidaResult.changed) cleaned = true;
 

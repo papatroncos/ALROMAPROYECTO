@@ -1,7 +1,9 @@
 import {
   GRADOS_TRABAJO,
   TENIDA_TIPOS,
+  VALID_GRADO_REGEX,
   VALID_NAME_REGEX,
+  VALID_TENIDA_TIPO_REGEX,
 } from "./config.js";
 
 /**
@@ -19,13 +21,21 @@ export function normalizeKey(value) {
 }
 
 /**
- * Normaliza texto para búsqueda (insensible a mayúsculas y tildes).
+ * Normaliza texto para búsqueda y comparación de catálogos (insensible a mayúsculas y tildes).
  */
 export function normalizeSearch(value) {
   return normalizeDisplay(value)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+export function normalizeCatalogKey(value) {
+  return normalizeSearch(value);
+}
+
+export function sortCatalog(list) {
+  return [...list].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
 }
 
 /**
@@ -69,6 +79,116 @@ export function validatePersonName(rawValue, registeredList, excludeId = null) {
 }
 
 /**
+ * Valida un Tipo de Tenida (solo letras, tildes, ñ y espacios; sin números ni símbolos).
+ */
+export function validateTenidaTipo(rawValue, existingList, excludeValue = null) {
+  const clean = normalizeDisplay(rawValue);
+  if (!clean) {
+    return {
+      ok: false,
+      message: excludeValue !== null
+        ? "El tipo de tenida no puede quedar vacío."
+        : "Por favor, ingresa un tipo de tenida.",
+    };
+  }
+  if (!VALID_TENIDA_TIPO_REGEX.test(clean)) {
+    return {
+      ok: false,
+      message: "Solo se permiten letras y espacios (sin números ni símbolos).",
+    };
+  }
+  const key = normalizeCatalogKey(clean);
+  const excludeKey = excludeValue !== null ? normalizeCatalogKey(excludeValue) : null;
+  const existing = existingList.find((item) => {
+    const itemKey = normalizeCatalogKey(item);
+    return itemKey === key && (excludeKey === null || itemKey !== excludeKey);
+  });
+  if (existing) {
+    return {
+      ok: false,
+      duplicate: true,
+      existing,
+      message: excludeValue !== null
+        ? "Ya existe otro tipo de tenida con ese nombre."
+        : "Este tipo de tenida ya existe.",
+    };
+  }
+  return { ok: true, name: clean };
+}
+
+/**
+ * Valida un Grado de los trabajos (letras, tildes, ñ, números, espacios, puntos y guiones).
+ */
+export function validateGradoTrabajo(rawValue, existingList, excludeValue = null) {
+  const clean = normalizeDisplay(rawValue);
+  if (!clean) {
+    return {
+      ok: false,
+      message: excludeValue !== null
+        ? "El grado de los trabajos no puede quedar vacío."
+        : "Por favor, ingresa un grado de los trabajos.",
+    };
+  }
+  if (!VALID_GRADO_REGEX.test(clean)) {
+    return {
+      ok: false,
+      message: "Solo se permiten letras, números, espacios, puntos y guiones.",
+    };
+  }
+  const key = normalizeCatalogKey(clean);
+  const excludeKey = excludeValue !== null ? normalizeCatalogKey(excludeValue) : null;
+  const existing = existingList.find((item) => {
+    const itemKey = normalizeCatalogKey(item);
+    return itemKey === key && (excludeKey === null || itemKey !== excludeKey);
+  });
+  if (existing) {
+    return {
+      ok: false,
+      duplicate: true,
+      existing,
+      message: excludeValue !== null
+        ? "Ya existe otro grado con ese nombre."
+        : "Este grado ya existe.",
+    };
+  }
+  return { ok: true, name: clean };
+}
+
+/**
+ * Sanea y ordena alfabéticamente un catálogo, eliminando inválidos y duplicados normalizados.
+ */
+export function sanitizeCatalog(rawList, regex) {
+  if (!Array.isArray(rawList)) {
+    return { list: [], changed: true };
+  }
+  const seen = new Set();
+  const result = [];
+  let changed = false;
+
+  rawList.forEach((item) => {
+    if (typeof item !== "string") {
+      changed = true;
+      return;
+    }
+    const clean = normalizeDisplay(item);
+    if (!clean || !regex.test(clean)) {
+      changed = true;
+      return;
+    }
+    const key = normalizeCatalogKey(clean);
+    if (seen.has(key)) {
+      changed = true;
+      return;
+    }
+    if (clean !== item) changed = true;
+    seen.add(key);
+    result.push(clean);
+  });
+
+  return { list: sortCatalog(result), changed };
+}
+
+/**
  * Verifica que una fecha cumpla YYYY-MM-DD y sea válida en el calendario.
  */
 export function isValidDateYYYYMMDD(value) {
@@ -88,20 +208,20 @@ export function isValidDateYYYYMMDD(value) {
 }
 
 /**
- * Valida y sanea los datos de la tenida.
+ * Valida y sanea los datos de la tenida contra los catálogos activos.
  */
-export function sanitizeTenida(rawTenida) {
+export function sanitizeTenida(rawTenida, tiposList = TENIDA_TIPOS, gradosList = GRADOS_TRABAJO) {
   const defaults = { tipo: "", fecha: "", gradoTrabajo: "" };
   if (!rawTenida || typeof rawTenida !== "object") {
     return { data: defaults, changed: false };
   }
   let changed = false;
 
-  const tipo =
-    typeof rawTenida.tipo === "string" && TENIDA_TIPOS.includes(rawTenida.tipo)
-      ? rawTenida.tipo
-      : "";
-  if (rawTenida.tipo && tipo !== rawTenida.tipo) changed = true;
+  const tipoKey = typeof rawTenida.tipo === "string" ? normalizeCatalogKey(rawTenida.tipo) : "";
+  const matchedTipo = tipoKey
+    ? tiposList.find((item) => normalizeCatalogKey(item) === tipoKey) || ""
+    : "";
+  if (rawTenida.tipo && matchedTipo !== rawTenida.tipo) changed = true;
 
   const fecha =
     typeof rawTenida.fecha === "string" && isValidDateYYYYMMDD(rawTenida.fecha)
@@ -109,14 +229,14 @@ export function sanitizeTenida(rawTenida) {
       : "";
   if (rawTenida.fecha && fecha !== rawTenida.fecha) changed = true;
 
-  const gradoTrabajo =
-    typeof rawTenida.gradoTrabajo === "string" && GRADOS_TRABAJO.includes(rawTenida.gradoTrabajo)
-      ? rawTenida.gradoTrabajo
-      : "";
-  if (rawTenida.gradoTrabajo && gradoTrabajo !== rawTenida.gradoTrabajo) changed = true;
+  const gradoKey = typeof rawTenida.gradoTrabajo === "string" ? normalizeCatalogKey(rawTenida.gradoTrabajo) : "";
+  const matchedGrado = gradoKey
+    ? gradosList.find((item) => normalizeCatalogKey(item) === gradoKey) || ""
+    : "";
+  if (rawTenida.gradoTrabajo && matchedGrado !== rawTenida.gradoTrabajo) changed = true;
 
   return {
-    data: { tipo, fecha, gradoTrabajo },
+    data: { tipo: matchedTipo, fecha, gradoTrabajo: matchedGrado },
     changed,
   };
 }

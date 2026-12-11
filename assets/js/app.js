@@ -1,10 +1,18 @@
-import { initializeData, saveTenida } from "./data-service.js";
+import { initializeData, updateTenidaField } from "./data-service.js";
 import { createUIController } from "./ui.js";
 
 const dom = {
+  tenidaTipoWrapper: document.getElementById("tenida-tipo-wrapper"),
   tenidaTipoEl: document.getElementById("tenida-tipo"),
+  tenidaTipoToggle: document.getElementById("tenida-tipo-toggle"),
+  tenidaTipoListbox: document.getElementById("tenida-tipo-listbox"),
   tenidaFechaEl: document.getElementById("tenida-fecha"),
+  tenidaGradoWrapper: document.getElementById("tenida-grado-wrapper"),
   tenidaGradoEl: document.getElementById("tenida-grado"),
+  tenidaGradoToggle: document.getElementById("tenida-grado-toggle"),
+  tenidaGradoListbox: document.getElementById("tenida-grado-listbox"),
+  tenidaFeedback: document.getElementById("tenida-feedback"),
+  tenidaFeedbackText: document.getElementById("tenida-feedback-text"),
   registerFeedback: document.getElementById("register-feedback"),
   registerFeedbackText: document.getElementById("register-feedback-text"),
   registeredCount: document.getElementById("registered-count"),
@@ -25,22 +33,13 @@ const dom = {
 
 const ui = createUIController(dom);
 
-dom.tenidaTipoEl.addEventListener("change", () => {
-  saveTenida("tipo", dom.tenidaTipoEl.value);
-});
-
 dom.tenidaFechaEl.addEventListener("change", () => {
-  saveTenida("fecha", dom.tenidaFechaEl.value);
-});
-
-dom.tenidaGradoEl.addEventListener("change", () => {
-  saveTenida("gradoTrabajo", dom.tenidaGradoEl.value);
+  updateTenidaField("fecha", dom.tenidaFechaEl.value);
 });
 
 document.addEventListener("click", (e) => {
   ui.handleDocumentClick(e.target);
 });
 
-ui.populateTenidaCatalogs();
 initializeData();
 ui.renderAll();
