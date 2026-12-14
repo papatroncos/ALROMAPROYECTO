@@ -184,20 +184,61 @@ export function createUIController(dom) {
   }
 
   function openConfirmDialog({ title, message, confirmLabel, confirmVariant = "danger", onConfirm }) {
+    if (!confirmModal.hidden) return;
     previousFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     isConfirmingDialog = false;
+    confirmModal.setAttribute("role", "dialog");
     confirmModalTitle.textContent = title;
     confirmModalMessage.textContent = message;
+    confirmModalCancel.hidden = false;
+    confirmModalConfirm.hidden = false;
     confirmModalConfirm.textContent = confirmLabel || "Eliminar";
     confirmModalConfirm.className = confirmVariant === "primary" ? "btn-primary-modal" : "btn-danger";
     const modalIconEl = confirmModal.querySelector(".modal-icon");
     if (modalIconEl) {
+      modalIconEl.classList.remove("is-primary", "is-warning");
       modalIconEl.classList.toggle("is-primary", confirmVariant === "primary");
     }
     activeConfirmHandler = onConfirm;
     confirmModal.hidden = false;
     requestAnimationFrame(() => {
       confirmModalCancel.focus();
+    });
+  }
+
+  function openAlertDialog({
+    title,
+    message,
+    type = "error",
+    buttonLabel = "Aceptar",
+    returnFocusTo = null,
+  }) {
+    if (!confirmModal.hidden) return;
+    previousFocusedElement =
+      returnFocusTo instanceof HTMLElement
+        ? returnFocusTo
+        : document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    isConfirmingDialog = false;
+    confirmModal.setAttribute("role", type === "error" ? "alertdialog" : "dialog");
+    confirmModalTitle.textContent = title || "Aviso";
+    confirmModalMessage.textContent = message || "";
+    confirmModalCancel.hidden = true;
+    confirmModalConfirm.hidden = false;
+    confirmModalConfirm.textContent = buttonLabel || "Aceptar";
+    confirmModalConfirm.className =
+      type === "info" ? "btn-primary-modal" : type === "warning" ? "btn-warning-modal" : "btn-danger";
+    const modalIconEl = confirmModal.querySelector(".modal-icon");
+    if (modalIconEl) {
+      modalIconEl.classList.remove("is-primary", "is-warning");
+      if (type === "info") modalIconEl.classList.add("is-primary");
+      if (type === "warning") modalIconEl.classList.add("is-warning");
+    }
+    activeConfirmHandler = () => {};
+    confirmModal.hidden = false;
+    requestAnimationFrame(() => {
+      confirmModalConfirm.focus();
     });
   }
 
@@ -227,16 +268,16 @@ export function createUIController(dom) {
       return;
     }
     if (e.key === "Tab") {
-      const focusables = [confirmModalCancel, confirmModalConfirm];
+      const focusables = [confirmModalCancel, confirmModalConfirm].filter((el) => !el.hidden);
       const currentIdx = focusables.indexOf(document.activeElement);
       if (e.shiftKey) {
         if (currentIdx <= 0) {
           e.preventDefault();
-          confirmModalConfirm.focus();
+          focusables[focusables.length - 1].focus();
         }
       } else if (currentIdx === focusables.length - 1) {
         e.preventDefault();
-        confirmModalCancel.focus();
+        focusables[0].focus();
       }
     }
   });
@@ -259,6 +300,18 @@ export function createUIController(dom) {
       tenidaSuccessTimer = setTimeout(() => {
         clearTenidaFeedback();
       }, 2600);
+    }
+    if (type === "error") {
+      tenidaFeedback.className = "feedback";
+      tenidaFeedbackText.textContent = "";
+      openAlertDialog({
+        title: "No se pudo completar la acción",
+        message,
+        type: "error",
+        buttonLabel: "Aceptar",
+        returnFocusTo: targetInput || null,
+      });
+      return;
     }
     tenidaFeedback.className = "feedback visible " + type;
     tenidaFeedbackText.textContent = message;
@@ -293,6 +346,18 @@ export function createUIController(dom) {
       registerSuccessTimer = setTimeout(() => {
         clearRegisterFeedback();
       }, 2600);
+    }
+    if (type === "error") {
+      registerFeedback.className = "feedback";
+      registerFeedbackText.textContent = "";
+      openAlertDialog({
+        title: "No se pudo completar la acción",
+        message,
+        type: "error",
+        buttonLabel: "Aceptar",
+        returnFocusTo: activeTarget || null,
+      });
+      return;
     }
     registerFeedback.className = "feedback visible " + type;
     registerFeedbackText.textContent = message;
@@ -711,7 +776,7 @@ export function createUIController(dom) {
     const toggleBtn = document.createElement("button");
     toggleBtn.type = "button";
     toggleBtn.className = "combo-toggle";
-    toggleBtn.setAttribute("aria-label", "Abrir menú desplegable de personas añadidas");
+    toggleBtn.setAttribute("aria-label", "Abrir menú desplegable de personas registradas");
     toggleBtn.appendChild(createChevronSvg());
 
     const listbox = document.createElement("ul");
@@ -1815,7 +1880,7 @@ export function createUIController(dom) {
       }
     });
 
-    s1SelectedCount.textContent = assignedCount + " de " + roles.length + " asignados";
+    s1SelectedCount.textContent = assignedCount + " de " + roles.length + " cargos definidos";
     s1SelectedEmpty.hidden = true;
     s1SelectedList.innerHTML = "";
 
@@ -2293,8 +2358,9 @@ export function createUIController(dom) {
     }
   }
   function renderSection1() {
-    const count = getPeople().length;
-    registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
+    const totalRoles = getRoles().length;
+    const occupiedCount = state.slots.filter((slot) => slot && slot.personId !== null).length;
+    registeredCount.textContent = occupiedCount + " de " + totalRoles + " cargos ocupados";
 
     renderSection1Boxes();
     renderSection1Selected();

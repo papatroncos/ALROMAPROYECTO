@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestión de Personas y Lista</title>
+  <title>Gestión de Tenidas y Cargos</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./assets/css/styles.css" />
 </head>
@@ -11,7 +11,7 @@
   <main class="container">
     <header class="page-header">
       <div class="page-header-row">
-        <h1>Registro y Lista de Personas</h1>
+        <h1>Gestión de Tenidas y Cargos</h1>
         <div class="page-header-actions">
           <button
             type="button"
@@ -149,13 +149,12 @@
     <section class="card" aria-labelledby="registro-title">
       <div class="card-header">
         <div class="card-title-group">
-          <span class="step-badge">1</span>
-          <h2 class="card-title" id="registro-title">Agregar persona</h2>
+          <h2 class="card-title" id="registro-title">Cargos de la tenida actual</h2>
         </div>
-        <span class="counter-pill" id="registered-count">0 añadidas</span>
+        <span class="counter-pill" id="registered-count">0 de 13 cargos ocupados</span>
       </div>
 
-      <label class="field-label" for="s1-input-0">Rol y nombre y apellidos (13 espacios fijos)</label>
+      <label class="field-label" for="s1-input-0">Cargo y ocupante de la tenida</label>
       <div id="s1-boxes" class="textbox-stack"></div>
 
       <div id="register-feedback" class="feedback" role="alert" aria-live="polite">
@@ -169,8 +168,8 @@
 
       <div class="sub-section">
         <div class="card-header" style="margin-bottom: 10px;">
-          <h3 class="sub-title" style="margin: 0;">Lista seleccionada</h3>
-          <span class="counter-pill" id="s1-selected-count">0 en lista</span>
+          <h3 class="sub-title" style="margin: 0;">PLANTILLA MAESTRA DE CARGOS</h3>
+          <span class="counter-pill" id="s1-selected-count">0 de 13 cargos definidos</span>
         </div>
         <div id="s1-selected-empty" class="empty-state">
           Elige una persona desde el menú desplegable del cuadro superior para sumarla a esta lista.
