@@ -34,8 +34,8 @@ export const MAX_S1_BOXES = ROLES.length;
 export const DESIERTO_ID = "__DESIERTO__";
 export const DESIERTO_LABEL = "Desierto";
 
-export const VALID_NAME_REGEX = /^\p{L}+(?:\s+\p{L}+)*$/u;
-export const INVALID_CHAR_REGEX = /[^\p{L}\s]/u;
+export const VALID_NAME_REGEX = /^(?=.*\p{L})[\p{L}.∴]+(?:\s+[\p{L}.∴]+)*$/u;
+export const INVALID_CHAR_REGEX = /[^\p{L}\s.∴]/u;
 
 export const VALID_TENIDA_TIPO_REGEX = /^\p{L}+(?:\s+\p{L}+)*$/u;
 export const INVALID_TENIDA_TIPO_CHAR_REGEX = /[^\p{L}\s]/u;

@@ -907,7 +907,12 @@ export function createUIController(dom) {
     }
 
     if (!VALID_NAME_REGEX.test(cleanName)) {
-      showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", true, sourceInput);
+      showRegisterFeedback(
+        "Solo se permiten letras, espacios, puntos y el símbolo ∴. No se permiten números ni otros símbolos.",
+        "error",
+        true,
+        sourceInput
+      );
       sourceInput.focus();
       sourceInput.select();
       return;
@@ -2165,7 +2170,7 @@ export function createUIController(dom) {
             }
             if (!VALID_NAME_REGEX.test(cleanName)) {
               showRegisterFeedback(
-                "Solo se permiten letras y espacios (sin números ni símbolos).",
+                "Solo se permiten letras, espacios, puntos y el símbolo ∴. No se permiten números ni otros símbolos.",
                 "error",
                 true,
                 inputEl

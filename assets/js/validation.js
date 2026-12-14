@@ -13,12 +13,21 @@ export function normalizeDisplay(value) {
 
 
 export function normalizeKey(value) {
-  return normalizeDisplay(value).toLocaleLowerCase("es");
+  return normalizeDisplay(value)
+    .replace(/[.∴]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es");
 }
 
 
 export function normalizeSearch(value) {
   return normalizeDisplay(value)
+    .replace(/[.∴]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
@@ -46,7 +55,7 @@ export function validatePersonName(rawValue, registeredList, excludeId = null) {
   if (!VALID_NAME_REGEX.test(cleanName)) {
     return {
       ok: false,
-      message: "Solo se permiten letras y espacios (sin números ni símbolos).",
+      message: "Solo se permiten letras, espacios, puntos y el símbolo ∴. No se permiten números ni otros símbolos.",
     };
   }
   const key = normalizeKey(cleanName);
@@ -84,7 +93,7 @@ export function validateTenidaTipo(rawValue, existingList, excludeValue = null) 
   if (!VALID_TENIDA_TIPO_REGEX.test(clean)) {
     return {
       ok: false,
-      message: "Solo se permiten letras y espacios (sin números ni símbolos).",
+      message: "Solo se permiten letras, espacios, puntos y el símbolo ∴. No se permiten números ni otros símbolos.",
     };
   }
   const key = normalizeCatalogKey(clean);
