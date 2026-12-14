@@ -352,18 +352,6 @@ input[type="number"].is-error {
   color: #92400e !important;
 }
 
-.combo-badge-desierto {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #b45309;
-  background: #fef3c7;
-  border: 1px solid #fcd34d;
-  padding: 2px 7px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-
 .combo-wrapper {
   position: relative;
   width: 100%;
@@ -454,17 +442,6 @@ input[type="number"].is-error {
 .combo-option-name {
   font-weight: 500;
   word-break: break-word;
-}
-
-.combo-badge {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--success);
-  background: var(--success-soft);
-  border: 1px solid var(--success-border);
-  padding: 2px 7px;
-  border-radius: 999px;
-  flex-shrink: 0;
 }
 
 .combo-option-right {

@@ -508,19 +508,7 @@ export function createUIController(dom) {
         const right = document.createElement("div");
         right.className = "combo-option-right";
 
-        if (person.isDesierto) {
-          const desiertoBadge = document.createElement("span");
-          desiertoBadge.className = "combo-badge-desierto";
-          desiertoBadge.textContent = "Vacío / Nulo";
-          right.appendChild(desiertoBadge);
-        } else {
-          if (badgeSet.has(person.id)) {
-            const badge = document.createElement("span");
-            badge.className = "combo-badge";
-            badge.textContent = "En la lista";
-            right.appendChild(badge);
-          }
-
+        if (!person.isDesierto) {
           const editBtn = document.createElement("button");
           editBtn.type = "button";
           editBtn.className = "icon-btn icon-btn-sm edit-btn";
