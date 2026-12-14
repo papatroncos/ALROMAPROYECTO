@@ -1587,11 +1587,12 @@ export function createUIController(dom) {
     wrapper.appendChild(listbox);
 
     let isOpen = false;
+    let isFiltering = false;
     let activeIndex = -1;
     let currentOptions = [];
 
     function getFilteredOptions() {
-      const query = normalizeSearch(inputEl.value);
+      const query = isFiltering ? normalizeSearch(inputEl.value) : "";
       const people = getPeople()
         .filter((person) => !isPersonFixed(person.id))
         .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
@@ -1655,6 +1656,7 @@ export function createUIController(dom) {
 
     function open() {
       isOpen = true;
+      isFiltering = false;
       wrapper.classList.add("open");
       inputEl.setAttribute("aria-expanded", "true");
       listbox.hidden = false;
@@ -1665,6 +1667,7 @@ export function createUIController(dom) {
     function close() {
       if (!isOpen) return;
       isOpen = false;
+      isFiltering = false;
       wrapper.classList.remove("open");
       inputEl.setAttribute("aria-expanded", "false");
       listbox.hidden = true;
@@ -1676,6 +1679,7 @@ export function createUIController(dom) {
     });
 
     inputEl.addEventListener("input", () => {
+      isFiltering = true;
       if (!isOpen) open();
       else renderOptions();
     });
@@ -1899,18 +1903,34 @@ export function createUIController(dom) {
             if (conflictRole) {
               const targetPerson = personById.get(selectedId);
               const targetName = targetPerson ? targetPerson.name : "Esta persona";
+              const msg =
+                assignedPerson && assignedPerson.id !== selectedId
+                  ? targetName +
+                    " está seleccionado actualmente en " +
+                    conflictRole +
+                    ". Si continúas, " +
+                    targetName +
+                    " pasará a " +
+                    roleName +
+                    ", " +
+                    conflictRole +
+                    " quedará vacío y " +
+                    assignedPerson.name +
+                    " quedará disponible."
+                  : targetName +
+                    " está seleccionado actualmente en " +
+                    conflictRole +
+                    ". Si continúas, " +
+                    targetName +
+                    " pasará a " +
+                    roleName +
+                    " y " +
+                    conflictRole +
+                    " quedará vacío.";
               openConfirmDialog({
-                title: "¿Cambiar de cargo?",
-                message:
-                  targetName +
-                  " actualmente ocupa el cargo " +
-                  conflictRole +
-                  ". Si continúas, será retirado de " +
-                  conflictRole +
-                  " y pasará a " +
-                  roleName +
-                  ".",
-                confirmLabel: "Cambiar de cargo",
+                title: "¿Cambiar asignación?",
+                message: msg,
+                confirmLabel: "Cambiar asignación",
                 confirmVariant: "primary",
                 onConfirm: applyTransferOrAssign,
               });
