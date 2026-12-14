@@ -151,13 +151,7 @@ export function loadState() {
 
         if (pinned) {
           const targetSlot = state.slots.find((s) => s.role === rawCargo);
-          const isConsistent =
-            rawCargo !== "" &&
-            !pinnedCargos.has(rawCargo) &&
-            targetSlot &&
-            targetSlot.personId === personId;
-
-          if (isConsistent) {
+          if (rawCargo !== "" && !pinnedCargos.has(rawCargo) && targetSlot) {
             pinnedCargos.add(rawCargo);
           } else {
             pinned = false;

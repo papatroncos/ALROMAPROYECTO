@@ -934,6 +934,10 @@ export function createUIController(dom) {
         lockedInput.readOnly = true;
         lockedInput.setAttribute("aria-readonly", "true");
         lockedInput.setAttribute(
+          "title",
+          "Esta asignación se administra desde ASIGNACIÓN DE CARGOS"
+        );
+        lockedInput.setAttribute(
           "aria-label",
           isLockedDesierto
             ? "Desierto en " + slot.role
@@ -996,16 +1000,6 @@ export function createUIController(dom) {
         deleteBtn.setAttribute("aria-label", "Limpiar este cuadro");
         deleteBtn.appendChild(createSvgIcon("trash"));
         deleteBtn.addEventListener("click", () => {
-          const prevId = state.slots[idx].personId;
-          if (
-            prevId &&
-            prevId !== DESIERTO_ID &&
-            state.cargoAssignments[prevId] &&
-            state.cargoAssignments[prevId].pinned &&
-            state.cargoAssignments[prevId].cargo === state.slots[idx].role
-          ) {
-            state.cargoAssignments[prevId].pinned = false;
-          }
           state.slots[idx].personId = null;
           clearRegisterFeedback();
           persistAppState();
@@ -1546,11 +1540,7 @@ export function createUIController(dom) {
 
   const isPersonFixed = (personId) => {
     const assignment = state.cargoAssignments[personId];
-    if (!assignment || !assignment.pinned || !assignment.cargo) {
-      return false;
-    }
-    const assignedSlot = state.slots.find((slot) => slot.role === assignment.cargo);
-    return Boolean(assignedSlot && assignedSlot.personId === personId);
+    return Boolean(assignment && assignment.pinned === true && assignment.cargo);
   };
 
   function createCargoUserCombo({ roleName, initialValue, onSelectUser, onCancelEdit }) {

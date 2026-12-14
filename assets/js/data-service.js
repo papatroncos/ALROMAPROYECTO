@@ -250,7 +250,26 @@ export function buildCurrentTenidaSnapshot() {
   const personById = new Map(state.registered.map((p) => [p.id, p]));
   const nowIso = new Date().toISOString();
 
+  const pinnedByRole = new Map();
+  Object.entries(state.cargoAssignments).forEach(([personId, entry]) => {
+    if (entry && entry.pinned === true && entry.cargo && personById.has(personId)) {
+      pinnedByRole.set(entry.cargo, personById.get(personId));
+    }
+  });
+
   const asignaciones = state.slots.map((slot) => {
+    const pinnedPerson = pinnedByRole.get(slot.role);
+    if (pinnedPerson) {
+      return {
+        role: slot.role,
+        estado: "asignado",
+        personId: pinnedPerson.id,
+        personName: pinnedPerson.name,
+        cargoPropio: slot.role,
+        condicion: "---",
+        pinned: true,
+      };
+    }
     if (slot.personId === DESIERTO_ID) {
       return {
         role: slot.role,
