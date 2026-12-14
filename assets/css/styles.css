@@ -257,7 +257,7 @@ select:disabled {
   cursor: not-allowed;
 }
 
-/* Bloque de datos de la tenida */
+
 .tenida-grid {
   display: grid;
   grid-template-columns: 0.65fr 1.45fr 1fr;
@@ -279,7 +279,7 @@ input[type="number"].is-error {
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
 }
 
-/* Cuadros de texto generados en Paso 1 */
+
 .textbox-stack {
   display: flex;
   flex-direction: column;
@@ -363,7 +363,7 @@ input[type="number"].is-error {
   flex-shrink: 0;
 }
 
-/* Buscador desplegable (combobox) */
+
 .combo-wrapper {
   position: relative;
   width: 100%;
@@ -729,7 +729,7 @@ input[type="number"].is-error {
   }
 }
 
-/* Modal de confirmación reutilizable */
+
 .modal-backdrop[hidden] {
   display: none;
 }
@@ -853,7 +853,7 @@ input[type="number"].is-error {
 }
 
 
-/* Roles fijos y columna de condición */
+
 .slot-role-label {
   flex: 0 0 68px;
   font-size: 0.88rem;
@@ -890,7 +890,7 @@ input[type="number"].is-error {
   padding: 2px 6px;
 }
 
-/* Lista seleccionada con cargo propio y fijación */
+
 .s1-selected-item {
   flex-wrap: wrap;
   gap: 10px;
@@ -980,7 +980,7 @@ input[type="number"].is-error {
   }
 }
 
-/* Cuadro superior bloqueado cuando la persona está fijada */
+
 .slot-locked-input {
   flex: 1;
   min-width: 0;
@@ -994,4 +994,19 @@ input[type="number"].is-error {
     flex: 1 1 100%;
     order: 3;
   }
+}
+
+.s1-cargo-item {
+  align-items: center;
+}
+
+.s1-cargo-item .s1-selected-controls {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.s1-cargo-item .cargo-select,
+.s1-cargo-item .cargo-fixed-pill {
+  flex: 1;
+  min-width: 0;
 }

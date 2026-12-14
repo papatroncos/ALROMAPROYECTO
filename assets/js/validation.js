@@ -6,23 +6,17 @@ import {
   VALID_TENIDA_TIPO_REGEX,
 } from "./config.js";
 
-/**
- * Normaliza espacios en blanco al inicio, final y entre palabras.
- */
+
 export function normalizeDisplay(value) {
   return value.trim().replace(/\s+/g, " ");
 }
 
-/**
- * Normaliza un nombre para comparación exacta de duplicados (insensible a mayúsculas).
- */
+
 export function normalizeKey(value) {
   return normalizeDisplay(value).toLocaleLowerCase("es");
 }
 
-/**
- * Normaliza texto para búsqueda y comparación de catálogos (insensible a mayúsculas y tildes).
- */
+
 export function normalizeSearch(value) {
   return normalizeDisplay(value)
     .normalize("NFD")
@@ -38,9 +32,7 @@ export function sortCatalog(list) {
   return [...list].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
 }
 
-/**
- * Valida nombre y apellidos contra formato permitido, reserva "Desierto" y duplicados.
- */
+
 export function validatePersonName(rawValue, registeredList, excludeId = null) {
   const cleanName = normalizeDisplay(rawValue);
   if (!cleanName) {
@@ -78,9 +70,7 @@ export function validatePersonName(rawValue, registeredList, excludeId = null) {
   return { ok: true, name: cleanName };
 }
 
-/**
- * Valida un Tipo de Tenida (solo letras, tildes, ñ y espacios; sin números ni símbolos).
- */
+
 export function validateTenidaTipo(rawValue, existingList, excludeValue = null) {
   const clean = normalizeDisplay(rawValue);
   if (!clean) {
@@ -116,9 +106,7 @@ export function validateTenidaTipo(rawValue, existingList, excludeValue = null) 
   return { ok: true, name: clean };
 }
 
-/**
- * Valida un Grado de los trabajos (letras, tildes, ñ, números, espacios, puntos y guiones).
- */
+
 export function validateGradoTrabajo(rawValue, existingList, excludeValue = null) {
   const clean = normalizeDisplay(rawValue);
   if (!clean) {
@@ -154,9 +142,7 @@ export function validateGradoTrabajo(rawValue, existingList, excludeValue = null
   return { ok: true, name: clean };
 }
 
-/**
- * Sanea y ordena alfabéticamente un catálogo, eliminando inválidos y duplicados normalizados.
- */
+
 export function sanitizeCatalog(rawList, regex) {
   if (!Array.isArray(rawList)) {
     return { list: [], changed: true };
@@ -188,9 +174,7 @@ export function sanitizeCatalog(rawList, regex) {
   return { list: sortCatalog(result), changed };
 }
 
-/**
- * Verifica que una fecha cumpla YYYY-MM-DD y sea válida en el calendario.
- */
+
 export function isValidDateYYYYMMDD(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
@@ -207,9 +191,7 @@ export function isValidDateYYYYMMDD(value) {
   );
 }
 
-/**
- * Valida el Número de Asamblea (entero positivo; vacío permitido como borrador).
- */
+
 export function validateNumeroAsamblea(rawValue) {
   const trimmed = String(rawValue ?? "").trim();
   if (!trimmed) {
@@ -228,9 +210,7 @@ export function validateNumeroAsamblea(rawValue) {
   return { ok: true, value: String(parsed) };
 }
 
-/**
- * Sanea el historial de tenidas guardadas descartando elementos corruptos.
- */
+
 export function sanitizeHistorialTenidas(rawHistorial) {
   if (!Array.isArray(rawHistorial)) {
     return { list: [], changed: rawHistorial !== undefined };
@@ -248,9 +228,7 @@ export function sanitizeHistorialTenidas(rawHistorial) {
   return { list, changed };
 }
 
-/**
- * Valida y sanea los datos de la tenida contra los catálogos activos.
- */
+
 export function sanitizeTenida(rawTenida, tiposList = TENIDA_TIPOS, gradosList = GRADOS_TRABAJO) {
   const defaults = {
     numeroAsamblea: "",

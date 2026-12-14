@@ -2,9 +2,7 @@ import { buildCurrentTenidaSnapshot, getAppState } from "./data-service.js";
 import { populatePrintDocument } from "./pdf-template.js";
 import { validateNumeroAsamblea } from "./validation.js";
 
-/**
- * Valida que los campos obligatorios de la tenida estén completos antes de generar el PDF.
- */
+
 export function validateTenidaForPdf(appState = getAppState()) {
   const t = appState.tenida;
   const numRes = validateNumeroAsamblea(t.numeroAsamblea);
@@ -100,9 +98,7 @@ function waitForStylesheet(linkEl) {
   });
 }
 
-/**
- * Abre la vista de impresión A4 del acta actual sin modificar localStorage ni historial.
- */
+
 export async function generateTenidaPdf() {
   const validation = validateTenidaForPdf();
   if (!validation.ok) {

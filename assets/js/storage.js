@@ -16,9 +16,7 @@ import {
   sanitizeTenida,
 } from "./validation.js";
 
-/**
- * Persiste el estado actual en localStorage manteniendo compatibilidad con la clave existente.
- */
+
 export function saveState() {
   try {
     localStorage.setItem(
@@ -35,13 +33,11 @@ export function saveState() {
       })
     );
   } catch (_) {
-    // Ignorar errores si localStorage no está disponible
+
   }
 }
 
-/**
- * Carga y sanea el estado guardado en localStorage, manteniendo compatibilidad con datos previos.
- */
+
 export function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -69,7 +65,7 @@ export function loadState() {
         cleaned = true;
       }
     } else {
-      // Migración inicial desde datos anteriores sin `catalogos`
+
       state.catalogos = defaultCatalogs;
       cleaned = true;
     }
@@ -124,7 +120,7 @@ export function loadState() {
       state.s1SelectedIds = parsed.s1SelectedIds.filter((id) => validIds.has(id));
     }
 
-    // Asegurar que toda persona asignada en slots (excepto Desierto) esté en s1SelectedIds
+
     state.slots.forEach((slot) => {
       if (
         slot.personId &&
@@ -193,6 +189,6 @@ export function loadState() {
       saveState();
     }
   } catch (_) {
-    // Ignorar datos corruptos
+
   }
 }

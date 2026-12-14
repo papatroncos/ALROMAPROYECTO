@@ -25,24 +25,22 @@ export function createInitialState() {
   return {
     tenida: createDefaultTenida(),
     catalogos: createDefaultCatalogs(),
-    // { id: string, name: string }
+
     registered: [],
-    // 13 cuadros fijos en el Paso 1: { role: string, personId: string | null }
+
     slots: createDefaultSlots(),
-    // Lista seleccionada en el Paso 1
+
     s1SelectedIds: [],
-    // Cargos propios de las personas en Lista seleccionada: { [personId]: { cargo: string, pinned: boolean } }
+
     cargoAssignments: {},
-    // Lista seleccionada en el Paso 2
+
     selectedIds: [],
-    // Historial local de hojas anteriores (instantáneas)
+
     historialTenidas: [],
   };
 }
 
-/**
- * Única fuente de estado compartida en la aplicación.
- */
+
 export const state = createInitialState();
 
 export function replaceState(nextState) {

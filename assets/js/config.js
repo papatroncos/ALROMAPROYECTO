@@ -1,8 +1,4 @@
-/**
- * Constantes y catálogos globales de la aplicación.
- * En una etapa posterior, los catálogos (roles, tipos de tenida y grados)
- * podrán hidratarse desde Supabase a través de data-service.js.
- */
+
 
 export const STORAGE_KEY = "alroma_personas_state_v1";
 
