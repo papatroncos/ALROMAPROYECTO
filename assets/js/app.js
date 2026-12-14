@@ -10,6 +10,8 @@ const dom = {
   tenidaTipoToggle: document.getElementById("tenida-tipo-toggle"),
   tenidaTipoListbox: document.getElementById("tenida-tipo-listbox"),
   tenidaFechaEl: document.getElementById("tenida-fecha"),
+  tenidaFechaPickerBtn: document.getElementById("tenida-fecha-picker-btn"),
+  tenidaFechaNativeEl: document.getElementById("tenida-fecha-native"),
   tenidaGradoWrapper: document.getElementById("tenida-grado-wrapper"),
   tenidaGradoEl: document.getElementById("tenida-grado"),
   tenidaGradoToggle: document.getElementById("tenida-grado-toggle"),
@@ -32,10 +34,6 @@ const dom = {
 };
 
 const ui = createUIController(dom);
-
-dom.tenidaFechaEl.addEventListener("change", () => {
-  updateTenidaField("fecha", dom.tenidaFechaEl.value);
-});
 
 document.addEventListener("click", (e) => {
   ui.handleDocumentClick(e.target);

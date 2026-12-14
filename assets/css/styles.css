@@ -1079,3 +1079,19 @@ input[type="number"].is-error {
   background: #fef3c7;
   color: #d97706;
 }
+
+.date-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.sr-only-date-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}

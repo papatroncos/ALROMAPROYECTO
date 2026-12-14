@@ -93,7 +93,40 @@
 
         <div class="tenida-field">
           <label class="field-label" for="tenida-fecha">Fecha</label>
-          <input type="date" id="tenida-fecha" />
+          <div class="date-input-wrapper">
+            <input
+              type="text"
+              id="tenida-fecha"
+              class="combo-input"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="dd/mm/aaaa"
+              autocomplete="off"
+            />
+            <button
+              type="button"
+              id="tenida-fecha-picker-btn"
+              class="combo-toggle date-picker-btn"
+              title="Seleccionar fecha en calendario"
+              aria-label="Seleccionar fecha en calendario"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </button>
+            <input
+              type="date"
+              id="tenida-fecha-native"
+              class="sr-only-date-input"
+              min="1000-01-01"
+              max="9999-12-31"
+              tabindex="-1"
+              aria-hidden="true"
+            />
+          </div>
         </div>
 
         <div class="tenida-field tenida-field-full">

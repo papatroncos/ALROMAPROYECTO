@@ -143,6 +143,8 @@ export function createUIController(dom) {
     tenidaTipoToggle,
     tenidaTipoListbox,
     tenidaFechaEl,
+    tenidaFechaPickerBtn,
+    tenidaFechaNativeEl,
     tenidaGradoWrapper,
     tenidaGradoEl,
     tenidaGradoToggle,
@@ -304,8 +306,14 @@ export function createUIController(dom) {
     if (type === "error") {
       tenidaFeedback.className = "feedback";
       tenidaFeedbackText.textContent = "";
+      if (targetInput && targetInput.dataset.errorNotified === message) {
+        return;
+      }
+      if (targetInput) {
+        targetInput.dataset.errorNotified = message;
+      }
       openAlertDialog({
-        title: "No se pudo completar la acción",
+        title: message === "El año debe contener exactamente cuatro dígitos." ? "Fecha inválida" : "No se pudo completar la acción",
         message,
         type: "error",
         buttonLabel: "Aceptar",
@@ -333,6 +341,7 @@ export function createUIController(dom) {
     s1Boxes.querySelectorAll("input.is-error").forEach((el) => {
       el.classList.remove("is-error", "shake");
       el.removeAttribute("aria-invalid");
+      delete el.dataset.errorNotified;
     });
     if (type === "error" && activeTarget) {
       activeTarget.classList.add("is-error");
@@ -350,6 +359,12 @@ export function createUIController(dom) {
     if (type === "error") {
       registerFeedback.className = "feedback";
       registerFeedbackText.textContent = "";
+      if (activeTarget && activeTarget.dataset.errorNotified === message) {
+        return;
+      }
+      if (activeTarget) {
+        activeTarget.dataset.errorNotified = message;
+      }
       openAlertDialog({
         title: "No se pudo completar la acción",
         message,
@@ -368,6 +383,7 @@ export function createUIController(dom) {
     s1Boxes.querySelectorAll("input.is-error").forEach((el) => {
       el.classList.remove("is-error", "shake");
       el.removeAttribute("aria-invalid");
+      delete el.dataset.errorNotified;
     });
     registerFeedback.className = "feedback";
     registerFeedbackText.textContent = "";
@@ -418,7 +434,7 @@ export function createUIController(dom) {
     function getMatches() {
       const raw = inputEl.value;
       const query = inputEl.readOnly || (getInitialDisplay && raw === getInitialDisplay()) ? "" : raw;
-      const peopleMatches = getFilteredSortedPeople(query);
+      const peopleMatches = (config.getPeopleList || getFilteredSortedPeople)(query);
       if (!includeDesierto) return peopleMatches;
 
       const normQuery = normalizeSearch(query);
@@ -756,6 +772,15 @@ export function createUIController(dom) {
     };
   }
 
+  function getAvailablePeopleForCurrentSlot(slotIndex, query = "") {
+    const occupiedIds = new Set(
+      state.slots
+        .filter((slot, index) => index !== slotIndex && slot.personId && slot.personId !== DESIERTO_ID)
+        .map((slot) => slot.personId)
+    );
+    return getFilteredSortedPeople(query).filter((person) => !occupiedIds.has(person.id));
+  }
+
   function createBoxComboMarkup(slotIndex, inputEl, initialValue, placeholderText, ariaLabel) {
     const wrapper = document.createElement("div");
     wrapper.className = "combo-wrapper person-combo-wrapper";
@@ -797,6 +822,7 @@ export function createUIController(dom) {
       includeDesierto: true,
       getInitialDisplay: () => initialValue,
       getBadgeIds: () => state.s1SelectedIds,
+      getPeopleList: (query) => getAvailablePeopleForCurrentSlot(slotIndex, query),
       onSelect: (personId) => {
         selectPersonInSlot(slotIndex, personId);
       },
@@ -819,28 +845,13 @@ export function createUIController(dom) {
       (slot, idx) => idx !== slotIndex && slot.personId === personId
     );
     if (usedElsewhereIdx !== -1) {
-      const person = getPeople().find((p) => p.id === personId);
-      const roleLabel = state.slots[usedElsewhereIdx].role;
-      const targetRoleLabel = state.slots[slotIndex].role;
-      openConfirmDialog({
-        title: "¿Cambiar de cargo en la tenida?",
-        message:
-          (person ? person.name : "Esta persona") +
-          " ya ocupa el cuadro superior " +
-          roleLabel +
-          ". ¿Deseas moverlo a " +
-          targetRoleLabel +
-          "?",
-        confirmLabel: "Mover aquí",
-        confirmVariant: "primary",
-        onConfirm: () => {
-          state.slots[usedElsewhereIdx].personId = null;
-          state.slots[slotIndex].personId = personId;
-          clearRegisterFeedback();
-          persistAppState();
-          renderAll();
-          highlightRow(s1Boxes, personId);
-        },
+      closeAllMenus();
+      openAlertDialog({
+        title: "Persona no disponible",
+        message: "Esta persona ya ocupa otro cargo en la tenida actual.",
+        type: "error",
+        buttonLabel: "Aceptar",
+        returnFocusTo: document.getElementById("s1-input-" + slotIndex),
       });
       renderAll();
       return;
@@ -1034,12 +1045,13 @@ export function createUIController(dom) {
 
       boxInput.addEventListener("input", () => {
         if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
-          showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
+          boxInput.classList.add("is-error");
+          boxInput.setAttribute("aria-invalid", "true");
           return;
         }
-        if (registerFeedback.classList.contains("visible") && registerFeedback.classList.contains("error")) {
-          clearRegisterFeedback();
-        }
+        boxInput.classList.remove("is-error", "shake");
+        boxInput.removeAttribute("aria-invalid");
+        delete boxInput.dataset.errorNotified;
       });
 
       row.appendChild(wrapper);
@@ -1510,7 +1522,10 @@ export function createUIController(dom) {
   function renderTenida() {
     tenidaNumeroEl.value = state.tenida.numeroAsamblea;
     tenidaTipoEl.value = state.tenida.tipo;
-    tenidaFechaEl.value = state.tenida.fecha;
+    tenidaFechaEl.value = isoToDisplayDate(state.tenida.fecha);
+    if (tenidaFechaNativeEl) {
+      tenidaFechaNativeEl.value = state.tenida.fecha || "";
+    }
     tenidaGradoEl.value = state.tenida.gradoTrabajo;
     tenidaAperturaEl.value = state.tenida.apertura;
   }
@@ -1551,6 +1566,137 @@ export function createUIController(dom) {
     tenidaNumeroEl.value = res.value;
     clearTenidaFeedback();
   });
+
+  function isoToDisplayDate(iso) {
+    if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+    const [y, m, d] = iso.split("-");
+    return d + "/" + m + "/" + y;
+  }
+
+  function parseDisplayDateToIso(display) {
+    if (typeof display !== "string" || !/^\d{2}\/\d{2}\/\d{4}$/.test(display)) return null;
+    const [dStr, mStr, yStr] = display.split("/");
+    const day = Number.parseInt(dStr, 10);
+    const month = Number.parseInt(mStr, 10);
+    const year = Number.parseInt(yStr, 10);
+    if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    const probe = new Date(year, month - 1, day);
+    if (
+      probe.getFullYear() !== year ||
+      probe.getMonth() !== month - 1 ||
+      probe.getDate() !== day
+    ) {
+      return null;
+    }
+    return yStr + "-" + mStr + "-" + dStr;
+  }
+
+  function formatDateDigits(raw) {
+    const digits = String(raw || "").replace(/\D/g, "").slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return digits.slice(0, 2) + "/" + digits.slice(2);
+    return digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
+  }
+
+  function validateAndCommitFecha(showModal) {
+    const val = tenidaFechaEl.value.trim();
+    if (val === "") {
+      tenidaFechaEl.classList.remove("is-error", "shake");
+      tenidaFechaEl.removeAttribute("aria-invalid");
+      delete tenidaFechaEl.dataset.errorNotified;
+      if (tenidaFechaNativeEl) tenidaFechaNativeEl.value = "";
+      updateTenidaField("fecha", "");
+      return true;
+    }
+
+    const iso = parseDisplayDateToIso(val);
+    if (!iso) {
+      tenidaFechaEl.classList.add("is-error");
+      tenidaFechaEl.setAttribute("aria-invalid", "true");
+      if (showModal) {
+        if (tenidaFechaEl.dataset.errorNotified !== "invalid-date") {
+          tenidaFechaEl.dataset.errorNotified = "invalid-date";
+          openAlertDialog({
+            title: "Fecha inválida",
+            message: "Escribe una fecha válida con el formato DD/MM/AAAA y un año de cuatro dígitos.",
+            type: "error",
+            buttonLabel: "Aceptar",
+            returnFocusTo: tenidaFechaEl,
+          });
+        }
+      }
+      return false;
+    }
+
+    tenidaFechaEl.classList.remove("is-error", "shake");
+    tenidaFechaEl.removeAttribute("aria-invalid");
+    delete tenidaFechaEl.dataset.errorNotified;
+    if (tenidaFechaNativeEl) tenidaFechaNativeEl.value = iso;
+    updateTenidaField("fecha", iso);
+    return true;
+  }
+
+  tenidaFechaEl.addEventListener("input", () => {
+    const formatted = formatDateDigits(tenidaFechaEl.value);
+    if (tenidaFechaEl.value !== formatted) {
+      tenidaFechaEl.value = formatted;
+    }
+    if (formatted.length === 10) {
+      if (parseDisplayDateToIso(formatted)) {
+        tenidaFechaEl.classList.remove("is-error", "shake");
+        tenidaFechaEl.removeAttribute("aria-invalid");
+        delete tenidaFechaEl.dataset.errorNotified;
+      } else {
+        tenidaFechaEl.classList.add("is-error");
+        tenidaFechaEl.setAttribute("aria-invalid", "true");
+      }
+    } else {
+      tenidaFechaEl.classList.remove("is-error", "shake");
+      tenidaFechaEl.removeAttribute("aria-invalid");
+      delete tenidaFechaEl.dataset.errorNotified;
+    }
+  });
+
+  tenidaFechaEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      validateAndCommitFecha(true);
+    } else if (e.key === "Tab" && !e.shiftKey && tenidaFechaEl.value.trim() !== "") {
+      if (!validateAndCommitFecha(true)) {
+        e.preventDefault();
+      }
+    }
+  });
+
+  tenidaFechaEl.addEventListener("blur", () => {
+    if (tenidaFechaEl.value.trim() !== "") {
+      validateAndCommitFecha(true);
+    } else {
+      validateAndCommitFecha(false);
+    }
+  });
+
+  if (tenidaFechaPickerBtn && tenidaFechaNativeEl) {
+    tenidaFechaPickerBtn.addEventListener("click", () => {
+      if (typeof tenidaFechaNativeEl.showPicker === "function") {
+        tenidaFechaNativeEl.showPicker();
+      } else {
+        tenidaFechaNativeEl.click();
+      }
+    });
+
+    tenidaFechaNativeEl.addEventListener("change", () => {
+      const iso = tenidaFechaNativeEl.value;
+      if (!iso) return;
+      tenidaFechaEl.value = isoToDisplayDate(iso);
+      tenidaFechaEl.classList.remove("is-error", "shake");
+      tenidaFechaEl.removeAttribute("aria-invalid");
+      delete tenidaFechaEl.dataset.errorNotified;
+      updateTenidaField("fecha", iso);
+    });
+  }
 
   tenidaAperturaEl.addEventListener("input", () => {
     updateTenidaField("apertura", tenidaAperturaEl.value);
