@@ -1010,3 +1010,14 @@ input[type="number"].is-error {
   flex: 1;
   min-width: 0;
 }
+
+.cargo-user-combo-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.cargo-desierto-pill {
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border-color: var(--border);
+}

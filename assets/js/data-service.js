@@ -240,11 +240,10 @@ export function getSlotCondition(slot, cargoAssignments) {
     return "";
   }
   const assignment = cargoAssignments && cargoAssignments[slot.personId];
-  const cargo = assignment && typeof assignment.cargo === "string" ? assignment.cargo : "";
-  if (!cargo) {
-    return "P.T.";
+  if (!assignment || !assignment.cargo || assignment.cargo !== slot.role) {
+    return "";
   }
-  return cargo === slot.role ? "---" : "P.T.";
+  return assignment.pinned ? "---" : "P.T.";
 }
 
 export function buildCurrentTenidaSnapshot() {
