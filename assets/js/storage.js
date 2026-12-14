@@ -26,9 +26,11 @@ export function saveState() {
         catalogos: state.catalogos,
         historialTenidas: state.historialTenidas,
         registered: state.registered,
+        customRoles: state.customRoles,
         slots: state.slots,
         s1SelectedIds: state.s1SelectedIds,
         cargoAssignments: state.cargoAssignments,
+        masterDesiertoRoles: state.masterDesiertoRoles,
         selectedIds: state.selectedIds,
       })
     );
@@ -97,23 +99,70 @@ export function loadState() {
     }
 
     const validIds = new Set(state.registered.map((p) => p.id));
-    const validRoles = new Set(ROLES);
+    const fixedRoleKeys = new Set(ROLES.map((r) => normalizeKey(r)));
+    const seenCustomKeys = new Set();
 
-    if (Array.isArray(parsed.slots) && parsed.slots.length === MAX_S1_BOXES) {
-      state.slots = parsed.slots.map((slot, idx) => {
-        const role = slot && validRoles.has(slot.role) ? slot.role : ROLES[idx];
-        const pid = slot ? slot.personId : null;
-        const validPid = pid === DESIERTO_ID || (typeof pid === "string" && validIds.has(pid)) ? pid : null;
-        return { role, personId: validPid };
+    if (Array.isArray(parsed.customRoles)) {
+      state.customRoles = parsed.customRoles
+        .filter((item) => {
+          if (!item || typeof item.id !== "string" || typeof item.name !== "string") {
+            cleaned = true;
+            return false;
+          }
+          const cleanName = normalizeDisplay(item.name);
+          const key = normalizeKey(cleanName);
+          if (!cleanName || fixedRoleKeys.has(key) || seenCustomKeys.has(key)) {
+            cleaned = true;
+            return false;
+          }
+          seenCustomKeys.add(key);
+          return true;
+        })
+        .map((item) => ({
+          id: item.id,
+          name: normalizeDisplay(item.name),
+          createdAt: typeof item.createdAt === "string" ? item.createdAt : new Date().toISOString(),
+        }));
+    } else {
+      state.customRoles = [];
+      if (parsed.customRoles !== undefined) cleaned = true;
+    }
+
+    const allOrderedRoles = [...ROLES, ...state.customRoles.map((r) => r.name)];
+    const validRoles = new Set(allOrderedRoles);
+
+    if (Array.isArray(parsed.slots) && parsed.slots.length >= MAX_S1_BOXES) {
+      const slotByRole = new Map();
+      parsed.slots.forEach((slot) => {
+        if (slot && typeof slot.role === "string" && validRoles.has(slot.role)) {
+          const pid = slot.personId;
+          const validPid = pid === DESIERTO_ID || (typeof pid === "string" && validIds.has(pid)) ? pid : null;
+          slotByRole.set(slot.role, validPid);
+        }
       });
+      state.slots = allOrderedRoles.map((role) => ({
+        role,
+        personId: slotByRole.has(role) ? slotByRole.get(role) : null,
+      }));
     } else if (Array.isArray(parsed.section1Ids)) {
       const migrated = parsed.section1Ids.filter((id) => validIds.has(id)).slice(0, MAX_S1_BOXES);
-      state.slots = ROLES.map((role, idx) => ({
+      state.slots = allOrderedRoles.map((role, idx) => ({
         role,
-        personId: migrated[idx] || null,
+        personId: idx < MAX_S1_BOXES ? migrated[idx] || null : null,
       }));
     } else {
-      state.slots = createDefaultSlots();
+      state.slots = allOrderedRoles.map((role) => ({ role, personId: null }));
+    }
+
+    if (Array.isArray(parsed.masterDesiertoRoles)) {
+      state.masterDesiertoRoles = parsed.masterDesiertoRoles.filter((r) => validRoles.has(r));
+    } else {
+      state.masterDesiertoRoles = state.slots
+        .filter((s) => s.personId === DESIERTO_ID)
+        .map((s) => s.role);
+      if (parsed.masterDesiertoRoles !== undefined || state.masterDesiertoRoles.length > 0) {
+        cleaned = true;
+      }
     }
 
     if (Array.isArray(parsed.s1SelectedIds)) {

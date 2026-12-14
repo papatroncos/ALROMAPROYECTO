@@ -27,12 +27,14 @@ export function createInitialState() {
     catalogos: createDefaultCatalogs(),
 
     registered: [],
+    customRoles: [],
 
     slots: createDefaultSlots(),
 
     s1SelectedIds: [],
 
     cargoAssignments: {},
+    masterDesiertoRoles: [],
 
     selectedIds: [],
 
@@ -47,9 +49,11 @@ export function replaceState(nextState) {
   state.tenida = nextState.tenida ?? createDefaultTenida();
   state.catalogos = nextState.catalogos ?? createDefaultCatalogs();
   state.registered = nextState.registered ?? [];
+  state.customRoles = nextState.customRoles ?? [];
   state.slots = nextState.slots ?? createDefaultSlots();
   state.s1SelectedIds = nextState.s1SelectedIds ?? [];
   state.cargoAssignments = nextState.cargoAssignments ?? {};
+  state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
   state.selectedIds = nextState.selectedIds ?? [];
   state.historialTenidas = nextState.historialTenidas ?? [];
 }

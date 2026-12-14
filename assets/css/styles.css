@@ -998,3 +998,63 @@ input[type="number"].is-error {
   background: var(--surface-subtle);
   border-color: var(--border);
 }
+
+.slot-role-label.is-custom-role {
+  border-style: dashed;
+  border-color: #93c5fd;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.custom-role-add-btn-row {
+  list-style: none;
+  margin-top: 6px;
+}
+
+.add-custom-role-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1.5px dashed #93c5fd;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.add-custom-role-btn:hover {
+  background: #dbeafe;
+  border-color: var(--primary);
+}
+
+.add-custom-role-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.custom-role-inline-form,
+.custom-role-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.custom-role-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border-focus);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}

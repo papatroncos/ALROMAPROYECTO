@@ -1,11 +1,13 @@
 
 
-import { DESIERTO_ID, DESIERTO_LABEL, ROLES } from "./config.js";
+import { DESIERTO_ID, DESIERTO_LABEL, ROLES, VALID_GRADO_REGEX } from "./config.js";
 import { createDefaultTenida, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
   isValidDateYYYYMMDD,
   normalizeCatalogKey,
+  normalizeDisplay,
+  normalizeKey,
   sortCatalog,
   validateGradoTrabajo,
   validateNumeroAsamblea,
@@ -36,7 +38,85 @@ export function getPeople() {
 
 
 export function getRoles() {
-  return ROLES;
+  return [...ROLES, ...state.customRoles.map((r) => r.name)];
+}
+
+export function addCustomRole(rawName) {
+  const cleanName = normalizeDisplay(rawName);
+  if (!cleanName) {
+    return { ok: false, message: "El nombre del cargo es obligatorio." };
+  }
+  if (!VALID_GRADO_REGEX.test(cleanName)) {
+    return { ok: false, message: "Utiliza letras, números, espacios, puntos o guiones." };
+  }
+  const key = normalizeKey(cleanName);
+  const exists = getRoles().some((r) => normalizeKey(r) === key);
+  if (exists) {
+    return { ok: false, message: "Ya existe un cargo con ese nombre." };
+  }
+  const newRole = {
+    id: createId(),
+    name: cleanName,
+    createdAt: new Date().toISOString(),
+  };
+  state.customRoles.push(newRole);
+  state.slots.push({ role: cleanName, personId: null });
+  saveState();
+  return { ok: true, role: newRole };
+}
+
+export function renameCustomRole(roleId, rawName) {
+  const target = state.customRoles.find((r) => r.id === roleId);
+  if (!target) {
+    return { ok: false, message: "Cargo no encontrado." };
+  }
+  const cleanName = normalizeDisplay(rawName);
+  if (!cleanName) {
+    return { ok: false, message: "El nombre del cargo es obligatorio." };
+  }
+  if (!VALID_GRADO_REGEX.test(cleanName)) {
+    return { ok: false, message: "Utiliza letras, números, espacios, puntos o guiones." };
+  }
+  const key = normalizeKey(cleanName);
+  const duplicate = getRoles().some(
+    (r) => normalizeKey(r) === key && normalizeKey(r) !== normalizeKey(target.name)
+  );
+  if (duplicate) {
+    return { ok: false, message: "Ya existe otro cargo con ese nombre." };
+  }
+  const oldName = target.name;
+  target.name = cleanName;
+  state.slots.forEach((slot) => {
+    if (slot.role === oldName) {
+      slot.role = cleanName;
+    }
+  });
+  Object.values(state.cargoAssignments).forEach((entry) => {
+    if (entry && entry.cargo === oldName) {
+      entry.cargo = cleanName;
+    }
+  });
+  state.masterDesiertoRoles = state.masterDesiertoRoles.map((r) => (r === oldName ? cleanName : r));
+  saveState();
+  return { ok: true, role: target };
+}
+
+export function deleteCustomRole(roleId) {
+  const idx = state.customRoles.findIndex((r) => r.id === roleId);
+  if (idx === -1) {
+    return { ok: false, reason: "not_found" };
+  }
+  const oldName = state.customRoles[idx].name;
+  state.customRoles.splice(idx, 1);
+  state.slots = state.slots.filter((slot) => slot.role !== oldName);
+  state.masterDesiertoRoles = state.masterDesiertoRoles.filter((r) => r !== oldName);
+  Object.keys(state.cargoAssignments).forEach((pid) => {
+    if (state.cargoAssignments[pid] && state.cargoAssignments[pid].cargo === oldName) {
+      delete state.cargoAssignments[pid];
+    }
+  });
+  saveState();
+  return { ok: true };
 }
 
 
@@ -239,37 +319,21 @@ export function getSlotCondition(slot, cargoAssignments) {
   if (!slot || !slot.personId || slot.personId === DESIERTO_ID) {
     return "";
   }
-  const assignment = cargoAssignments && cargoAssignments[slot.personId];
-  if (!assignment || !assignment.cargo || assignment.cargo !== slot.role) {
-    return "";
+  const entries = cargoAssignments ? Object.entries(cargoAssignments) : [];
+  const fixedForRole = entries.find(
+    ([, entry]) => entry && entry.pinned === true && entry.cargo === slot.role
+  );
+  if (fixedForRole && fixedForRole[0] === slot.personId) {
+    return "---";
   }
-  return assignment.pinned ? "---" : "P.T.";
+  return "P.T.";
 }
 
 export function buildCurrentTenidaSnapshot() {
   const personById = new Map(state.registered.map((p) => [p.id, p]));
   const nowIso = new Date().toISOString();
 
-  const pinnedByRole = new Map();
-  Object.entries(state.cargoAssignments).forEach(([personId, entry]) => {
-    if (entry && entry.pinned === true && entry.cargo && personById.has(personId)) {
-      pinnedByRole.set(entry.cargo, personById.get(personId));
-    }
-  });
-
   const asignaciones = state.slots.map((slot) => {
-    const pinnedPerson = pinnedByRole.get(slot.role);
-    if (pinnedPerson) {
-      return {
-        role: slot.role,
-        estado: "asignado",
-        personId: pinnedPerson.id,
-        personName: pinnedPerson.name,
-        cargoPropio: slot.role,
-        condicion: "---",
-        pinned: true,
-      };
-    }
     if (slot.personId === DESIERTO_ID) {
       return {
         role: slot.role,
@@ -359,11 +423,23 @@ export function archiveCurrentTenida() {
 
 export function resetCurrentTenida() {
   state.tenida = createDefaultTenida();
-  state.slots.forEach((slot) => {
-    slot.personId = null;
+  const desiertoSet = new Set(state.masterDesiertoRoles || []);
+  const pinnedByRole = new Map();
+  Object.entries(state.cargoAssignments || {}).forEach(([personId, entry]) => {
+    if (entry && entry.pinned === true && entry.cargo) {
+      pinnedByRole.set(entry.cargo, personId);
+    }
   });
-  state.s1SelectedIds = [];
-  state.cargoAssignments = {};
+
+  state.slots = getRoles().map((role) => {
+    if (desiertoSet.has(role)) {
+      return { role, personId: DESIERTO_ID };
+    }
+    if (pinnedByRole.has(role)) {
+      return { role, personId: pinnedByRole.get(role) };
+    }
+    return { role, personId: null };
+  });
   state.selectedIds = [];
 }
 

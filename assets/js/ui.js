@@ -8,9 +8,11 @@ import {
   VALID_NAME_REGEX,
 } from "./config.js";
 import {
+  addCustomRole,
   addGradoTrabajo,
   addTenidaTipo,
   createNewTenida,
+  deleteCustomRole,
   deleteGradoTrabajo,
   deletePerson,
   deleteTenidaTipo,
@@ -22,6 +24,7 @@ import {
   getTenidaTipos,
   hasCurrentTenidaData,
   persistAppState,
+  renameCustomRole,
   savePerson,
   updateGradoTrabajo,
   updatePerson,
@@ -753,14 +756,28 @@ export function createUIController(dom) {
     if (usedElsewhereIdx !== -1) {
       const person = getPeople().find((p) => p.id === personId);
       const roleLabel = state.slots[usedElsewhereIdx].role;
-      showBannerFeedback(
-        registerFeedback,
-        registerFeedbackText,
-        (person ? person.name : "Esta persona") + " ya está asignada en otro cuadro (" + roleLabel + ").",
-        "error"
-      );
+      const targetRoleLabel = state.slots[slotIndex].role;
+      openConfirmDialog({
+        title: "¿Cambiar de cargo en la tenida?",
+        message:
+          (person ? person.name : "Esta persona") +
+          " ya ocupa el cuadro superior " +
+          roleLabel +
+          ". ¿Deseas moverlo a " +
+          targetRoleLabel +
+          "?",
+        confirmLabel: "Mover aquí",
+        confirmVariant: "primary",
+        onConfirm: () => {
+          state.slots[usedElsewhereIdx].personId = null;
+          state.slots[slotIndex].personId = personId;
+          clearRegisterFeedback();
+          persistAppState();
+          renderAll();
+          highlightRow(s1Boxes, personId);
+        },
+      });
       renderAll();
-      highlightRow(s1Boxes, personId);
       return;
     }
 
@@ -916,81 +933,51 @@ export function createUIController(dom) {
       }
       row.appendChild(condEl);
 
-      const isPinnedInSlot = Boolean(
-        person &&
-        state.cargoAssignments[person.id] &&
-        state.cargoAssignments[person.id].pinned === true &&
-        state.cargoAssignments[person.id].cargo === slot.role
+      const boxInput = document.createElement("input");
+      boxInput.id = "s1-input-" + idx;
+
+      const displayValue = isDesierto ? DESIERTO_LABEL : person ? person.name : "";
+      const placeholder =
+        idx === 0
+          ? "Ej. Carlos Mendoza Quispe"
+          : "Nombre y apellidos (" + (idx + 1) + " de " + state.slots.length + ")...";
+
+      const { wrapper, comboCtrl } = createBoxComboMarkup(
+        idx,
+        boxInput,
+        displayValue,
+        placeholder,
+        "Persona " + (idx + 1) + " (" + slot.role + ")"
       );
-      const isLockedDesierto = isDesierto && !editingDesiertoRoles.has(slot.role);
 
-      if (isPinnedInSlot || isLockedDesierto) {
-        row.classList.add("is-pinned-slot");
-        const lockedInput = document.createElement("input");
-        lockedInput.type = "text";
-        lockedInput.id = "s1-input-" + idx;
-        lockedInput.className = "slot-locked-input";
-        lockedInput.value = isLockedDesierto ? DESIERTO_LABEL : person.name;
-        lockedInput.readOnly = true;
-        lockedInput.setAttribute("aria-readonly", "true");
-        lockedInput.setAttribute(
-          "title",
-          "Esta asignación se administra desde ASIGNACIÓN DE CARGOS"
-        );
-        lockedInput.setAttribute(
-          "aria-label",
-          isLockedDesierto
-            ? "Desierto en " + slot.role
-            : "Persona fijada en " + slot.role + ": " + person.name
-        );
-        row.appendChild(lockedInput);
-      } else {
-        const boxInput = document.createElement("input");
-        boxInput.id = "s1-input-" + idx;
-
-        const displayValue = isDesierto ? DESIERTO_LABEL : person ? person.name : "";
-        const placeholder =
-          idx === 0
-            ? "Ej. Carlos Mendoza Quispe"
-            : "Nombre y apellidos (" + (idx + 1) + " de " + MAX_S1_BOXES + ")...";
-
-        const { wrapper, comboCtrl } = createBoxComboMarkup(
-          idx,
-          boxInput,
-          displayValue,
-          placeholder,
-          "Persona " + (idx + 1) + " (" + slot.role + ")"
-        );
-
-        boxInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" && !e.defaultPrevented) {
+      boxInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.defaultPrevented) {
+          e.preventDefault();
+          comboCtrl.close();
+          submitNewPerson(idx, boxInput);
+          return;
+        }
+        if (e.key === "Tab" && !e.shiftKey) {
+          const current = normalizeDisplay(boxInput.value);
+          if (current !== "" && (!isAssigned || current !== displayValue)) {
             e.preventDefault();
             comboCtrl.close();
             submitNewPerson(idx, boxInput);
-            return;
           }
-          if (e.key === "Tab" && !e.shiftKey) {
-            const current = normalizeDisplay(boxInput.value);
-            if (current !== "" && (!isAssigned || current !== displayValue)) {
-              e.preventDefault();
-              comboCtrl.close();
-              submitNewPerson(idx, boxInput);
-            }
-          }
-        });
+        }
+      });
 
-        boxInput.addEventListener("input", () => {
-          if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
-            showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
-            return;
-          }
-          if (registerFeedback.classList.contains("visible") && registerFeedback.classList.contains("error")) {
-            clearRegisterFeedback();
-          }
-        });
+      boxInput.addEventListener("input", () => {
+        if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
+          showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
+          return;
+        }
+        if (registerFeedback.classList.contains("visible") && registerFeedback.classList.contains("error")) {
+          clearRegisterFeedback();
+        }
+      });
 
-        row.appendChild(wrapper);
-      }
+      row.appendChild(wrapper);
 
       if (isAssigned) {
         const deleteBtn = document.createElement("button");
@@ -1738,12 +1725,76 @@ export function createUIController(dom) {
     return { wrapper, inputEl };
   }
 
+  let isAddingCustomRole = false;
+  let isSubmittingCustomRole = false;
+  let editingCustomRoleId = null;
+
+  function commitAddCustomRole() {
+    if (isSubmittingCustomRole) return;
+    const addInput = s1SelectedList.querySelector('[data-custom-role-input="true"]');
+    const saveAddBtn = s1SelectedList.querySelector('[data-action="confirm-custom-role"]');
+    if (!addInput) return;
+
+    isSubmittingCustomRole = true;
+    if (saveAddBtn) saveAddBtn.disabled = true;
+    try {
+      const res = addCustomRole(addInput.value);
+      if (!res.ok) {
+        showRegisterFeedback(res.message, "error", true, addInput);
+        addInput.focus();
+        return;
+      }
+      isAddingCustomRole = false;
+      renderAll();
+      showRegisterFeedback("Cargo agregado correctamente.", "success", false);
+      const newComboInput = s1SelectedList.querySelector(
+        '.s1-cargo-item[data-role="' + res.role.name + '"] .combo-input'
+      );
+      if (newComboInput) {
+        newComboInput.focus();
+      }
+    } finally {
+      isSubmittingCustomRole = false;
+      if (saveAddBtn && saveAddBtn.isConnected) {
+        saveAddBtn.disabled = false;
+      }
+    }
+  }
+
+  function cancelAddCustomRole() {
+    isAddingCustomRole = false;
+    clearRegisterFeedback();
+    renderAll();
+    const nextAddBtn = s1SelectedList.querySelector(".add-custom-role-btn");
+    if (nextAddBtn) {
+      nextAddBtn.focus();
+    }
+  }
+
+  s1SelectedList.addEventListener("click", (e) => {
+    const confirmBtn = e.target.closest("[data-action='confirm-custom-role']");
+    if (confirmBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      commitAddCustomRole();
+      return;
+    }
+    const cancelBtn = e.target.closest("[data-action='cancel-custom-role']");
+    if (cancelBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelAddCustomRole();
+    }
+  });
+
   function renderSection1Selected() {
     const roles = getRoles();
+    const customRoleByName = new Map(state.customRoles.map((r) => [r.name, r]));
     const people = getPeople().sort((a, b) =>
       a.name.localeCompare(b.name, "es", { sensitivity: "base" })
     );
     const personById = new Map(people.map((p) => [p.id, p]));
+    const desiertoSet = new Set(state.masterDesiertoRoles || []);
 
     const assignmentByRole = new Map();
     Object.entries(state.cargoAssignments).forEach(([personId, entry]) => {
@@ -1758,9 +1809,8 @@ export function createUIController(dom) {
 
     let assignedCount = 0;
     roles.forEach((roleName) => {
-      const slot = state.slots.find((s) => s.role === roleName);
       const roleEntry = assignmentByRole.get(roleName);
-      if ((slot && slot.personId === DESIERTO_ID) || (roleEntry && roleEntry.pinned)) {
+      if (desiertoSet.has(roleName) || (roleEntry && roleEntry.pinned)) {
         assignedCount += 1;
       }
     });
@@ -1770,9 +1820,10 @@ export function createUIController(dom) {
     s1SelectedList.innerHTML = "";
 
     roles.forEach((roleName) => {
+      const customRole = customRoleByName.get(roleName) || null;
       const slotIdx = state.slots.findIndex((s) => s.role === roleName);
       const slot = slotIdx !== -1 ? state.slots[slotIdx] : null;
-      const isDesierto = Boolean(slot && slot.personId === DESIERTO_ID);
+      const isDesierto = desiertoSet.has(roleName);
       const isEditingDesierto = isDesierto && editingDesiertoRoles.has(roleName);
 
       const roleEntry = !isDesierto ? assignmentByRole.get(roleName) || null : null;
@@ -1783,10 +1834,73 @@ export function createUIController(dom) {
       li.className = "person-item s1-selected-item s1-cargo-item";
       li.dataset.role = roleName;
 
+      if (customRole && editingCustomRoleId === customRole.id) {
+        const renameWrap = document.createElement("div");
+        renameWrap.className = "custom-role-inline-form";
+
+        const renameInput = document.createElement("input");
+        renameInput.type = "text";
+        renameInput.className = "custom-role-input";
+        renameInput.value = customRole.name;
+        renameInput.setAttribute("aria-label", "Renombrar cargo " + customRole.name);
+
+        const saveRenameBtn = document.createElement("button");
+        saveRenameBtn.type = "button";
+        saveRenameBtn.className = "icon-btn save-btn";
+        saveRenameBtn.title = "Guardar nombre";
+        saveRenameBtn.setAttribute("aria-label", "Guardar nombre del cargo");
+        saveRenameBtn.appendChild(createSvgIcon("check"));
+
+        const cancelRenameBtn = document.createElement("button");
+        cancelRenameBtn.type = "button";
+        cancelRenameBtn.className = "icon-btn cancel-btn";
+        cancelRenameBtn.title = "Cancelar";
+        cancelRenameBtn.setAttribute("aria-label", "Cancelar edición de cargo");
+        cancelRenameBtn.appendChild(createSvgIcon("close"));
+
+        const commitRename = () => {
+          const res = renameCustomRole(customRole.id, renameInput.value);
+          if (!res.ok) {
+            showRegisterFeedback(res.message, "error", true, renameInput);
+            renameInput.focus();
+            return;
+          }
+          editingCustomRoleId = null;
+          clearRegisterFeedback();
+          renderAll();
+        };
+
+        saveRenameBtn.addEventListener("click", commitRename);
+        cancelRenameBtn.addEventListener("click", () => {
+          editingCustomRoleId = null;
+          clearRegisterFeedback();
+          renderAll();
+        });
+        renameInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commitRename();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            editingCustomRoleId = null;
+            clearRegisterFeedback();
+            renderAll();
+          }
+        });
+
+        renameWrap.appendChild(renameInput);
+        renameWrap.appendChild(saveRenameBtn);
+        renameWrap.appendChild(cancelRenameBtn);
+        li.appendChild(renameWrap);
+        s1SelectedList.appendChild(li);
+        setTimeout(() => renameInput.focus(), 0);
+        return;
+      }
+
       const roleBadge = document.createElement("span");
-      roleBadge.className = "slot-role-label cargo-row-label";
+      roleBadge.className = "slot-role-label cargo-row-label" + (customRole ? " is-custom-role" : "");
       roleBadge.textContent = roleName;
-      roleBadge.setAttribute("aria-label", "Cargo fijo: " + roleName);
+      roleBadge.setAttribute("aria-label", (customRole ? "Cargo personalizado: " : "Cargo fijo: ") + roleName);
 
       const controls = document.createElement("div");
       controls.className = "s1-selected-controls";
@@ -1825,7 +1939,10 @@ export function createUIController(dom) {
               if (assignedPerson && state.cargoAssignments[assignedPerson.id]?.cargo === roleName) {
                 delete state.cargoAssignments[assignedPerson.id];
               }
-              if (slot) {
+              if (!state.masterDesiertoRoles.includes(roleName)) {
+                state.masterDesiertoRoles.push(roleName);
+              }
+              if (slot && slot.personId === null) {
                 slot.personId = DESIERTO_ID;
               }
               clearRegisterFeedback();
@@ -1834,7 +1951,7 @@ export function createUIController(dom) {
               return;
             }
 
-            if (selectedId !== DESIERTO_ID && isPersonFixed(selectedId)) {
+            if (isPersonFixed(selectedId)) {
               const fixedCargo = state.cargoAssignments[selectedId]?.cargo || "";
               showRegisterFeedback(
                 "Esta persona ya está fijada en el cargo " + fixedCargo + ".",
@@ -1849,24 +1966,13 @@ export function createUIController(dom) {
 
             const applyTransferOrAssign = () => {
               editingDesiertoRoles.delete(roleName);
-              if (isDesierto && slot) {
-                slot.personId = null;
-              }
-              state.slots.forEach((s) => {
-                if (s.role !== roleName && s.personId === selectedId) {
-                  s.personId = null;
-                }
-              });
+              state.masterDesiertoRoles = state.masterDesiertoRoles.filter((r) => r !== roleName);
               if (
                 assignedPerson &&
                 assignedPerson.id !== selectedId &&
                 state.cargoAssignments[assignedPerson.id]?.cargo === roleName
               ) {
                 delete state.cargoAssignments[assignedPerson.id];
-              }
-
-              if (slot) {
-                slot.personId = selectedId;
               }
 
               state.cargoAssignments[selectedId] = {
@@ -1877,16 +1983,13 @@ export function createUIController(dom) {
                 state.s1SelectedIds.push(selectedId);
               }
               clearRegisterFeedback();
-              closeAllMenus();
               persistAppState();
               renderAll();
             };
 
-            const otherSlot = state.slots.find((s) => s.role !== roleName && s.personId === selectedId);
             const otherAssign = state.cargoAssignments[selectedId];
-            const conflictRole = otherSlot
-              ? otherSlot.role
-              : otherAssign && otherAssign.cargo && otherAssign.cargo !== roleName
+            const conflictRole =
+              otherAssign && otherAssign.cargo && otherAssign.cargo !== roleName
                 ? otherAssign.cargo
                 : null;
 
@@ -1958,84 +2061,20 @@ export function createUIController(dom) {
               return;
             }
 
-            const otherSlot = state.slots.find(
-              (s) => s.role !== roleName && s.personId === assignedPerson.id
-            );
-            const otherAssign = state.cargoAssignments[assignedPerson.id];
-            const conflictRole = otherSlot
-              ? otherSlot.role
-              : otherAssign && otherAssign.cargo && otherAssign.cargo !== roleName
-                ? otherAssign.cargo
-                : null;
-
-            if (conflictRole) {
-              renderAll();
-              return;
-            }
-
-            if (slotIdx === -1) return;
-            const currentSlotIdx = state.slots.findIndex((s) => s.personId === assignedPerson.id);
-
-            const applyPin = () => {
-              if (currentSlotIdx !== -1 && currentSlotIdx !== slotIdx) {
-                state.slots[currentSlotIdx].personId = null;
-              }
-              slot.personId = assignedPerson.id;
-              state.cargoAssignments[assignedPerson.id] = {
-                cargo: roleName,
-                pinned: true,
-              };
-              if (!state.s1SelectedIds.includes(assignedPerson.id)) {
-                state.s1SelectedIds.push(assignedPerson.id);
-              }
-              clearRegisterFeedback();
-              closeAllMenus();
-              persistAppState();
-              renderAll();
+            state.cargoAssignments[assignedPerson.id] = {
+              cargo: roleName,
+              pinned: true,
             };
-
-            if (slot.personId === null || slot.personId === assignedPerson.id) {
-              applyPin();
-              return;
+            if (!state.s1SelectedIds.includes(assignedPerson.id)) {
+              state.s1SelectedIds.push(assignedPerson.id);
             }
-
-            if (slot.personId === DESIERTO_ID) {
-              openConfirmDialog({
-                title: "¿Reemplazar Desierto?",
-                message:
-                  "El cargo " +
-                  roleName +
-                  " está marcado como Desierto. ¿Deseas asignar a " +
-                  assignedPerson.name +
-                  " en su lugar?",
-                confirmLabel: "Reemplazar y fijar",
-                confirmVariant: "primary",
-                onConfirm: applyPin,
-              });
-              return;
+            if (slot && slot.personId === null) {
+              slot.personId = assignedPerson.id;
             }
-
-            const occupant = personById.get(slot.personId);
-            const occupantName = occupant ? occupant.name : "otra persona";
-            openConfirmDialog({
-              title: "¿Reemplazar persona?",
-              message:
-                "El cargo " +
-                roleName +
-                " está ocupado por " +
-                occupantName +
-                ". Si continúas, será reemplazado por " +
-                assignedPerson.name +
-                ".",
-              confirmLabel: "Reemplazar y fijar",
-              confirmVariant: "primary",
-              onConfirm: () => {
-                if (occupant && state.cargoAssignments[occupant.id] && state.cargoAssignments[occupant.id].pinned) {
-                  state.cargoAssignments[occupant.id].pinned = false;
-                }
-                applyPin();
-              },
-            });
+            clearRegisterFeedback();
+            closeAllMenus();
+            persistAppState();
+            renderAll();
           });
         }
         actions.appendChild(pinBtn);
@@ -2044,7 +2083,7 @@ export function createUIController(dom) {
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.className = "icon-btn edit-btn";
-      editBtn.title = "Editar cargo";
+      editBtn.title = "Editar asignación";
       editBtn.setAttribute(
         "aria-label",
         isDesierto
@@ -2100,7 +2139,8 @@ export function createUIController(dom) {
             confirmVariant: "danger",
             onConfirm: () => {
               editingDesiertoRoles.delete(roleName);
-              if (slot) {
+              state.masterDesiertoRoles = state.masterDesiertoRoles.filter((r) => r !== roleName);
+              if (slot && slot.personId === DESIERTO_ID) {
                 slot.personId = null;
               }
               clearRegisterFeedback();
@@ -2111,9 +2151,6 @@ export function createUIController(dom) {
         });
       } else if (assignedPerson) {
         removeBtn.addEventListener("click", () => {
-          if (isPinned && slot && slot.personId === assignedPerson.id) {
-            slot.personId = null;
-          }
           if (state.cargoAssignments[assignedPerson.id]?.cargo === roleName) {
             delete state.cargoAssignments[assignedPerson.id];
             state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== assignedPerson.id);
@@ -2126,14 +2163,135 @@ export function createUIController(dom) {
 
       actions.appendChild(editBtn);
       actions.appendChild(removeBtn);
+
+      if (customRole) {
+        const renameRoleBtn = document.createElement("button");
+        renameRoleBtn.type = "button";
+        renameRoleBtn.className = "icon-btn edit-btn";
+        renameRoleBtn.title = "Renombrar cargo";
+        renameRoleBtn.setAttribute("aria-label", "Renombrar cargo " + roleName);
+        renameRoleBtn.appendChild(createSvgIcon("edit"));
+        renameRoleBtn.addEventListener("click", () => {
+          editingCustomRoleId = customRole.id;
+          renderAll();
+        });
+
+        const deleteRoleBtn = document.createElement("button");
+        deleteRoleBtn.type = "button";
+        deleteRoleBtn.className = "icon-btn delete-btn";
+        deleteRoleBtn.title = "Eliminar cargo personalizado";
+        deleteRoleBtn.setAttribute("aria-label", "Eliminar cargo personalizado " + roleName);
+        deleteRoleBtn.appendChild(createSvgIcon("close"));
+        deleteRoleBtn.addEventListener("click", () => {
+          openConfirmDialog({
+            title: "¿Eliminar cargo personalizado?",
+            message:
+              "Se eliminará el cargo «" +
+              roleName +
+              "» de la plantilla maestra y de la tenida actual. Las personas registradas se conservarán.",
+            confirmLabel: "Eliminar cargo",
+            confirmVariant: "danger",
+            onConfirm: () => {
+              deleteCustomRole(customRole.id);
+              clearRegisterFeedback();
+              renderAll();
+            },
+          });
+        });
+
+        actions.appendChild(renameRoleBtn);
+        actions.appendChild(deleteRoleBtn);
+      }
+
       controls.appendChild(actions);
 
       li.appendChild(roleBadge);
       li.appendChild(controls);
       s1SelectedList.appendChild(li);
     });
-  }
 
+    if (isAddingCustomRole) {
+      const addLi = document.createElement("li");
+      addLi.className = "person-item s1-selected-item custom-role-add-row";
+
+      const addInput = document.createElement("input");
+      addInput.type = "text";
+      addInput.className = "custom-role-input";
+      addInput.dataset.customRoleInput = "true";
+      addInput.placeholder = "Nombre o abreviatura del nuevo cargo...";
+      addInput.setAttribute("aria-label", "Nombre del nuevo cargo");
+
+      const saveAddBtn = document.createElement("button");
+      saveAddBtn.type = "button";
+      saveAddBtn.className = "icon-btn save-btn";
+      saveAddBtn.dataset.action = "confirm-custom-role";
+      saveAddBtn.title = "Guardar cargo";
+      saveAddBtn.setAttribute("aria-label", "Guardar nuevo cargo");
+      saveAddBtn.appendChild(createSvgIcon("check"));
+
+      const cancelAddBtn = document.createElement("button");
+      cancelAddBtn.type = "button";
+      cancelAddBtn.className = "icon-btn cancel-btn";
+      cancelAddBtn.dataset.action = "cancel-custom-role";
+      cancelAddBtn.title = "Cancelar";
+      cancelAddBtn.setAttribute("aria-label", "Cancelar nuevo cargo");
+      cancelAddBtn.appendChild(createSvgIcon("close"));
+
+      addInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commitAddCustomRole();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          cancelAddCustomRole();
+        }
+      });
+
+      addLi.appendChild(addInput);
+      addLi.appendChild(saveAddBtn);
+      addLi.appendChild(cancelAddBtn);
+      s1SelectedList.appendChild(addLi);
+      setTimeout(() => addInput.focus(), 0);
+    } else {
+      const btnLi = document.createElement("li");
+      btnLi.className = "custom-role-add-btn-row";
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "add-custom-role-btn";
+      addBtn.setAttribute("aria-label", "Agregar cargo personalizado");
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      const plusSvg = document.createElementNS(svgNS, "svg");
+      plusSvg.setAttribute("width", "16");
+      plusSvg.setAttribute("height", "16");
+      plusSvg.setAttribute("viewBox", "0 0 24 24");
+      plusSvg.setAttribute("fill", "none");
+      plusSvg.setAttribute("stroke", "currentColor");
+      plusSvg.setAttribute("stroke-width", "2.2");
+      plusSvg.setAttribute("stroke-linecap", "round");
+      plusSvg.setAttribute("stroke-linejoin", "round");
+      plusSvg.setAttribute("aria-hidden", "true");
+      ["M12 5v14", "M5 12h14"].forEach((d) => {
+        const p = document.createElementNS(svgNS, "path");
+        p.setAttribute("d", d);
+        plusSvg.appendChild(p);
+      });
+
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = "Agregar cargo";
+
+      addBtn.appendChild(plusSvg);
+      addBtn.appendChild(labelSpan);
+      addBtn.addEventListener("click", () => {
+        isAddingCustomRole = true;
+        renderAll();
+      });
+
+      btnLi.appendChild(addBtn);
+      s1SelectedList.appendChild(btnLi);
+    }
+  }
   function renderSection1() {
     const count = getPeople().length;
     registeredCount.textContent = count === 1 ? "1 añadida" : count + " añadidas";
