@@ -1595,7 +1595,7 @@ export function createUIController(dom) {
     return Boolean(assignment && assignment.pinned === true && assignment.cargo);
   };
 
-  function createCargoUserCombo({ roleName, initialValue, onSelectUser, onCancelEdit }) {
+  function createCargoUserCombo({ roleName, initialValue, onSelectUser, onSubmitText, onCancelEdit }) {
     const wrapper = document.createElement("div");
     wrapper.className = "combo-wrapper cargo-user-combo-wrapper";
 
@@ -1760,6 +1760,19 @@ export function createUIController(dom) {
           const chosen = currentOptions[activeIndex];
           close();
           onSelectUser(chosen.id);
+        } else if (onSubmitText) {
+          e.preventDefault();
+          close();
+          onSubmitText(inputEl.value, "enter");
+        }
+      } else if (e.key === "Tab" && !e.shiftKey) {
+        const current = normalizeDisplay(inputEl.value);
+        if (current !== "" && current !== normalizeDisplay(initialValue) && onSubmitText) {
+          e.preventDefault();
+          close();
+          onSubmitText(inputEl.value, "tab");
+        } else {
+          close();
         }
       } else if (e.key === "Escape") {
         e.preventDefault();
@@ -1998,6 +2011,142 @@ export function createUIController(dom) {
                 renderAll();
               }
             : null,
+          onSubmitText: (rawText, triggerType) => {
+            const cleanName = normalizeDisplay(rawText);
+            if (!cleanName) {
+              showRegisterFeedback("Por favor, ingresa el nombre y los apellidos.", "error", true, inputEl);
+              return;
+            }
+            if (!VALID_NAME_REGEX.test(cleanName)) {
+              showRegisterFeedback(
+                "Solo se permiten letras y espacios (sin números ni símbolos).",
+                "error",
+                true,
+                inputEl
+              );
+              return;
+            }
+            const key = normalizeKey(cleanName);
+            if (key === "desierto") {
+              editingDesiertoRoles.delete(roleName);
+              if (assignedPerson && state.cargoAssignments[assignedPerson.id]?.cargo === roleName) {
+                delete state.cargoAssignments[assignedPerson.id];
+              }
+              if (!state.masterDesiertoRoles.includes(roleName)) {
+                state.masterDesiertoRoles.push(roleName);
+              }
+              if (slot && slot.personId === null) {
+                slot.personId = DESIERTO_ID;
+              }
+              clearRegisterFeedback();
+              persistAppState();
+              renderAll();
+              return;
+            }
+
+            const existing = getPeople().find((p) => normalizeKey(p.name) === key);
+            if (existing) {
+              if (isPersonFixed(existing.id)) {
+                const fixedCargo = state.cargoAssignments[existing.id]?.cargo || "";
+                showRegisterFeedback(
+                  "Esta persona ya está fijada en el cargo " + fixedCargo + ".",
+                  "error",
+                  true,
+                  inputEl
+                );
+                return;
+              }
+              const otherAssign = state.cargoAssignments[existing.id];
+              const conflictRole =
+                otherAssign && otherAssign.cargo && otherAssign.cargo !== roleName
+                  ? otherAssign.cargo
+                  : null;
+
+              const assignExisting = () => {
+                editingDesiertoRoles.delete(roleName);
+                state.masterDesiertoRoles = state.masterDesiertoRoles.filter((r) => r !== roleName);
+                if (
+                  assignedPerson &&
+                  assignedPerson.id !== existing.id &&
+                  state.cargoAssignments[assignedPerson.id]?.cargo === roleName
+                ) {
+                  delete state.cargoAssignments[assignedPerson.id];
+                }
+                state.cargoAssignments[existing.id] = {
+                  cargo: roleName,
+                  pinned: false,
+                };
+                if (!state.s1SelectedIds.includes(existing.id)) {
+                  state.s1SelectedIds.push(existing.id);
+                }
+                if (slot && slot.personId === null) {
+                  slot.personId = existing.id;
+                }
+                clearRegisterFeedback();
+                persistAppState();
+                renderAll();
+                if (triggerType === "tab") {
+                  const nextPin = s1SelectedList.querySelector(
+                    '.s1-cargo-item[data-role="' + roleName + '"] .pin-btn'
+                  );
+                  if (nextPin) nextPin.focus();
+                }
+              };
+
+              if (conflictRole) {
+                openConfirmDialog({
+                  title: "¿Cambiar asignación?",
+                  message:
+                    existing.name +
+                    " está seleccionado actualmente en " +
+                    conflictRole +
+                    ". Si continúas, " +
+                    existing.name +
+                    " pasará a " +
+                    roleName +
+                    " y " +
+                    conflictRole +
+                    " quedará vacío.",
+                  confirmLabel: "Cambiar asignación",
+                  confirmVariant: "primary",
+                  onConfirm: assignExisting,
+                });
+                return;
+              }
+              assignExisting();
+              return;
+            }
+
+            const created = savePerson(cleanName);
+            if (!created.ok) {
+              showRegisterFeedback(created.message, "error", true, inputEl);
+              return;
+            }
+            editingDesiertoRoles.delete(roleName);
+            state.masterDesiertoRoles = state.masterDesiertoRoles.filter((r) => r !== roleName);
+            if (assignedPerson && state.cargoAssignments[assignedPerson.id]?.cargo === roleName) {
+              delete state.cargoAssignments[assignedPerson.id];
+            }
+            state.cargoAssignments[created.person.id] = {
+              cargo: roleName,
+              pinned: false,
+            };
+            if (!state.s1SelectedIds.includes(created.person.id)) {
+              state.s1SelectedIds.push(created.person.id);
+            }
+            if (slot && slot.personId === null) {
+              slot.personId = created.person.id;
+            }
+            persistAppState();
+            renderAll();
+            showRegisterFeedback("Añadido: " + created.person.name, "success", false);
+            if (triggerType === "tab") {
+              const nextPin = s1SelectedList.querySelector(
+                '.s1-cargo-item[data-role="' + roleName + '"] .pin-btn'
+              );
+              if (nextPin) nextPin.focus();
+            }
+          },
           onSelectUser: (selectedId) => {
             if (selectedId === DESIERTO_ID) {
               editingDesiertoRoles.delete(roleName);
