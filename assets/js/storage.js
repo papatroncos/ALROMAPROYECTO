@@ -12,6 +12,7 @@ import {
   normalizeDisplay,
   normalizeKey,
   sanitizeCatalog,
+  sanitizeHistorialTenidas,
   sanitizeTenida,
 } from "./validation.js";
 
@@ -25,9 +26,11 @@ export function saveState() {
       JSON.stringify({
         tenida: state.tenida,
         catalogos: state.catalogos,
+        historialTenidas: state.historialTenidas,
         registered: state.registered,
         slots: state.slots,
         s1SelectedIds: state.s1SelectedIds,
+        cargoAssignments: state.cargoAssignments,
         selectedIds: state.selectedIds,
       })
     );
@@ -121,9 +124,70 @@ export function loadState() {
       state.s1SelectedIds = parsed.s1SelectedIds.filter((id) => validIds.has(id));
     }
 
+    // Asegurar que toda persona asignada en slots (excepto Desierto) esté en s1SelectedIds
+    state.slots.forEach((slot) => {
+      if (
+        slot.personId &&
+        slot.personId !== DESIERTO_ID &&
+        validIds.has(slot.personId) &&
+        !state.s1SelectedIds.includes(slot.personId)
+      ) {
+        state.s1SelectedIds.push(slot.personId);
+        cleaned = true;
+      }
+    });
+
+    if (parsed.cargoAssignments && typeof parsed.cargoAssignments === "object" && !Array.isArray(parsed.cargoAssignments)) {
+      const sanitizedCargos = {};
+      const pinnedCargos = new Set();
+
+      Object.entries(parsed.cargoAssignments).forEach(([personId, entry]) => {
+        if (!validIds.has(personId) || personId === DESIERTO_ID || !entry || typeof entry !== "object") {
+          cleaned = true;
+          return;
+        }
+
+        const rawCargo = typeof entry.cargo === "string" && validRoles.has(entry.cargo) ? entry.cargo : "";
+        if (entry.cargo && rawCargo !== entry.cargo) cleaned = true;
+
+        let pinned = typeof entry.pinned === "boolean" ? entry.pinned : false;
+        if (typeof entry.pinned !== "boolean") cleaned = true;
+
+        if (pinned) {
+          const targetSlot = state.slots.find((s) => s.role === rawCargo);
+          const isConsistent =
+            rawCargo !== "" &&
+            !pinnedCargos.has(rawCargo) &&
+            targetSlot &&
+            targetSlot.personId === personId;
+
+          if (isConsistent) {
+            pinnedCargos.add(rawCargo);
+          } else {
+            pinned = false;
+            cleaned = true;
+          }
+        }
+
+        sanitizedCargos[personId] = {
+          cargo: rawCargo,
+          pinned,
+        };
+      });
+
+      state.cargoAssignments = sanitizedCargos;
+    } else {
+      state.cargoAssignments = {};
+      if (parsed.cargoAssignments !== undefined) cleaned = true;
+    }
+
     if (Array.isArray(parsed.selectedIds)) {
       state.selectedIds = parsed.selectedIds.filter((id) => validIds.has(id));
     }
+
+    const histResult = sanitizeHistorialTenidas(parsed.historialTenidas);
+    state.historialTenidas = histResult.list;
+    if (histResult.changed) cleaned = true;
 
     if (cleaned) {
       saveState();

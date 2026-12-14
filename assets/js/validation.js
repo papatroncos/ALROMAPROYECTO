@@ -208,14 +208,65 @@ export function isValidDateYYYYMMDD(value) {
 }
 
 /**
+ * Valida el Número de Asamblea (entero positivo; vacío permitido como borrador).
+ */
+export function validateNumeroAsamblea(rawValue) {
+  const trimmed = String(rawValue ?? "").trim();
+  if (!trimmed) {
+    return { ok: true, value: "" };
+  }
+  if (/^-?\d+[.,]\d+$/.test(trimmed)) {
+    return { ok: false, message: "Ingresa un número de asamblea entero." };
+  }
+  if (!/^-?\d+$/.test(trimmed)) {
+    return { ok: false, message: "Ingresa un número de asamblea válido." };
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    return { ok: false, message: "El número de asamblea debe ser mayor que cero." };
+  }
+  return { ok: true, value: String(parsed) };
+}
+
+/**
+ * Sanea el historial de tenidas guardadas descartando elementos corruptos.
+ */
+export function sanitizeHistorialTenidas(rawHistorial) {
+  if (!Array.isArray(rawHistorial)) {
+    return { list: [], changed: rawHistorial !== undefined };
+  }
+  let changed = false;
+  const list = rawHistorial.filter((item) => {
+    const valid =
+      item &&
+      typeof item === "object" &&
+      typeof item.id === "string" &&
+      Array.isArray(item.asignaciones);
+    if (!valid) changed = true;
+    return valid;
+  });
+  return { list, changed };
+}
+
+/**
  * Valida y sanea los datos de la tenida contra los catálogos activos.
  */
 export function sanitizeTenida(rawTenida, tiposList = TENIDA_TIPOS, gradosList = GRADOS_TRABAJO) {
-  const defaults = { tipo: "", fecha: "", gradoTrabajo: "" };
+  const defaults = {
+    numeroAsamblea: "",
+    tipo: "",
+    fecha: "",
+    gradoTrabajo: "",
+    apertura: "",
+  };
   if (!rawTenida || typeof rawTenida !== "object") {
     return { data: defaults, changed: false };
   }
   let changed = false;
+
+  const numRes = validateNumeroAsamblea(rawTenida.numeroAsamblea ?? "");
+  const numeroAsamblea = numRes.ok ? numRes.value : "";
+  if (rawTenida.numeroAsamblea !== undefined && !numRes.ok) changed = true;
 
   const tipoKey = typeof rawTenida.tipo === "string" ? normalizeCatalogKey(rawTenida.tipo) : "";
   const matchedTipo = tipoKey
@@ -235,8 +286,11 @@ export function sanitizeTenida(rawTenida, tiposList = TENIDA_TIPOS, gradosList =
     : "";
   if (rawTenida.gradoTrabajo && matchedGrado !== rawTenida.gradoTrabajo) changed = true;
 
+  const apertura = typeof rawTenida.apertura === "string" ? rawTenida.apertura : "";
+  if (rawTenida.apertura !== undefined && typeof rawTenida.apertura !== "string") changed = true;
+
   return {
-    data: { tipo: matchedTipo, fecha, gradoTrabajo: matchedGrado },
+    data: { numeroAsamblea, tipo: matchedTipo, fecha, gradoTrabajo: matchedGrado, apertura },
     changed,
   };
 }

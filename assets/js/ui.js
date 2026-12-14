@@ -10,6 +10,7 @@ import {
 import {
   addGradoTrabajo,
   addTenidaTipo,
+  createNewTenida,
   deleteGradoTrabajo,
   deletePerson,
   deleteTenidaTipo,
@@ -17,7 +18,9 @@ import {
   getGradosTrabajo,
   getPeople,
   getRoles,
+  getSlotCondition,
   getTenidaTipos,
+  hasCurrentTenidaData,
   persistAppState,
   savePerson,
   updateGradoTrabajo,
@@ -31,6 +34,7 @@ import {
   normalizeKey,
   normalizeSearch,
 } from "./validation.js";
+import { generateTenidaPdf } from "./pdf-service.js";
 
 function getInitials(fullName) {
   const parts = normalizeDisplay(fullName).split(" ").filter(Boolean);
@@ -66,6 +70,10 @@ function createSvgIcon(type) {
     ],
     check: ["M20 6 9 17l-5-5"],
     close: ["M18 6 6 18", "M6 6l12 12"],
+    pin: [
+      "M12 17v5",
+      "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+    ],
   };
 
   (paths[type] || []).forEach((d) => {
@@ -124,6 +132,9 @@ function getFilteredSortedPeople(queryText) {
 
 export function createUIController(dom) {
   const {
+    btnGenerarPdf,
+    btnNuevaTenida,
+    tenidaNumeroEl,
     tenidaTipoWrapper,
     tenidaTipoEl,
     tenidaTipoToggle,
@@ -133,6 +144,7 @@ export function createUIController(dom) {
     tenidaGradoEl,
     tenidaGradoToggle,
     tenidaGradoListbox,
+    tenidaAperturaEl,
     tenidaFeedback,
     tenidaFeedbackText,
     registerFeedback,
@@ -142,15 +154,6 @@ export function createUIController(dom) {
     s1SelectedCount,
     s1SelectedEmpty,
     s1SelectedList,
-    selectFeedback,
-    selectFeedbackText,
-    selectedCount,
-    selectedEmpty,
-    selectedList,
-    s2ComboWrapper,
-    s2PersonSearch,
-    s2ComboToggle,
-    s2ComboListbox,
     confirmModal,
     confirmModalTitle,
     confirmModalMessage,
@@ -176,12 +179,17 @@ export function createUIController(dom) {
     previousFocusedElement = null;
   }
 
-  function openConfirmDialog({ title, message, confirmLabel, onConfirm }) {
+  function openConfirmDialog({ title, message, confirmLabel, confirmVariant = "danger", onConfirm }) {
     previousFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     isConfirmingDialog = false;
     confirmModalTitle.textContent = title;
     confirmModalMessage.textContent = message;
     confirmModalConfirm.textContent = confirmLabel || "Eliminar";
+    confirmModalConfirm.className = confirmVariant === "primary" ? "btn-primary-modal" : "btn-danger";
+    const modalIconEl = confirmModal.querySelector(".modal-icon");
+    if (modalIconEl) {
+      modalIconEl.classList.toggle("is-primary", confirmVariant === "primary");
+    }
     activeConfirmHandler = onConfirm;
     confirmModal.hidden = false;
     requestAnimationFrame(() => {
@@ -231,7 +239,7 @@ export function createUIController(dom) {
 
   function showTenidaFeedback(message, type, shouldShake, targetInput) {
     clearTimeout(tenidaSuccessTimer);
-    [tenidaTipoEl, tenidaGradoEl].forEach((el) => {
+    [tenidaNumeroEl, tenidaTipoEl, tenidaGradoEl].forEach((el) => {
       el.classList.remove("is-error", "shake");
       el.removeAttribute("aria-invalid");
     });
@@ -254,7 +262,7 @@ export function createUIController(dom) {
 
   function clearTenidaFeedback() {
     clearTimeout(tenidaSuccessTimer);
-    [tenidaTipoEl, tenidaGradoEl].forEach((el) => {
+    [tenidaNumeroEl, tenidaTipoEl, tenidaGradoEl].forEach((el) => {
       el.classList.remove("is-error", "shake");
       el.removeAttribute("aria-invalid");
     });
@@ -544,7 +552,7 @@ export function createUIController(dom) {
                 const res = deletePerson(person.id);
                 if (!res.ok) return;
                 editingId = null;
-                [tenidaTipoCombo, tenidaGradoCombo, ...s1ComboControllers, s2Combo].forEach((ctrl) =>
+                [tenidaTipoCombo, tenidaGradoCombo, ...s1ComboControllers].forEach((ctrl) =>
                   ctrl.close()
                 );
                 renderAll();
@@ -749,93 +757,6 @@ export function createUIController(dom) {
     });
   }
 
-  function createRoleComboMarkup(slotIndex, currentRole) {
-    const wrapper = document.createElement("div");
-    wrapper.className = "combo-wrapper role-combo-wrapper";
-
-    const roleInput = document.createElement("input");
-    roleInput.type = "text";
-    roleInput.className = "combo-input";
-    roleInput.readOnly = true;
-    roleInput.value = currentRole;
-    roleInput.setAttribute("role", "combobox");
-    roleInput.setAttribute("aria-expanded", "false");
-    roleInput.setAttribute("aria-label", "Rol para el cuadro " + (slotIndex + 1));
-
-    const toggleBtn = document.createElement("button");
-    toggleBtn.type = "button";
-    toggleBtn.className = "combo-toggle";
-    toggleBtn.setAttribute("aria-label", "Seleccionar rol del cuadro " + (slotIndex + 1));
-    toggleBtn.appendChild(createChevronSvg());
-
-    const listbox = document.createElement("ul");
-    listbox.className = "combo-listbox";
-    listbox.setAttribute("role", "listbox");
-    listbox.hidden = true;
-
-    getRoles().forEach((roleName) => {
-      const li = document.createElement("li");
-      li.className = "combo-option" + (roleName === currentRole ? " active" : "");
-      li.setAttribute("role", "option");
-      li.setAttribute("aria-selected", roleName === currentRole ? "true" : "false");
-      li.textContent = roleName;
-      li.addEventListener("click", (e) => {
-        e.stopPropagation();
-        state.slots[slotIndex].role = roleName;
-        persistAppState();
-        renderAll();
-      });
-      listbox.appendChild(li);
-    });
-
-    wrapper.appendChild(roleInput);
-    wrapper.appendChild(toggleBtn);
-    wrapper.appendChild(listbox);
-
-    let isOpen = false;
-
-    function open() {
-      isOpen = true;
-      wrapper.classList.add("open");
-      roleInput.setAttribute("aria-expanded", "true");
-      listbox.hidden = false;
-    }
-
-    function close() {
-      isOpen = false;
-      wrapper.classList.remove("open");
-      roleInput.setAttribute("aria-expanded", "false");
-      listbox.hidden = true;
-    }
-
-    roleInput.addEventListener("click", () => {
-      if (isOpen) close();
-      else open();
-    });
-
-    toggleBtn.addEventListener("click", () => {
-      if (isOpen) close();
-      else {
-        roleInput.focus();
-        open();
-      }
-    });
-
-    roleInput.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" || e.key === "Tab") {
-        close();
-      }
-    });
-
-    s1ComboControllers.push({
-      syncAvailability: () => {},
-      close,
-      containsTarget: (target) => wrapper.contains(target),
-    });
-
-    return wrapper;
-  }
-
   function createBoxComboMarkup(slotIndex, inputEl, initialValue, placeholderText, ariaLabel) {
     const wrapper = document.createElement("div");
     wrapper.className = "combo-wrapper person-combo-wrapper";
@@ -940,6 +861,16 @@ export function createUIController(dom) {
 
     if (!cleanName) {
       if (state.slots[slotIndex].personId !== null) {
+        const prevId = state.slots[slotIndex].personId;
+        if (
+          prevId &&
+          prevId !== DESIERTO_ID &&
+          state.cargoAssignments[prevId] &&
+          state.cargoAssignments[prevId].pinned &&
+          state.cargoAssignments[prevId].cargo === state.slots[slotIndex].role
+        ) {
+          state.cargoAssignments[prevId].pinned = false;
+        }
         state.slots[slotIndex].personId = null;
         clearRegisterFeedback();
         persistAppState();
@@ -1009,8 +940,10 @@ export function createUIController(dom) {
     }
 
     state.slots[slotIndex].personId = created.person.id;
+    if (!state.s1SelectedIds.includes(created.person.id)) {
+      state.s1SelectedIds.push(created.person.id);
+    }
     showRegisterFeedback("Añadido: " + created.person.name, "success", false);
-    clearBannerFeedback(selectFeedback, selectFeedbackText);
     persistAppState();
     renderAll();
     focusNextEmptySlot(slotIndex);
@@ -1033,54 +966,90 @@ export function createUIController(dom) {
         row.dataset.personId = person.id;
       }
 
-      const roleWrapper = createRoleComboMarkup(idx, slot.role);
-      row.appendChild(roleWrapper);
+      const roleLabel = document.createElement("span");
+      roleLabel.className = "slot-role-label";
+      roleLabel.textContent = slot.role;
+      roleLabel.setAttribute("aria-label", "Rol fijo: " + slot.role);
+      row.appendChild(roleLabel);
 
-      const boxInput = document.createElement("input");
-      boxInput.id = "s1-input-" + idx;
+      const condText = getSlotCondition(slot, state.cargoAssignments);
+      const condEl = document.createElement("span");
+      condEl.className = "slot-condition";
+      condEl.textContent = condText;
+      if (condText === "---") {
+        condEl.classList.add("is-own");
+        condEl.setAttribute("aria-label", "Ocupa su cargo propio");
+      } else if (condText === "P.T.") {
+        condEl.classList.add("is-pt");
+        condEl.setAttribute("aria-label", "Pro tempore");
+      }
+      row.appendChild(condEl);
 
-      const displayValue = isDesierto ? DESIERTO_LABEL : person ? person.name : "";
-      const placeholder =
-        idx === 0
-          ? "Ej. Carlos Mendoza Quispe"
-          : "Nombre y apellidos (" + (idx + 1) + " de " + MAX_S1_BOXES + ")...";
-
-      const { wrapper, comboCtrl } = createBoxComboMarkup(
-        idx,
-        boxInput,
-        displayValue,
-        placeholder,
-        "Persona " + (idx + 1) + " (" + slot.role + ")"
+      const isPinnedInSlot = Boolean(
+        person &&
+        state.cargoAssignments[person.id] &&
+        state.cargoAssignments[person.id].pinned === true &&
+        state.cargoAssignments[person.id].cargo === slot.role
       );
 
-      boxInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.defaultPrevented) {
-          e.preventDefault();
-          comboCtrl.close();
-          submitNewPerson(idx, boxInput);
-          return;
-        }
-        if (e.key === "Tab" && !e.shiftKey) {
-          const current = normalizeDisplay(boxInput.value);
-          if (current !== "" && (!isAssigned || current !== displayValue)) {
+      if (isPinnedInSlot) {
+        row.classList.add("is-pinned-slot");
+        const lockedInput = document.createElement("input");
+        lockedInput.type = "text";
+        lockedInput.id = "s1-input-" + idx;
+        lockedInput.className = "slot-locked-input";
+        lockedInput.value = person.name;
+        lockedInput.readOnly = true;
+        lockedInput.setAttribute("aria-readonly", "true");
+        lockedInput.setAttribute("aria-label", "Persona fijada en " + slot.role + ": " + person.name);
+        row.appendChild(lockedInput);
+      } else {
+        const boxInput = document.createElement("input");
+        boxInput.id = "s1-input-" + idx;
+
+        const displayValue = isDesierto ? DESIERTO_LABEL : person ? person.name : "";
+        const placeholder =
+          idx === 0
+            ? "Ej. Carlos Mendoza Quispe"
+            : "Nombre y apellidos (" + (idx + 1) + " de " + MAX_S1_BOXES + ")...";
+
+        const { wrapper, comboCtrl } = createBoxComboMarkup(
+          idx,
+          boxInput,
+          displayValue,
+          placeholder,
+          "Persona " + (idx + 1) + " (" + slot.role + ")"
+        );
+
+        boxInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.defaultPrevented) {
             e.preventDefault();
             comboCtrl.close();
             submitNewPerson(idx, boxInput);
+            return;
           }
-        }
-      });
+          if (e.key === "Tab" && !e.shiftKey) {
+            const current = normalizeDisplay(boxInput.value);
+            if (current !== "" && (!isAssigned || current !== displayValue)) {
+              e.preventDefault();
+              comboCtrl.close();
+              submitNewPerson(idx, boxInput);
+            }
+          }
+        });
 
-      boxInput.addEventListener("input", () => {
-        if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
-          showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
-          return;
-        }
-        if (registerFeedback.classList.contains("visible") && registerFeedback.classList.contains("error")) {
-          clearRegisterFeedback();
-        }
-      });
+        boxInput.addEventListener("input", () => {
+          if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
+            showRegisterFeedback("Solo se permiten letras y espacios (sin números ni símbolos).", "error", false, boxInput);
+            return;
+          }
+          if (registerFeedback.classList.contains("visible") && registerFeedback.classList.contains("error")) {
+            clearRegisterFeedback();
+          }
+        });
 
-      row.appendChild(wrapper);
+        row.appendChild(wrapper);
+      }
 
       if (isAssigned) {
         const deleteBtn = document.createElement("button");
@@ -1090,6 +1059,16 @@ export function createUIController(dom) {
         deleteBtn.setAttribute("aria-label", "Limpiar este cuadro");
         deleteBtn.appendChild(createSvgIcon("trash"));
         deleteBtn.addEventListener("click", () => {
+          const prevId = state.slots[idx].personId;
+          if (
+            prevId &&
+            prevId !== DESIERTO_ID &&
+            state.cargoAssignments[prevId] &&
+            state.cargoAssignments[prevId].pinned &&
+            state.cargoAssignments[prevId].cargo === state.slots[idx].role
+          ) {
+            state.cargoAssignments[prevId].pinned = false;
+          }
           state.slots[idx].personId = null;
           clearRegisterFeedback();
           persistAppState();
@@ -1105,27 +1084,6 @@ export function createUIController(dom) {
       s1Boxes.appendChild(row);
     });
   }
-
-  const s2Combo = createComboController({
-    wrapper: s2ComboWrapper,
-    inputEl: s2PersonSearch,
-    toggleEl: s2ComboToggle,
-    listboxEl: s2ComboListbox,
-    getBadgeIds: () => state.selectedIds,
-    onInputClear: () => clearBannerFeedback(selectFeedback, selectFeedbackText),
-    onSelect: (personId) => {
-      if (state.selectedIds.includes(personId)) {
-        showBannerFeedback(selectFeedback, selectFeedbackText, "Esta persona ya se encuentra en la lista.", "info");
-        highlightRow(selectedList, personId);
-        return;
-      }
-
-      state.selectedIds.push(personId);
-      clearBannerFeedback(selectFeedback, selectFeedbackText);
-      persistAppState();
-      renderAll();
-    },
-  });
 
   function filterCatalogItems(items, queryText) {
     const query = normalizeSearch(queryText);
@@ -1567,26 +1525,303 @@ export function createUIController(dom) {
   });
 
   function renderTenida() {
+    tenidaNumeroEl.value = state.tenida.numeroAsamblea;
     tenidaTipoEl.value = state.tenida.tipo;
     tenidaFechaEl.value = state.tenida.fecha;
     tenidaGradoEl.value = state.tenida.gradoTrabajo;
+    tenidaAperturaEl.value = state.tenida.apertura;
   }
+
+  function closeAllMenus() {
+    [tenidaTipoCombo, tenidaGradoCombo, ...s1ComboControllers].forEach((ctrl) =>
+      ctrl.close()
+    );
+  }
+
+  function executeNewTenida() {
+    const res = createNewTenida();
+    if (!res.ok) return;
+    closeAllMenus();
+    clearRegisterFeedback();
+    renderAll();
+    showTenidaFeedback("Nueva tenida preparada.", "success", false);
+    tenidaNumeroEl.focus();
+  }
+
+  tenidaNumeroEl.addEventListener("input", () => {
+    const res = updateTenidaField("numeroAsamblea", tenidaNumeroEl.value);
+    if (!res.ok) {
+      showTenidaFeedback(res.message, "error", false, tenidaNumeroEl);
+      return;
+    }
+    if (tenidaFeedback.classList.contains("visible") && tenidaFeedback.classList.contains("error")) {
+      clearTenidaFeedback();
+    }
+  });
+
+  tenidaNumeroEl.addEventListener("change", () => {
+    const res = updateTenidaField("numeroAsamblea", tenidaNumeroEl.value);
+    if (!res.ok) {
+      showTenidaFeedback(res.message, "error", true, tenidaNumeroEl);
+      return;
+    }
+    tenidaNumeroEl.value = res.value;
+    clearTenidaFeedback();
+  });
+
+  tenidaAperturaEl.addEventListener("input", () => {
+    updateTenidaField("apertura", tenidaAperturaEl.value);
+  });
+
+  btnGenerarPdf.addEventListener("click", async () => {
+    const res = await generateTenidaPdf();
+    if (!res.ok) {
+      const fieldMap = {
+        numeroAsamblea: tenidaNumeroEl,
+        tipo: tenidaTipoEl,
+        fecha: tenidaFechaEl,
+        gradoTrabajo: tenidaGradoEl,
+        apertura: tenidaAperturaEl,
+      };
+      const targetEl = res.field ? fieldMap[res.field] : null;
+      showTenidaFeedback(res.message, "error", Boolean(targetEl), targetEl);
+      if (targetEl) {
+        targetEl.focus();
+      }
+      return;
+    }
+  });
+
+  btnNuevaTenida.addEventListener("click", () => {
+    if (!hasCurrentTenidaData()) {
+      executeNewTenida();
+      return;
+    }
+    openConfirmDialog({
+      title: "¿Crear una nueva tenida?",
+      message:
+        "La hoja actual se guardará en el historial local y se abrirá una nueva hoja vacía. Las personas y los catálogos registrados se conservarán.",
+      confirmLabel: "Guardar y crear nueva",
+      confirmVariant: "primary",
+      onConfirm: executeNewTenida,
+    });
+  });
 
   function renderSection1Selected() {
     const selectedCount1 = state.s1SelectedIds.length;
     s1SelectedCount.textContent = selectedCount1 + " en lista";
 
-    renderSelectableList({
-      listEl: s1SelectedList,
-      emptyEl: s1SelectedEmpty,
-      ids: state.s1SelectedIds,
-      itemClass: "person-item",
-      onRemove: (id) => {
-        state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== id);
+    s1SelectedList.innerHTML = "";
+    if (selectedCount1 === 0) {
+      s1SelectedEmpty.hidden = false;
+      return;
+    }
+    s1SelectedEmpty.hidden = true;
+
+    const personById = new Map(getPeople().map((p) => [p.id, p]));
+    const roles = getRoles();
+
+    state.s1SelectedIds.forEach((id) => {
+      const person = personById.get(id);
+      if (!person) return;
+
+      const assignment = state.cargoAssignments[person.id] || { cargo: "", pinned: false };
+
+      const li = document.createElement("li");
+      li.className = "person-item s1-selected-item";
+      li.dataset.personId = person.id;
+
+      const left = document.createElement("div");
+      left.className = "person-left";
+
+      const avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.textContent = getInitials(person.name);
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "person-name";
+      nameSpan.textContent = person.name;
+
+      left.appendChild(avatar);
+      left.appendChild(nameSpan);
+
+      const controls = document.createElement("div");
+      controls.className = "s1-selected-controls";
+
+      let selectEl = null;
+      if (assignment.pinned && assignment.cargo) {
+        const fixedPill = document.createElement("span");
+        fixedPill.className = "cargo-fixed-pill";
+        fixedPill.title = "Cargo fijado";
+        fixedPill.textContent = assignment.cargo;
+        controls.appendChild(fixedPill);
+      } else {
+        selectEl = document.createElement("select");
+        selectEl.className = "cargo-select";
+        selectEl.setAttribute("aria-label", "Cargo propio de " + person.name);
+
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "Selecciona un cargo";
+        selectEl.appendChild(emptyOpt);
+
+        roles.forEach((roleName) => {
+          const opt = document.createElement("option");
+          opt.value = roleName;
+          opt.textContent = roleName;
+          selectEl.appendChild(opt);
+        });
+
+        selectEl.value = assignment.cargo || "";
+        selectEl.addEventListener("change", () => {
+          state.cargoAssignments[person.id] = {
+            cargo: selectEl.value,
+            pinned: false,
+          };
+          clearRegisterFeedback();
+          persistAppState();
+          renderAll();
+        });
+        controls.appendChild(selectEl);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "s1-selected-actions";
+
+      const pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.className = "icon-btn pin-btn" + (assignment.pinned ? " is-pinned" : "");
+      pinBtn.title = assignment.pinned ? "Cargo fijado" : "Fijar cargo";
+      pinBtn.setAttribute("aria-label", "Fijar cargo de " + person.name);
+      pinBtn.disabled = Boolean(assignment.pinned);
+      pinBtn.appendChild(createSvgIcon("pin"));
+
+      if (!assignment.pinned) {
+        pinBtn.addEventListener("click", () => {
+          const chosenCargo = assignment.cargo || (selectEl ? selectEl.value : "");
+          if (!chosenCargo) {
+            showRegisterFeedback("Selecciona un cargo antes de fijarlo.", "error", true, selectEl);
+            if (selectEl) selectEl.focus();
+            return;
+          }
+
+          const targetSlotIdx = state.slots.findIndex((s) => s.role === chosenCargo);
+          if (targetSlotIdx === -1) return;
+
+          const currentSlotIdx = state.slots.findIndex((s) => s.personId === person.id);
+          const targetSlot = state.slots[targetSlotIdx];
+
+          const applyPin = () => {
+            if (currentSlotIdx !== -1 && currentSlotIdx !== targetSlotIdx) {
+              state.slots[currentSlotIdx].personId = null;
+            }
+            targetSlot.personId = person.id;
+            state.cargoAssignments[person.id] = {
+              cargo: chosenCargo,
+              pinned: true,
+            };
+            clearRegisterFeedback();
+            persistAppState();
+            renderAll();
+          };
+
+          if (targetSlot.personId === null || targetSlot.personId === person.id) {
+            applyPin();
+            return;
+          }
+
+          if (targetSlot.personId === DESIERTO_ID) {
+            openConfirmDialog({
+              title: "¿Reemplazar Desierto?",
+              message:
+                "El cargo " +
+                chosenCargo +
+                " está marcado como Desierto. ¿Deseas asignar a " +
+                person.name +
+                " en su lugar?",
+              confirmLabel: "Reemplazar y fijar",
+              confirmVariant: "primary",
+              onConfirm: applyPin,
+            });
+            return;
+          }
+
+          const occupant = personById.get(targetSlot.personId);
+          const occupantName = occupant ? occupant.name : "otra persona";
+          openConfirmDialog({
+            title: "¿Reemplazar persona?",
+            message:
+              "El cargo " +
+              chosenCargo +
+              " está ocupado por " +
+              occupantName +
+              ". Si continúas, será reemplazado por " +
+              person.name +
+              ".",
+            confirmLabel: "Reemplazar y fijar",
+            confirmVariant: "primary",
+            onConfirm: () => {
+              if (occupant && state.cargoAssignments[occupant.id] && state.cargoAssignments[occupant.id].pinned) {
+                state.cargoAssignments[occupant.id].pinned = false;
+              }
+              applyPin();
+            },
+          });
+        });
+      }
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "icon-btn edit-btn";
+      editBtn.title = "Editar cargo";
+      editBtn.setAttribute("aria-label", "Editar cargo de " + person.name);
+      editBtn.appendChild(createSvgIcon("edit"));
+      editBtn.addEventListener("click", () => {
+        state.cargoAssignments[person.id] = {
+          cargo: assignment.cargo || "",
+          pinned: false,
+        };
         clearRegisterFeedback();
         persistAppState();
         renderAll();
-      },
+        const nextSelect = s1SelectedList.querySelector(
+          '.s1-selected-item[data-person-id="' + person.id + '"] .cargo-select'
+        );
+        if (nextSelect) {
+          nextSelect.focus();
+        }
+      });
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "icon-btn delete-btn";
+      removeBtn.title = "Quitar de esta lista";
+      removeBtn.setAttribute("aria-label", "Quitar a " + person.name + " de la lista");
+      removeBtn.appendChild(createSvgIcon("trash"));
+      removeBtn.addEventListener("click", () => {
+        if (assignment.pinned && assignment.cargo) {
+          const pinnedSlot = state.slots.find(
+            (s) => s.role === assignment.cargo && s.personId === person.id
+          );
+          if (pinnedSlot) {
+            pinnedSlot.personId = null;
+          }
+        }
+        state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== person.id);
+        delete state.cargoAssignments[person.id];
+        clearRegisterFeedback();
+        persistAppState();
+        renderAll();
+      });
+
+      actions.appendChild(pinBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(removeBtn);
+      controls.appendChild(actions);
+
+      li.appendChild(left);
+      li.appendChild(controls);
+      s1SelectedList.appendChild(li);
     });
   }
 
@@ -1598,35 +1833,15 @@ export function createUIController(dom) {
     renderSection1Selected();
   }
 
-  function renderSection2() {
-    const count = state.selectedIds.length;
-    selectedCount.textContent = count + " en lista";
-
-    renderSelectableList({
-      listEl: selectedList,
-      emptyEl: selectedEmpty,
-      ids: state.selectedIds,
-      itemClass: "person-item",
-      onRemove: (id) => {
-        state.selectedIds = state.selectedIds.filter((itemId) => itemId !== id);
-        clearBannerFeedback(selectFeedback, selectFeedbackText);
-        persistAppState();
-        renderAll();
-      },
-    });
-  }
-
   function renderAll() {
     renderTenida();
     renderSection1();
     s1ComboControllers.forEach((ctrl) => ctrl.syncAvailability());
-    s2Combo.syncAvailability();
-    renderSection2();
   }
 
   function handleDocumentClick(target) {
     if (target instanceof Node && !target.isConnected) return;
-    [tenidaTipoCombo, tenidaGradoCombo, ...s1ComboControllers, s2Combo].forEach((ctrl) => {
+    [tenidaTipoCombo, tenidaGradoCombo, ...s1ComboControllers].forEach((ctrl) => {
       if (!ctrl.containsTarget(target)) {
         ctrl.close();
       }

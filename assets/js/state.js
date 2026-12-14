@@ -2,9 +2,11 @@ import { GRADOS_TRABAJO, ROLES, TENIDA_TIPOS } from "./config.js";
 
 export function createDefaultTenida() {
   return {
+    numeroAsamblea: "",
     tipo: "",
     fecha: "",
     gradoTrabajo: "",
+    apertura: "",
   };
 }
 
@@ -29,8 +31,12 @@ export function createInitialState() {
     slots: createDefaultSlots(),
     // Lista seleccionada en el Paso 1
     s1SelectedIds: [],
+    // Cargos propios de las personas en Lista seleccionada: { [personId]: { cargo: string, pinned: boolean } }
+    cargoAssignments: {},
     // Lista seleccionada en el Paso 2
     selectedIds: [],
+    // Historial local de hojas anteriores (instantáneas)
+    historialTenidas: [],
   };
 }
 
@@ -45,7 +51,9 @@ export function replaceState(nextState) {
   state.registered = nextState.registered ?? [];
   state.slots = nextState.slots ?? createDefaultSlots();
   state.s1SelectedIds = nextState.s1SelectedIds ?? [];
+  state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.selectedIds = nextState.selectedIds ?? [];
+  state.historialTenidas = nextState.historialTenidas ?? [];
 }
 
 export function createId() {

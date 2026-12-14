@@ -7,14 +7,15 @@
  * a Supabase sin modificar la capa de interfaz (ui.js).
  */
 
-import { ROLES } from "./config.js";
-import { createId, state } from "./state.js";
+import { DESIERTO_ID, DESIERTO_LABEL, ROLES } from "./config.js";
+import { createDefaultTenida, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
   isValidDateYYYYMMDD,
   normalizeCatalogKey,
   sortCatalog,
   validateGradoTrabajo,
+  validateNumeroAsamblea,
   validatePersonName,
   validateTenidaTipo,
 } from "./validation.js";
@@ -189,6 +190,7 @@ export function deletePerson(personId) {
     }
   });
   state.s1SelectedIds = state.s1SelectedIds.filter((id) => id !== personId);
+  delete state.cargoAssignments[personId];
   state.selectedIds = state.selectedIds.filter((id) => id !== personId);
   saveState();
   return { ok: true };
@@ -249,6 +251,15 @@ export function getTenidas() {
  * Valida y actualiza un campo de la tenida y lo persiste.
  */
 export function updateTenidaField(campo, valor) {
+  if (campo === "numeroAsamblea") {
+    const res = validateNumeroAsamblea(valor);
+    if (!res.ok) {
+      return res;
+    }
+    state.tenida.numeroAsamblea = res.value;
+    saveState();
+    return { ok: true, value: res.value };
+  }
   if (campo === "tipo") {
     const key = normalizeCatalogKey(valor || "");
     const match = state.catalogos.tiposTenida.find((t) => normalizeCatalogKey(t) === key);
@@ -259,9 +270,150 @@ export function updateTenidaField(campo, valor) {
     const key = normalizeCatalogKey(valor || "");
     const match = state.catalogos.gradosTrabajo.find((g) => normalizeCatalogKey(g) === key);
     state.tenida.gradoTrabajo = match || "";
+  } else if (campo === "apertura") {
+    state.tenida.apertura = typeof valor === "string" ? valor : "";
   }
   saveState();
-  return state.tenida;
+  return { ok: true, tenida: state.tenida };
 }
 
 export const saveTenida = updateTenidaField;
+
+/**
+ * Construye una instantánea independiente de la hoja actual para historial o futura generación de PDF.
+ */
+/**
+ * Calcula de forma pura la condición en la tenida ("---", "P.T." o "") para un slot.
+ */
+export function getSlotCondition(slot, cargoAssignments) {
+  if (!slot || !slot.personId || slot.personId === DESIERTO_ID) {
+    return "";
+  }
+  const assignment = cargoAssignments && cargoAssignments[slot.personId];
+  const cargo = assignment && typeof assignment.cargo === "string" ? assignment.cargo : "";
+  if (!cargo) {
+    return "P.T.";
+  }
+  return cargo === slot.role ? "---" : "P.T.";
+}
+
+export function buildCurrentTenidaSnapshot() {
+  const personById = new Map(state.registered.map((p) => [p.id, p]));
+  const nowIso = new Date().toISOString();
+
+  const asignaciones = state.slots.map((slot) => {
+    if (slot.personId === DESIERTO_ID) {
+      return {
+        role: slot.role,
+        estado: "desierto",
+        personId: null,
+        personName: DESIERTO_LABEL,
+        cargoPropio: "",
+        condicion: "",
+        pinned: false,
+      };
+    }
+    if (slot.personId) {
+      const person = personById.get(slot.personId);
+      if (person) {
+        const assignment = state.cargoAssignments[person.id];
+        const cargoPropio = assignment && typeof assignment.cargo === "string" ? assignment.cargo : "";
+        const pinned = Boolean(assignment && assignment.pinned);
+        return {
+          role: slot.role,
+          estado: "asignado",
+          personId: person.id,
+          personName: person.name,
+          cargoPropio,
+          condicion: getSlotCondition(slot, state.cargoAssignments),
+          pinned,
+        };
+      }
+    }
+    return {
+      role: slot.role,
+      estado: "vacante",
+      personId: null,
+      personName: "",
+      cargoPropio: "",
+      condicion: "",
+      pinned: false,
+    };
+  });
+
+  const mapSelectedList = (ids) =>
+    ids
+      .map((id) => personById.get(id))
+      .filter(Boolean)
+      .map((p) => ({ id: p.id, name: p.name }));
+
+  return {
+    id: createId(),
+    numeroAsamblea: state.tenida.numeroAsamblea,
+    tipo: state.tenida.tipo,
+    fecha: state.tenida.fecha,
+    gradoTrabajo: state.tenida.gradoTrabajo,
+    apertura: state.tenida.apertura,
+    asignaciones,
+    listaPaso1: mapSelectedList(state.s1SelectedIds),
+    listaPaso2: mapSelectedList(state.selectedIds),
+    creadoEn: nowIso,
+    actualizadoEn: nowIso,
+    estado: "borrador",
+  };
+}
+
+/**
+ * Indica si la hoja actual contiene algún dato relevante que amerite archivarse.
+ */
+export function hasCurrentTenidaData() {
+  const t = state.tenida;
+  if (
+    t.numeroAsamblea !== "" ||
+    t.tipo !== "" ||
+    t.fecha !== "" ||
+    t.gradoTrabajo !== "" ||
+    t.apertura.trim() !== ""
+  ) {
+    return true;
+  }
+  if (state.slots.some((slot) => slot.personId !== null)) {
+    return true;
+  }
+  return state.s1SelectedIds.length > 0 || state.selectedIds.length > 0;
+}
+
+/**
+ * Archiva una instantánea de la hoja actual en historialTenidas.
+ */
+export function archiveCurrentTenida() {
+  const snapshot = buildCurrentTenidaSnapshot();
+  state.historialTenidas.push(snapshot);
+  return snapshot;
+}
+
+/**
+ * Reinicia únicamente los datos de la hoja actual conservando personas, catálogos, roles e historial.
+ */
+export function resetCurrentTenida() {
+  state.tenida = createDefaultTenida();
+  state.slots.forEach((slot) => {
+    slot.personId = null;
+  });
+  state.s1SelectedIds = [];
+  state.cargoAssignments = {};
+  state.selectedIds = [];
+}
+
+/**
+ * Crea una nueva tenida archivando la actual si contiene datos relevantes.
+ */
+export function createNewTenida() {
+  const archived = hasCurrentTenidaData();
+  if (archived) {
+    archiveCurrentTenida();
+  }
+  resetCurrentTenida();
+  saveState();
+  return { ok: true, archived };
+}

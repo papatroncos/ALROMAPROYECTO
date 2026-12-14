@@ -2,6 +2,9 @@ import { initializeData, updateTenidaField } from "./data-service.js";
 import { createUIController } from "./ui.js";
 
 const dom = {
+  btnGenerarPdf: document.getElementById("btn-generar-pdf"),
+  btnNuevaTenida: document.getElementById("btn-nueva-tenida"),
+  tenidaNumeroEl: document.getElementById("tenida-numero"),
   tenidaTipoWrapper: document.getElementById("tenida-tipo-wrapper"),
   tenidaTipoEl: document.getElementById("tenida-tipo"),
   tenidaTipoToggle: document.getElementById("tenida-tipo-toggle"),
@@ -11,6 +14,7 @@ const dom = {
   tenidaGradoEl: document.getElementById("tenida-grado"),
   tenidaGradoToggle: document.getElementById("tenida-grado-toggle"),
   tenidaGradoListbox: document.getElementById("tenida-grado-listbox"),
+  tenidaAperturaEl: document.getElementById("tenida-apertura"),
   tenidaFeedback: document.getElementById("tenida-feedback"),
   tenidaFeedbackText: document.getElementById("tenida-feedback-text"),
   registerFeedback: document.getElementById("register-feedback"),
@@ -20,15 +24,6 @@ const dom = {
   s1SelectedCount: document.getElementById("s1-selected-count"),
   s1SelectedEmpty: document.getElementById("s1-selected-empty"),
   s1SelectedList: document.getElementById("s1-selected-list"),
-  selectFeedback: document.getElementById("select-feedback"),
-  selectFeedbackText: document.getElementById("select-feedback-text"),
-  selectedCount: document.getElementById("selected-count"),
-  selectedEmpty: document.getElementById("selected-empty"),
-  selectedList: document.getElementById("selected-list"),
-  s2ComboWrapper: document.getElementById("combo-wrapper"),
-  s2PersonSearch: document.getElementById("person-search"),
-  s2ComboToggle: document.getElementById("combo-toggle"),
-  s2ComboListbox: document.getElementById("combo-listbox"),
   confirmModal: document.getElementById("confirm-modal"),
   confirmModalTitle: document.getElementById("confirm-modal-title"),
   confirmModalMessage: document.getElementById("confirm-modal-message"),
