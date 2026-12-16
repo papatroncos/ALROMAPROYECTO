@@ -24,6 +24,7 @@ export function buildWordDocument(docx, snapshot, buffers) {
     Paragraph,
     Table,
     TableCell,
+    TableLayoutType,
     TableRow,
     TextRun,
     WidthType,
@@ -249,7 +250,8 @@ export function buildWordDocument(docx, snapshot, buffers) {
         children: [
           new TableCell({
             borders: cellBorders,
-            width: { size: 2400, type: WidthType.DXA },
+            width: { size: 2750, type: WidthType.DXA },
+            margins: { top: 20, bottom: 20, left: 0, right: 120 },
             children: [
               new Paragraph({
                 spacing: { before: idx === 0 ? 160 : 20, after: 20 },
@@ -266,7 +268,8 @@ export function buildWordDocument(docx, snapshot, buffers) {
           }),
           new TableCell({
             borders: cellBorders,
-            width: { size: 7238, type: WidthType.DXA },
+            width: { size: 6888, type: WidthType.DXA },
+            margins: { top: 20, bottom: 20, left: 60, right: 0 },
             children: [
               new Paragraph({
                 spacing: { before: idx === 0 ? 160 : 20, after: 20 },
@@ -287,6 +290,8 @@ export function buildWordDocument(docx, snapshot, buffers) {
   children.push(
     new Table({
       width: { size: 9638, type: WidthType.DXA },
+      layout: TableLayoutType ? TableLayoutType.FIXED : undefined,
+      columnWidths: [2750, 6888],
       borders: {
         top: noBorder,
         bottom: noBorder,
