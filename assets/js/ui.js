@@ -3128,12 +3128,18 @@ export function createUIController(dom) {
     if (nextInput) nextInput.focus();
   }
 
-  function getAvailablePeopleForAA(query = "", rowIndex = -1) {
-    const currentAAIds = Array.isArray(state.attendanceDistribution?.aa)
+  function getAvailablePeopleForAA(query = "", rowIndex = -1, currentInputValue = null) {
+    const aaList = Array.isArray(state.attendanceDistribution?.aa)
       ? state.attendanceDistribution.aa
       : [];
-    const currentPersonId = rowIndex >= 0 ? currentAAIds[rowIndex] : null;
-    const otherAAIds = new Set(currentAAIds.filter((_, idx) => idx !== rowIndex));
+    const currentPersonId = rowIndex >= 0 ? aaList[rowIndex] : null;
+    const currentPerson = currentPersonId ? getPeople().find((p) => p.id === currentPersonId) : null;
+    const inputWasModified =
+      rowIndex >= 0 &&
+      currentInputValue !== null &&
+      normalizeSearch(currentInputValue) !== normalizeSearch(currentPerson ? currentPerson.name : "");
+
+    const otherAAIds = new Set(aaList.filter((_, idx) => idx !== rowIndex));
     const slotOccupiedIds = new Set(
       state.slots
         .filter((s) => s && s.personId && s.personId !== DESIERTO_ID)
@@ -3141,22 +3147,36 @@ export function createUIController(dom) {
     );
 
     return getFilteredSortedPeople(query).filter((person) => {
-      if (person.id === currentPersonId) {
-        return true;
+      if (rowIndex >= 0 && person.id === currentPersonId) {
+        return inputWasModified;
       }
-      if (slotOccupiedIds.has(person.id) || isPersonFixed(person.id) || otherAAIds.has(person.id)) {
+      if (rowIndex < 0 && aaList.includes(person.id)) {
         return false;
       }
-      return true;
+      return (
+        !otherAAIds.has(person.id) &&
+        !slotOccupiedIds.has(person.id) &&
+        !isPersonFixed(person.id)
+      );
     });
   }
 
-  function replacePersonInAADistribution(rowIndex, personId, sourceInput) {
+  function replacePersonInAADistribution(rowIndex, selectedValue, sourceInput) {
     const aaList = (state.attendanceDistribution && state.attendanceDistribution.aa) || [];
     if (rowIndex < 0 || rowIndex >= aaList.length) return;
-    if (aaList[rowIndex] === personId) return;
+    const personId = typeof selectedValue === "string" ? selectedValue : selectedValue?.id;
+    const validPerson = getPeople().find((p) => p.id === personId);
+    if (!validPerson) {
+      renderAll();
+      return;
+    }
+    if (aaList[rowIndex] === validPerson.id) {
+      if (sourceInput) sourceInput.value = validPerson.name;
+      renderAll();
+      return;
+    }
 
-    const inOtherRow = aaList.some((id, idx) => idx !== rowIndex && id === personId);
+    const inOtherRow = aaList.some((id, idx) => idx !== rowIndex && id === validPerson.id);
     if (inOtherRow) {
       openAlertDialog({
         title: "Persona ya añadida",
@@ -3169,8 +3189,8 @@ export function createUIController(dom) {
       return;
     }
 
-    const inSlot = state.slots.some((s) => s && s.personId === personId);
-    if (inSlot || isPersonFixed(personId)) {
+    const inSlot = state.slots.some((s) => s && s.personId === validPerson.id);
+    if (inSlot || isPersonFixed(validPerson.id)) {
       openAlertDialog({
         title: "Persona no disponible",
         message: "Esta persona ya ocupa un cargo o está fijada en la plantilla maestra.",
@@ -3182,7 +3202,15 @@ export function createUIController(dom) {
       return;
     }
 
-    state.attendanceDistribution.aa[rowIndex] = personId;
+    state.attendanceDistribution.aa[rowIndex] = validPerson.id;
+    persistAppState();
+    renderAll();
+  }
+
+  function removePersonFromAADistribution(rowIndex) {
+    const aa = state.attendanceDistribution && state.attendanceDistribution.aa;
+    if (!Array.isArray(aa) || rowIndex < 0 || rowIndex >= aa.length) return;
+    aa.splice(rowIndex, 1);
     persistAppState();
     renderAll();
   }
@@ -3190,6 +3218,10 @@ export function createUIController(dom) {
   function submitAADistributionInput(sourceInput, rowIndex = -1) {
     const cleanName = normalizeDisplay(sourceInput.value);
     if (!cleanName) {
+      if (rowIndex >= 0) {
+        renderAll();
+        return;
+      }
       showRegisterFeedback("Por favor, ingresa el nombre y los apellidos.", "error", true, sourceInput);
       return;
     }
@@ -3286,7 +3318,7 @@ export function createUIController(dom) {
         allowNewEntry: true,
         includeDesierto: false,
         getInitialDisplay: () => person.name,
-        getPeopleList: (query) => getAvailablePeopleForAA(query, rowIndex),
+        getPeopleList: (query) => getAvailablePeopleForAA(query, rowIndex, rowInput.value),
         getEmptyMessage: (query) => {
           if (getPeople().length === 0) return "No hay personas registradas.";
           if (!query || !query.trim()) return "No hay personas disponibles.";
@@ -3311,20 +3343,38 @@ export function createUIController(dom) {
         delete rowInput.dataset.errorNotified;
       });
 
+      let isSelectingOption = false;
+      rowListbox.addEventListener("pointerdown", () => {
+        isSelectingOption = true;
+      });
+
+      rowInput.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (isSelectingOption) {
+            isSelectingOption = false;
+            return;
+          }
+          if (rowInput.isConnected) {
+            rowInput.value = person.name;
+          }
+        }, 120);
+      });
+
       rowInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.defaultPrevented) {
           e.preventDefault();
           rowComboCtrl.close();
           submitAADistributionInput(rowInput, rowIndex);
-        } else if (
-          e.key === "Tab" &&
-          !e.shiftKey &&
-          normalizeDisplay(rowInput.value) !== "" &&
-          normalizeDisplay(rowInput.value) !== person.name
-        ) {
-          e.preventDefault();
-          rowComboCtrl.close();
-          submitAADistributionInput(rowInput, rowIndex);
+        } else if (e.key === "Tab" && !e.shiftKey) {
+          const current = normalizeDisplay(rowInput.value);
+          if (current === "") {
+            rowComboCtrl.close();
+            rowInput.value = person.name;
+          } else if (current !== person.name) {
+            e.preventDefault();
+            rowComboCtrl.close();
+            submitAADistributionInput(rowInput, rowIndex);
+          }
         }
       });
 
@@ -3335,9 +3385,7 @@ export function createUIController(dom) {
       removeBtn.setAttribute("aria-label", "Quitar a " + person.name + " de la Columna de AA");
       removeBtn.appendChild(createSvgIcon("trash"));
       removeBtn.addEventListener("click", () => {
-        state.attendanceDistribution.aa = state.attendanceDistribution.aa.filter((id) => id !== person.id);
-        persistAppState();
-        renderAll();
+        removePersonFromAADistribution(rowIndex);
       });
 
       row.appendChild(rowWrapper);
