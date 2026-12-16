@@ -235,6 +235,9 @@ export function deletePerson(personId) {
   });
   state.s1SelectedIds = state.s1SelectedIds.filter((id) => id !== personId);
   delete state.cargoAssignments[personId];
+  if (state.attendanceDistribution && Array.isArray(state.attendanceDistribution.aa)) {
+    state.attendanceDistribution.aa = state.attendanceDistribution.aa.filter((id) => id !== personId);
+  }
   state.selectedIds = state.selectedIds.filter((id) => id !== personId);
   saveState();
   return { ok: true };

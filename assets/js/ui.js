@@ -191,6 +191,7 @@ export function createUIController(dom) {
     s1SelectedCount,
     s1SelectedEmpty,
     s1SelectedList,
+    aaDistributionList,
     confirmModal,
     confirmModalTitle,
     confirmModalMessage,
@@ -202,6 +203,7 @@ export function createUIController(dom) {
   const s1ComboControllers = [];
   const editingDesiertoRoles = new Set();
   let editingHistoryId = null;
+  let lastSavedHistoryId = null;
   let isCurrentTenidaDirty = false;
   let isSavingActa = false;
   let switchViewHandler = null;
@@ -1581,9 +1583,29 @@ export function createUIController(dom) {
   }
 
   function executeNewTenida() {
+    if (hasCurrentTenidaData() && (isCurrentTenidaDirty || !lastSavedHistoryId)) {
+      const validation = validateTenidaForWord();
+      if (!validation.ok) {
+        const fieldMap = {
+          numeroAsamblea: tenidaNumeroEl,
+          tipo: tenidaTipoEl,
+          fecha: tenidaFechaEl,
+          gradoTrabajo: tenidaGradoEl,
+          apertura: tenidaAperturaEl,
+        };
+        const targetField = fieldMap[validation.field] || null;
+        showTenidaFeedback(validation.message, "error", true, targetField);
+        if (targetField) targetField.focus();
+        return;
+      }
+      const saved = saveCurrentActa(editingHistoryId || lastSavedHistoryId);
+      if (!saved.ok) return;
+    }
+
     const res = createNewTenida();
     if (!res.ok) return;
     editingHistoryId = null;
+    lastSavedHistoryId = null;
     isCurrentTenidaDirty = false;
     closeAllMenus();
     clearRegisterFeedback();
@@ -1832,8 +1854,10 @@ export function createUIController(dom) {
           isCurrentTenidaDirty = false;
           if (res.isEdit) {
             editingHistoryId = null;
+            lastSavedHistoryId = null;
             showTenidaFeedback("Cambios guardados correctamente.", "success", false);
           } else {
+            lastSavedHistoryId = res.id;
             showTenidaFeedback("Acta guardada correctamente.", "success", false);
           }
           renderAll();
@@ -3076,10 +3100,180 @@ export function createUIController(dom) {
     });
   }
 
+  function addPersonToAADistribution(personId, sourceInput) {
+    if (!state.attendanceDistribution || !Array.isArray(state.attendanceDistribution.aa)) {
+      state.attendanceDistribution = { aa: [] };
+    }
+    if (state.attendanceDistribution.aa.includes(personId)) {
+      openAlertDialog({
+        title: "Persona ya añadida",
+        message: "Esta persona ya se encuentra en la Col∴ de AA∴.",
+        type: "error",
+        buttonLabel: "Aceptar",
+        returnFocusTo: sourceInput || null,
+      });
+      return;
+    }
+    state.attendanceDistribution.aa.push(personId);
+    persistAppState();
+    renderAll();
+    const nextInput = document.getElementById("aa-dist-input");
+    if (nextInput) nextInput.focus();
+  }
+
+  function submitAADistributionInput(sourceInput) {
+    const cleanName = normalizeDisplay(sourceInput.value);
+    if (!cleanName) {
+      showRegisterFeedback("Por favor, ingresa el nombre y los apellidos.", "error", true, sourceInput);
+      return;
+    }
+    if (!VALID_NAME_REGEX.test(cleanName)) {
+      showRegisterFeedback(
+        "Solo se permiten letras, espacios, puntos y el símbolo ∴. No se permiten números ni otros símbolos.",
+        "error",
+        true,
+        sourceInput
+      );
+      return;
+    }
+    const key = normalizeKey(cleanName);
+    if (key === "desierto") {
+      showRegisterFeedback("No se puede agregar Desierto a esta lista.", "error", true, sourceInput);
+      return;
+    }
+    const existing = getPeople().find((p) => normalizeKey(p.name) === key);
+    if (existing) {
+      addPersonToAADistribution(existing.id, sourceInput);
+      return;
+    }
+    const created = savePerson(cleanName);
+    if (!created.ok) {
+      showRegisterFeedback(created.message, "error", true, sourceInput);
+      return;
+    }
+    showRegisterFeedback("Añadido: " + created.person.name, "success", false);
+    addPersonToAADistribution(created.person.id, sourceInput);
+  }
+
+  function renderAADistribution() {
+    if (!aaDistributionList) return;
+    aaDistributionList.innerHTML = "";
+    const aaIds = (state.attendanceDistribution && state.attendanceDistribution.aa) || [];
+    const personById = new Map(getPeople().map((p) => [p.id, p]));
+
+    aaIds.forEach((personId) => {
+      const person = personById.get(personId);
+      if (!person) return;
+
+      const row = document.createElement("div");
+      row.className = "textbox-row";
+
+      const readonlyInput = document.createElement("input");
+      readonlyInput.type = "text";
+      readonlyInput.value = person.name;
+      readonlyInput.readOnly = true;
+      readonlyInput.setAttribute("aria-label", person.name + " en la Col∴ de AA∴");
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "icon-btn delete-btn";
+      removeBtn.title = "Quitar de la Col∴ de AA∴";
+      removeBtn.setAttribute("aria-label", "Quitar a " + person.name + " de la Columna de AA");
+      removeBtn.appendChild(createSvgIcon("trash"));
+      removeBtn.addEventListener("click", () => {
+        state.attendanceDistribution.aa = state.attendanceDistribution.aa.filter((id) => id !== person.id);
+        persistAppState();
+        renderAll();
+      });
+
+      row.appendChild(readonlyInput);
+      row.appendChild(removeBtn);
+      aaDistributionList.appendChild(row);
+    });
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "combo-wrapper person-combo-wrapper";
+
+    const inputEl = document.createElement("input");
+    inputEl.type = "text";
+    inputEl.id = "aa-dist-input";
+    inputEl.className = "combo-input";
+    inputEl.placeholder = "Escribe o selecciona una persona...";
+    inputEl.setAttribute("role", "combobox");
+    inputEl.setAttribute("aria-expanded", "false");
+    inputEl.setAttribute("aria-autocomplete", "list");
+    inputEl.setAttribute("aria-label", "Agregar persona en la Col∴ de AA∴");
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "combo-toggle";
+    toggleBtn.setAttribute("aria-label", "Abrir menú desplegable de personas para la Col∴ de AA∴");
+    toggleBtn.appendChild(createChevronSvg());
+
+    const listbox = document.createElement("ul");
+    listbox.id = "aa-dist-listbox";
+    listbox.className = "combo-listbox";
+    listbox.setAttribute("role", "listbox");
+    listbox.hidden = true;
+    inputEl.setAttribute("aria-controls", "aa-dist-listbox");
+
+    wrapper.appendChild(inputEl);
+    wrapper.appendChild(toggleBtn);
+    wrapper.appendChild(listbox);
+
+    const comboCtrl = createComboController({
+      wrapper,
+      inputEl,
+      toggleEl: toggleBtn,
+      listboxEl: listbox,
+      allowNewEntry: true,
+      includeDesierto: false,
+      getPeopleList: (query) =>
+        getFilteredSortedPeople(query).filter(
+          (p) => !(state.attendanceDistribution && state.attendanceDistribution.aa.includes(p.id))
+        ),
+      onSelect: (personId) => {
+        addPersonToAADistribution(personId, inputEl);
+      },
+    });
+    s1ComboControllers.push(comboCtrl);
+
+    inputEl.addEventListener("input", () => {
+      applyCeremonialInputConversion(inputEl);
+      const checkVal = inputEl.value.replace(/:$/, "");
+      if (checkVal && INVALID_CHAR_REGEX.test(checkVal)) {
+        inputEl.classList.add("is-error");
+        inputEl.setAttribute("aria-invalid", "true");
+        return;
+      }
+      inputEl.classList.remove("is-error", "shake");
+      inputEl.removeAttribute("aria-invalid");
+      delete inputEl.dataset.errorNotified;
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.defaultPrevented) {
+        e.preventDefault();
+        comboCtrl.close();
+        submitAADistributionInput(inputEl);
+      } else if (e.key === "Tab" && !e.shiftKey && normalizeDisplay(inputEl.value) !== "") {
+        e.preventDefault();
+        comboCtrl.close();
+        submitAADistributionInput(inputEl);
+      }
+    });
+
+    const addRow = document.createElement("div");
+    addRow.className = "textbox-row";
+    addRow.appendChild(wrapper);
+    aaDistributionList.appendChild(addRow);
+  }
+
   function renderAll() {
     updateEditingActaUI();
     renderTenida();
     renderSection1();
+    renderAADistribution();
     renderHistoryList();
     s1ComboControllers.forEach((ctrl) => ctrl.syncAvailability());
   }

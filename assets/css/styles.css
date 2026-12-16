@@ -1466,3 +1466,7 @@ input[type="number"].is-error {
     justify-content: center;
   }
 }
+
+[hidden] {
+  display: none !important;
+}

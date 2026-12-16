@@ -35,6 +35,7 @@ export function createInitialState() {
 
     cargoAssignments: {},
     masterDesiertoRoles: [],
+    attendanceDistribution: { aa: [] },
 
     selectedIds: [],
 
@@ -54,6 +55,7 @@ export function replaceState(nextState) {
   state.s1SelectedIds = nextState.s1SelectedIds ?? [];
   state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
+  state.attendanceDistribution = nextState.attendanceDistribution ?? { aa: [] };
   state.selectedIds = nextState.selectedIds ?? [];
   state.historialTenidas = nextState.historialTenidas ?? [];
 }

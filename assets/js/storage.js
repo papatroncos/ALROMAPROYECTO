@@ -31,6 +31,7 @@ export function saveState() {
         s1SelectedIds: state.s1SelectedIds,
         cargoAssignments: state.cargoAssignments,
         masterDesiertoRoles: state.masterDesiertoRoles,
+        attendanceDistribution: state.attendanceDistribution,
         selectedIds: state.selectedIds,
       })
     );
@@ -218,6 +219,27 @@ export function loadState() {
     } else {
       state.cargoAssignments = {};
       if (parsed.cargoAssignments !== undefined) cleaned = true;
+    }
+
+    if (
+      parsed.attendanceDistribution &&
+      typeof parsed.attendanceDistribution === "object" &&
+      Array.isArray(parsed.attendanceDistribution.aa)
+    ) {
+      const seenAA = new Set();
+      state.attendanceDistribution = {
+        aa: parsed.attendanceDistribution.aa.filter((id) => {
+          if (typeof id !== "string" || !validIds.has(id) || seenAA.has(id)) {
+            cleaned = true;
+            return false;
+          }
+          seenAA.add(id);
+          return true;
+        }),
+      };
+    } else {
+      state.attendanceDistribution = { aa: [] };
+      if (parsed.attendanceDistribution !== undefined) cleaned = true;
     }
 
     if (Array.isArray(parsed.selectedIds)) {
