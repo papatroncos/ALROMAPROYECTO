@@ -8,7 +8,7 @@ import {
   VALID_NAME_REGEX,
   VALID_TENIDA_TIPO_REGEX,
 } from "./config.js";
-import { createDefaultCatalogs, createDefaultSlots, createId, state } from "./state.js";
+import { createDefaultCatalogs, createDefaultSlots, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
 import {
   normalizeDisplay,
   normalizeKey,
@@ -252,7 +252,7 @@ export function loadState() {
     });
     state.attendanceDistribution = sanitizedDist;
 
-    state.trazadosAnteriores = Array.isArray(parsed.trazadosAnteriores)
+    const sanitizedTrazados = Array.isArray(parsed.trazadosAnteriores)
       ? parsed.trazadosAnteriores
           .filter((item) => item && typeof item === "object")
           .map((item) => {
@@ -260,7 +260,10 @@ export function loadState() {
             const rawFecha = typeof item.fecha === "string" ? item.fecha.trim() : "";
             const validFecha = /^\d{4}-\d{2}-\d{2}$/.test(rawFecha) ? rawFecha : "";
             const rawAprob = typeof item.aprobacion === "string" ? item.aprobacion.trim() : "";
-            const validAprob = rawAprob === "unanimidad" || rawAprob === "mayoria" ? rawAprob : "";
+            const validAprob =
+              rawAprob === "unanimidad" || rawAprob === "mayoria" || rawAprob === "bajo_mallate"
+                ? rawAprob
+                : "";
             if (!rawId || rawFecha !== validFecha || rawAprob !== validAprob) cleaned = true;
             return {
               id: rawId || createId(),
@@ -269,6 +272,8 @@ export function loadState() {
             };
           })
       : [];
+    state.trazadosAnteriores =
+      sanitizedTrazados.length > 0 ? sanitizedTrazados : createDefaultTrazadosAnteriores();
 
     if (Array.isArray(parsed.selectedIds)) {
       state.selectedIds = parsed.selectedIds.filter((id) => validIds.has(id));

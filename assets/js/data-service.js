@@ -1,7 +1,7 @@
 
 
 import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TRAZADOS_ANTERIORES, ROLES, VALID_GRADO_REGEX } from "./config.js";
-import { createDefaultAttendanceDistribution, createDefaultTenida, createId, state } from "./state.js";
+import { createDefaultAttendanceDistribution, createDefaultTenida, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
   isValidDateYYYYMMDD,
@@ -470,7 +470,7 @@ export function resetCurrentTenida() {
     return { role, personId: null };
   });
   state.attendanceDistribution = createDefaultAttendanceDistribution();
-  state.trazadosAnteriores = [];
+  state.trazadosAnteriores = createDefaultTrazadosAnteriores();
   state.selectedIds = [];
 }
 
@@ -518,13 +518,19 @@ export function createNewTenida() {
 }
 
 export function addTrazadoAnterior() {
-  if (!Array.isArray(state.trazadosAnteriores)) {
-    state.trazadosAnteriores = [];
+  if (!Array.isArray(state.trazadosAnteriores) || state.trazadosAnteriores.length === 0) {
+    state.trazadosAnteriores = createDefaultTrazadosAnteriores();
+  }
+  if (state.trazadosAnteriores.some((item) => item.aprobacion === "bajo_mallate")) {
+    return {
+      ok: false,
+      message: "No se pueden añadir más actas cuando está seleccionado Bajo Mallate.",
+    };
   }
   if (state.trazadosAnteriores.length >= MAX_TRAZADOS_ANTERIORES) {
     return {
       ok: false,
-      message: `Solo se permiten hasta ${MAX_TRAZADOS_ANTERIORES} aprobaciones.`,
+      message: `Solo se permiten hasta ${MAX_TRAZADOS_ANTERIORES} actas.`,
     };
   }
   const trazado = {
@@ -554,7 +560,7 @@ export function updateTrazadoAnterior(id, changes = {}) {
 
   if (Object.hasOwn(changes, "aprobacion")) {
     const nextAprob = typeof changes.aprobacion === "string" ? changes.aprobacion.trim() : "";
-    if (nextAprob !== "" && nextAprob !== "unanimidad" && nextAprob !== "mayoria") {
+    if (nextAprob !== "" && nextAprob !== "unanimidad" && nextAprob !== "mayoria" && nextAprob !== "bajo_mallate") {
       return { ok: false, message: "Aprobación de trazado inválida." };
     }
     trazado.aprobacion = nextAprob;
@@ -571,6 +577,9 @@ export function deleteTrazadoAnterior(id) {
   const index = state.trazadosAnteriores.findIndex((item) => item.id === id);
   if (index === -1) {
     return { ok: false, message: "No se encontró el trazado." };
+  }
+  if (index === 0) {
+    return { ok: false, message: "La primera acta es fija y no puede eliminarse." };
   }
   state.trazadosAnteriores.splice(index, 1);
   saveState();

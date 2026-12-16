@@ -25,6 +25,10 @@ export function createDefaultAttendanceDistribution() {
   return { aa: [], cc: [], mm: [], oriente: [] };
 }
 
+export function createDefaultTrazadosAnteriores() {
+  return [{ id: createId(), fecha: "", aprobacion: "" }];
+}
+
 export function createInitialState() {
   return {
     tenida: createDefaultTenida(),
@@ -40,7 +44,7 @@ export function createInitialState() {
     cargoAssignments: {},
     masterDesiertoRoles: [],
     attendanceDistribution: createDefaultAttendanceDistribution(),
-    trazadosAnteriores: [],
+    trazadosAnteriores: createDefaultTrazadosAnteriores(),
 
     selectedIds: [],
 
@@ -61,7 +65,10 @@ export function replaceState(nextState) {
   state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
   state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
-  state.trazadosAnteriores = nextState.trazadosAnteriores ?? [];
+  state.trazadosAnteriores =
+    Array.isArray(nextState.trazadosAnteriores) && nextState.trazadosAnteriores.length > 0
+      ? nextState.trazadosAnteriores
+      : createDefaultTrazadosAnteriores();
   state.selectedIds = nextState.selectedIds ?? [];
   state.historialTenidas = nextState.historialTenidas ?? [];
 }

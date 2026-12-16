@@ -312,14 +312,21 @@ export function buildWordDocument(docx, snapshot, buffers) {
           item &&
           typeof item.fecha === "string" &&
           /^\d{4}-\d{2}-\d{2}$/.test(item.fecha) &&
-          (item.aprobacion === "unanimidad" || item.aprobacion === "mayoria")
+          (item.aprobacion === "unanimidad" ||
+            item.aprobacion === "mayoria" ||
+            item.aprobacion === "bajo_mallate")
       )
     : [];
 
   trazadosList.forEach((item, idx) => {
     const [yyyy, mm, dd] = item.fecha.split("-");
     const formattedFecha = `${dd}/${mm}/${yyyy}`;
-    const aprobText = item.aprobacion === "unanimidad" ? "Unanimidad" : "Mayoría";
+    const aprobText =
+      item.aprobacion === "unanimidad"
+        ? " Fue Aprobado por Unanimidad."
+        : item.aprobacion === "mayoria"
+          ? " Fue Aprobado por Mayoría."
+          : " Bajo Mallate.";
     children.push(
       new Paragraph({
         spacing: { before: idx === 0 ? 160 : 40, after: 40 },
@@ -332,7 +339,7 @@ export function buildWordDocument(docx, snapshot, buffers) {
             font: fontName,
           }),
           new TextRun({
-            text: ` Fue Aprobado por ${aprobText}.`,
+            text: aprobText,
             size: 22,
             font: fontName,
           }),

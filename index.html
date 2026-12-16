@@ -303,11 +303,12 @@
       <section class="card" aria-labelledby="trazados-title">
         <div class="card-header trazados-header">
           <h3 class="card-title" id="trazados-title">TRAZADO DE LA TEN∴ ANTERIOR</h3>
-          <button type="button" id="btn-add-trazado" class="btn btn-outline btn-sm" title="Añadir aprobación del trazado anterior" aria-label="Añadir aprobación del trazado anterior">+ Añadir aprobación</button>
-          <span id="trazados-limit-note" class="counter-pill" hidden>Máximo de 4 aprobaciones alcanzado.</span>
         </div>
-        <div id="trazados-empty" class="empty-state">No hay aprobaciones añadidas.</div>
-        <div id="trazados-list" class="trazados-list" hidden></div>
+        <div class="trazados-actions">
+          <button type="button" id="btn-add-trazado" class="btn-secondary btn-sm btn-add-aa" title="Añadir acta del trazado anterior" aria-label="Añadir acta del trazado anterior"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Añadir acta</span></button>
+          <span id="trazados-limit-note" class="counter-pill" hidden>Máximo de 4 actas alcanzado.</span>
+        </div>
+        <div id="trazados-list" class="trazados-list"></div>
       </section>
     </div>
 

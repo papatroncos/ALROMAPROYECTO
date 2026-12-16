@@ -2981,7 +2981,9 @@ export function createUIController(dom) {
             ? "Unanimidad"
             : t.aprobacion === "mayoria"
               ? "Mayoría"
-              : "—";
+              : t.aprobacion === "bajo_mallate"
+                ? "Bajo Mallate"
+                : "—";
         li.textContent = `${fechaDisp} — ${aprobDisp}`;
         trazadosUl.appendChild(li);
       });
@@ -3018,13 +3020,17 @@ export function createUIController(dom) {
       }
       return { role: item.role, personId: null };
     });
-    state.trazadosAnteriores = Array.isArray(acta.trazadosAnteriores)
+    const restoredTrazados = Array.isArray(acta.trazadosAnteriores)
       ? acta.trazadosAnteriores.map((item) => ({
           id: item.id || `trazado_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           fecha: item.fecha || "",
           aprobacion: item.aprobacion || "",
         }))
       : [];
+    state.trazadosAnteriores =
+      restoredTrazados.length > 0
+        ? restoredTrazados
+        : [{ id: `trazado_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, fecha: "", aprobacion: "" }];
     renderAll();
     if (typeof switchViewHandler === "function") {
       switchViewHandler("acta");
@@ -3897,12 +3903,16 @@ export function createUIController(dom) {
         );
         return false;
       }
-      if (item.aprobacion !== "unanimidad" && item.aprobacion !== "mayoria") {
+      if (
+        item.aprobacion !== "unanimidad" &&
+        item.aprobacion !== "mayoria" &&
+        item.aprobacion !== "bajo_mallate"
+      ) {
         switchView("acta");
         const focusTarget = document.getElementById(`trazado-unanimidad-${item.id}`);
         showErrorModal(
           "Trazado incompleto",
-          "Selecciona si el trazado fue aprobado por Unanimidad o Mayoría.",
+          "Selecciona si el trazado fue aprobado por Unanimidad, Mayoría o Bajo Mallate.",
           focusTarget
         );
         return false;
@@ -3911,16 +3921,24 @@ export function createUIController(dom) {
     return true;
   }
 
+  function syncTrazadosAddButtonState() {
+    const list = Array.isArray(state.trazadosAnteriores) ? state.trazadosAnteriores : [];
+    const hasBajoMallate = list.some((item) => item.aprobacion === "bajo_mallate");
+    const atLimit = list.length >= MAX_TRAZADOS_ANTERIORES;
+    if (btnAddTrazado) {
+      btnAddTrazado.disabled = hasBajoMallate || atLimit;
+    }
+    if (trazadosLimitNote) {
+      trazadosLimitNote.hidden = !atLimit;
+    }
+  }
+
   function renderTrazadosAnteriores(focusId = null) {
     if (!trazadosList) return;
     trazadosList.innerHTML = "";
     const list = Array.isArray(state.trazadosAnteriores) ? state.trazadosAnteriores : [];
-    const atLimit = list.length >= MAX_TRAZADOS_ANTERIORES;
-
-    if (trazadosEmpty) trazadosEmpty.hidden = list.length > 0;
     trazadosList.hidden = list.length === 0;
-    if (btnAddTrazado) btnAddTrazado.hidden = atLimit;
-    if (trazadosLimitNote) trazadosLimitNote.hidden = !atLimit;
+    syncTrazadosAddButtonState();
 
     list.forEach((item, index) => {
       const rowNum = index + 1;
@@ -4097,6 +4115,7 @@ export function createUIController(dom) {
             const res = updateTrazadoAnterior(item.id, { aprobacion: value });
             if (res.ok) {
               isCurrentTenidaDirty = true;
+              syncTrazadosAddButtonState();
             } else {
               showErrorModal("No se pudo actualizar el trazado", res.message || "Error al guardar la aprobación.", radio);
             }
@@ -4127,42 +4146,54 @@ export function createUIController(dom) {
           `Aprobado por Mayoría en trazado ${rowNum}`
         )
       );
+      radioOptions.appendChild(
+        makeRadio(
+          "bajo_mallate",
+          "Bajo Mallate",
+          "trazado-bajo-mallate",
+          `Bajo Mallate en trazado ${rowNum}`
+        )
+      );
       aprobadoGroup.appendChild(radioOptions);
-
-      const deleteBtn = document.createElement("button");
-      deleteBtn.type = "button";
-      deleteBtn.className = "btn-icon btn-icon-danger trazado-delete-btn";
-      deleteBtn.setAttribute("aria-label", `Eliminar trazado anterior ${rowNum}`);
-      deleteBtn.title = "Eliminar";
-      deleteBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
-
-      deleteBtn.addEventListener("click", () => {
-        const hasData = Boolean(item.fecha || item.aprobacion);
-        const doDelete = () => {
-          const res = deleteTrazadoAnterior(item.id);
-          if (res.ok) {
-            isCurrentTenidaDirty = true;
-            renderTrazadosAnteriores();
-          } else {
-            showErrorModal("No se pudo eliminar el trazado", res.message || "Error al eliminar el trazado.", deleteBtn);
-          }
-        };
-        if (!hasData) {
-          doDelete();
-          return;
-        }
-        openConfirmModal({
-          title: "¿Eliminar este trazado?",
-          message: "Se eliminarán la fecha y la aprobación registradas en esta fila.",
-          confirmLabel: "Eliminar",
-          confirmVariant: "danger",
-          onConfirm: doDelete,
-        });
-      });
 
       row.appendChild(dateGroup);
       row.appendChild(aprobadoGroup);
-      row.appendChild(deleteBtn);
+
+      if (index > 0) {
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn-icon btn-icon-danger trazado-delete-btn";
+        deleteBtn.setAttribute("aria-label", `Eliminar trazado anterior ${rowNum}`);
+        deleteBtn.title = "Eliminar";
+        deleteBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+
+        deleteBtn.addEventListener("click", () => {
+          const hasData = Boolean(item.fecha || item.aprobacion);
+          const doDelete = () => {
+            const res = deleteTrazadoAnterior(item.id);
+            if (res.ok) {
+              isCurrentTenidaDirty = true;
+              renderTrazadosAnteriores();
+            } else {
+              showErrorModal("No se pudo eliminar el trazado", res.message || "Error al eliminar el trazado.", deleteBtn);
+            }
+          };
+          if (!hasData) {
+            doDelete();
+            return;
+          }
+          openConfirmModal({
+            title: "¿Eliminar este trazado?",
+            message: "Se eliminarán la fecha y la aprobación registradas en esta fila.",
+            confirmLabel: "Eliminar",
+            confirmVariant: "danger",
+            onConfirm: doDelete,
+          });
+        });
+
+        row.appendChild(deleteBtn);
+      }
+
       trazadosList.appendChild(row);
     });
 
