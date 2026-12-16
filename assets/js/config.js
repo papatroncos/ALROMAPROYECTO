@@ -61,8 +61,8 @@ export const ATTENDANCE_GROUPS = [
   },
 ];
 
-export const VALID_NAME_REGEX = /^(?=.*\p{L})[\p{L}.∴_-]+(?:\s+[\p{L}.∴_-]+)*$/u;
-export const INVALID_CHAR_REGEX = /[^\p{L}\s.∴_-]/u;
+export const VALID_NAME_REGEX = /^[\p{L}\p{N}.:°∴_-]+(?:\s+[\p{L}\p{N}.:°∴_-]+)*$/u;
+export const INVALID_CHAR_REGEX = /[^\p{L}\p{N}\s.:°∴_-]/u;
 
 export const VALID_TENIDA_TIPO_REGEX = /^\p{L}+(?:\s+\p{L}+)*$/u;
 export const INVALID_TENIDA_TIPO_CHAR_REGEX = /[^\p{L}\s]/u;

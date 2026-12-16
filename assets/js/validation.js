@@ -62,7 +62,7 @@ export function validatePersonName(rawValue, registeredList, excludeId = null) {
   if (!VALID_NAME_REGEX.test(cleanName)) {
     return {
       ok: false,
-      message: "Solo se permiten letras, espacios, puntos, ∴, guiones y guiones bajos.",
+      message: "Solo se permiten letras, números, espacios y los símbolos . : - _ ° ∴",
     };
   }
   const key = normalizeKey(cleanName);
@@ -100,7 +100,7 @@ export function validateTenidaTipo(rawValue, existingList, excludeValue = null) 
   if (!VALID_TENIDA_TIPO_REGEX.test(clean)) {
     return {
       ok: false,
-      message: "Solo se permiten letras, espacios, puntos, ∴, guiones y guiones bajos.",
+      message: "Solo se permiten letras, números, espacios y los símbolos . : - _ ° ∴",
     };
   }
   const key = normalizeCatalogKey(clean);
