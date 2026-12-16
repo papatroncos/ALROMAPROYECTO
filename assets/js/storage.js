@@ -1,4 +1,5 @@
 import {
+  ATTENDANCE_GROUPS,
   DESIERTO_ID,
   MAX_S1_BOXES,
   ROLES,
@@ -221,26 +222,34 @@ export function loadState() {
       if (parsed.cargoAssignments !== undefined) cleaned = true;
     }
 
-    if (
-      parsed.attendanceDistribution &&
-      typeof parsed.attendanceDistribution === "object" &&
-      Array.isArray(parsed.attendanceDistribution.aa)
-    ) {
-      const seenAA = new Set();
-      state.attendanceDistribution = {
-        aa: parsed.attendanceDistribution.aa.filter((id) => {
-          if (typeof id !== "string" || !validIds.has(id) || seenAA.has(id)) {
-            cleaned = true;
-            return false;
-          }
-          seenAA.add(id);
-          return true;
-        }),
-      };
-    } else {
-      state.attendanceDistribution = { aa: [] };
-      if (parsed.attendanceDistribution !== undefined) cleaned = true;
-    }
+    const rawDist =
+      parsed.attendanceDistribution && typeof parsed.attendanceDistribution === "object"
+        ? parsed.attendanceDistribution
+        : {};
+    const sanitizedDist = {};
+    ATTENDANCE_GROUPS.forEach(({ key }) => {
+      const rawArr = rawDist[key];
+      if (!Array.isArray(rawArr)) {
+        sanitizedDist[key] = [];
+        if (rawArr !== undefined || parsed.attendanceDistribution !== undefined) cleaned = true;
+        return;
+      }
+      if (rawArr.includes(DESIERTO_ID)) {
+        sanitizedDist[key] = [DESIERTO_ID];
+        if (rawArr.length !== 1) cleaned = true;
+        return;
+      }
+      const seenGroup = new Set();
+      sanitizedDist[key] = rawArr.filter((id) => {
+        if (typeof id !== "string" || !validIds.has(id) || seenGroup.has(id)) {
+          cleaned = true;
+          return false;
+        }
+        seenGroup.add(id);
+        return true;
+      });
+    });
+    state.attendanceDistribution = sanitizedDist;
 
     if (Array.isArray(parsed.selectedIds)) {
       state.selectedIds = parsed.selectedIds.filter((id) => validIds.has(id));

@@ -1,3 +1,4 @@
+import { ATTENDANCE_GROUPS } from "./config.js";
 import { formatActaFecha } from "./pdf-template.js";
 
 export function buildWordFilename(snapshot) {
@@ -226,83 +227,84 @@ export function buildWordDocument(docx, snapshot, buffers) {
     })
   );
 
-  const aaEntries =
-    snapshot && snapshot.attendanceDistribution && Array.isArray(snapshot.attendanceDistribution.aa)
-      ? snapshot.attendanceDistribution.aa
-      : [];
-  const aaNames = aaEntries
-    .map((entry) => {
-      if (entry && typeof entry === "object" && typeof entry.personName === "string") {
-        return entry.personName.trim();
-      }
-      if (typeof entry === "string") {
-        return entry.trim();
-      }
-      return "";
-    })
-    .filter(Boolean);
-
-  const aaDisplayList = aaNames.length > 0 ? aaNames : ["______________________________"];
-  const aaRows = aaDisplayList.map(
-    (nameText, idx) =>
-      new TableRow({
-        cantSplit: true,
-        children: [
-          new TableCell({
-            borders: cellBorders,
-            width: { size: 2750, type: WidthType.DXA },
-            margins: { top: 20, bottom: 20, left: 0, right: 120 },
-            children: [
-              new Paragraph({
-                spacing: { before: idx === 0 ? 160 : 20, after: 20 },
-                children: [
-                  new TextRun({
-                    text: idx === 0 ? "En la Col∴ de AA∴:" : "",
-                    bold: idx === 0,
-                    size: 22,
-                    font: fontName,
-                  }),
-                ],
-              }),
-            ],
-          }),
-          new TableCell({
-            borders: cellBorders,
-            width: { size: 6888, type: WidthType.DXA },
-            margins: { top: 20, bottom: 20, left: 60, right: 0 },
-            children: [
-              new Paragraph({
-                spacing: { before: idx === 0 ? 160 : 20, after: 20 },
-                children: [
-                  new TextRun({
-                    text: nameText,
-                    size: 22,
-                    font: fontName,
-                  }),
-                ],
-              }),
-            ],
-          }),
-        ],
+  const distData = (snapshot && snapshot.attendanceDistribution) || {};
+  ATTENDANCE_GROUPS.forEach(({ key, label }) => {
+    const entries = Array.isArray(distData[key]) ? distData[key] : [];
+    const names = entries
+      .map((entry) => {
+        if (entry && typeof entry === "object") {
+          if (entry.isDesierto) return "Desierto.";
+          if (typeof entry.personName === "string") return entry.personName.trim();
+        }
+        if (typeof entry === "string") {
+          return entry.trim();
+        }
+        return "";
       })
-  );
+      .filter(Boolean);
 
-  children.push(
-    new Table({
-      width: { size: 9638, type: WidthType.DXA },
-      layout: TableLayoutType ? TableLayoutType.FIXED : undefined,
-      columnWidths: [2750, 6888],
-      borders: {
-        top: noBorder,
-        bottom: noBorder,
-        left: noBorder,
-        right: noBorder,
-        insideHorizontal: noBorder,
-        insideVertical: noBorder,
-      },
-      rows: aaRows,
-    })
-  );
+    const displayList = names.length > 0 ? names : ["______________________________"];
+    const groupRows = displayList.map(
+      (nameText, idx) =>
+        new TableRow({
+          cantSplit: true,
+          children: [
+            new TableCell({
+              borders: cellBorders,
+              width: { size: 2750, type: WidthType.DXA },
+              margins: { top: 20, bottom: 20, left: 0, right: 120 },
+              children: [
+                new Paragraph({
+                  spacing: { before: idx === 0 ? 160 : 20, after: 20 },
+                  children: [
+                    new TextRun({
+                      text: idx === 0 ? label : "",
+                      bold: idx === 0,
+                      size: 22,
+                      font: fontName,
+                    }),
+                  ],
+                }),
+              ],
+            }),
+            new TableCell({
+              borders: cellBorders,
+              width: { size: 6888, type: WidthType.DXA },
+              margins: { top: 20, bottom: 20, left: 60, right: 0 },
+              children: [
+                new Paragraph({
+                  spacing: { before: idx === 0 ? 160 : 20, after: 20 },
+                  children: [
+                    new TextRun({
+                      text: nameText,
+                      size: 22,
+                      font: fontName,
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        })
+    );
+
+    children.push(
+      new Table({
+        width: { size: 9638, type: WidthType.DXA },
+        layout: TableLayoutType ? TableLayoutType.FIXED : undefined,
+        columnWidths: [2750, 6888],
+        borders: {
+          top: noBorder,
+          bottom: noBorder,
+          left: noBorder,
+          right: noBorder,
+          insideHorizontal: noBorder,
+          insideVertical: noBorder,
+        },
+        rows: groupRows,
+      })
+    );
+  });
 
   const footers = {};
   if (buffers && buffers.footerBuffer) {

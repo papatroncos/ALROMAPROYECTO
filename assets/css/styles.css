@@ -1470,3 +1470,33 @@ input[type="number"].is-error {
 [hidden] {
   display: none !important;
 }
+
+.aa-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.aa-header-row .field-label {
+  margin-bottom: 0;
+}
+
+.btn-add-aa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.attendance-groups-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.attendance-group + .attendance-group {
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+}

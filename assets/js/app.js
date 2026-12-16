@@ -40,7 +40,7 @@ const dom = {
   s1SelectedCount: document.getElementById("s1-selected-count"),
   s1SelectedEmpty: document.getElementById("s1-selected-empty"),
   s1SelectedList: document.getElementById("s1-selected-list"),
-  aaDistributionList: document.getElementById("aa-distribution-list"),
+  attendanceGroupsContainer: document.getElementById("attendance-groups-container"),
   confirmModal: document.getElementById("confirm-modal"),
   confirmModalTitle: document.getElementById("confirm-modal-title"),
   confirmModalMessage: document.getElementById("confirm-modal-message"),

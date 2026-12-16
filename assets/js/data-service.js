@@ -1,7 +1,7 @@
 
 
-import { DESIERTO_ID, DESIERTO_LABEL, ROLES, VALID_GRADO_REGEX } from "./config.js";
-import { createDefaultTenida, createId, state } from "./state.js";
+import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, ROLES, VALID_GRADO_REGEX } from "./config.js";
+import { createDefaultAttendanceDistribution, createDefaultTenida, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
   isValidDateYYYYMMDD,
@@ -235,8 +235,14 @@ export function deletePerson(personId) {
   });
   state.s1SelectedIds = state.s1SelectedIds.filter((id) => id !== personId);
   delete state.cargoAssignments[personId];
-  if (state.attendanceDistribution && Array.isArray(state.attendanceDistribution.aa)) {
-    state.attendanceDistribution.aa = state.attendanceDistribution.aa.filter((id) => id !== personId);
+  if (state.attendanceDistribution && typeof state.attendanceDistribution === "object") {
+    ATTENDANCE_GROUPS.forEach(({ key }) => {
+      if (Array.isArray(state.attendanceDistribution[key])) {
+        state.attendanceDistribution[key] = state.attendanceDistribution[key].filter(
+          (id) => id !== personId
+        );
+      }
+    });
   }
   state.selectedIds = state.selectedIds.filter((id) => id !== personId);
   saveState();
@@ -382,6 +388,20 @@ export function buildCurrentTenidaSnapshot() {
       .filter(Boolean)
       .map((p) => ({ id: p.id, name: p.name }));
 
+  const snapshotDist = {};
+  ATTENDANCE_GROUPS.forEach(({ key }) => {
+    const rawArr = (state.attendanceDistribution && state.attendanceDistribution[key]) || [];
+    snapshotDist[key] = rawArr
+      .map((id) => {
+        if (id === DESIERTO_ID) {
+          return { isDesierto: true, personId: null, personName: DESIERTO_LABEL };
+        }
+        const p = personById.get(id);
+        return p ? { isDesierto: false, personId: p.id, personName: p.name } : null;
+      })
+      .filter(Boolean);
+  });
+
   return {
     id: createId(),
     numeroAsamblea: state.tenida.numeroAsamblea,
@@ -390,12 +410,7 @@ export function buildCurrentTenidaSnapshot() {
     gradoTrabajo: state.tenida.gradoTrabajo,
     apertura: state.tenida.apertura,
     asignaciones,
-    attendanceDistribution: {
-      aa: ((state.attendanceDistribution && state.attendanceDistribution.aa) || [])
-        .map((id) => personById.get(id))
-        .filter(Boolean)
-        .map((p) => ({ personId: p.id, personName: p.name })),
-    },
+    attendanceDistribution: snapshotDist,
     listaPaso1: mapSelectedList(state.s1SelectedIds),
     listaPaso2: mapSelectedList(state.selectedIds),
     creadoEn: nowIso,
@@ -449,7 +464,7 @@ export function resetCurrentTenida() {
     }
     return { role, personId: null };
   });
-  state.attendanceDistribution = { aa: [] };
+  state.attendanceDistribution = createDefaultAttendanceDistribution();
   state.selectedIds = [];
 }
 

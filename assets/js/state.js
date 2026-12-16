@@ -21,6 +21,10 @@ export function createDefaultSlots() {
   return ROLES.map((role) => ({ role, personId: null }));
 }
 
+export function createDefaultAttendanceDistribution() {
+  return { aa: [], cc: [], mm: [], oriente: [] };
+}
+
 export function createInitialState() {
   return {
     tenida: createDefaultTenida(),
@@ -35,7 +39,7 @@ export function createInitialState() {
 
     cargoAssignments: {},
     masterDesiertoRoles: [],
-    attendanceDistribution: { aa: [] },
+    attendanceDistribution: createDefaultAttendanceDistribution(),
 
     selectedIds: [],
 
@@ -55,7 +59,7 @@ export function replaceState(nextState) {
   state.s1SelectedIds = nextState.s1SelectedIds ?? [];
   state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
-  state.attendanceDistribution = nextState.attendanceDistribution ?? { aa: [] };
+  state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
   state.selectedIds = nextState.selectedIds ?? [];
   state.historialTenidas = nextState.historialTenidas ?? [];
 }
