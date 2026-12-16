@@ -306,6 +306,41 @@ export function buildWordDocument(docx, snapshot, buffers) {
     );
   });
 
+  const trazadosList = Array.isArray(data.trazadosAnteriores)
+    ? data.trazadosAnteriores.filter(
+        (item) =>
+          item &&
+          typeof item.fecha === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(item.fecha) &&
+          (item.aprobacion === "unanimidad" || item.aprobacion === "mayoria")
+      )
+    : [];
+
+  trazadosList.forEach((item, idx) => {
+    const [yyyy, mm, dd] = item.fecha.split("-");
+    const formattedFecha = `${dd}/${mm}/${yyyy}`;
+    const aprobText = item.aprobacion === "unanimidad" ? "Unanimidad" : "Mayoría";
+    children.push(
+      new Paragraph({
+        spacing: { before: idx === 0 ? 160 : 40, after: 40 },
+        children: [
+          new TextRun({
+            text: `TRAZADO DE LA TEN∴ ANTERIOR (${formattedFecha}):`,
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+          new TextRun({
+            text: ` Fue Aprobado por ${aprobText}.`,
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+  });
+
   const footers = {};
   if (buffers && buffers.footerBuffer) {
     footers.default = new Footer({

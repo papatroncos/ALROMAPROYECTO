@@ -40,6 +40,7 @@ export function createInitialState() {
     cargoAssignments: {},
     masterDesiertoRoles: [],
     attendanceDistribution: createDefaultAttendanceDistribution(),
+    trazadosAnteriores: [],
 
     selectedIds: [],
 
@@ -60,6 +61,7 @@ export function replaceState(nextState) {
   state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
   state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
+  state.trazadosAnteriores = nextState.trazadosAnteriores ?? [];
   state.selectedIds = nextState.selectedIds ?? [];
   state.historialTenidas = nextState.historialTenidas ?? [];
 }

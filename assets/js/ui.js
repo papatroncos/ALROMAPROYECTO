@@ -6,18 +6,21 @@ import {
   INVALID_GRADO_CHAR_REGEX,
   INVALID_TENIDA_TIPO_CHAR_REGEX,
   MAX_S1_BOXES,
+  MAX_TRAZADOS_ANTERIORES,
   VALID_NAME_REGEX,
 } from "./config.js";
 import {
   addCustomRole,
   addGradoTrabajo,
   addTenidaTipo,
+  addTrazadoAnterior,
   createNewTenida,
   deleteCustomRole,
   deleteGradoTrabajo,
   deletePerson,
   deleteSavedActa,
   deleteTenidaTipo,
+  deleteTrazadoAnterior,
   getAppState,
   getGradosTrabajo,
   getPeople,
@@ -33,6 +36,7 @@ import {
   updatePerson,
   updateTenidaField,
   updateTenidaTipo,
+  updateTrazadoAnterior,
 } from "./data-service.js";
 import {
   convertCeremonialSymbols,
@@ -193,6 +197,10 @@ export function createUIController(dom) {
     s1SelectedEmpty,
     s1SelectedList,
     attendanceGroupsContainer,
+    btnAddTrazado,
+    trazadosLimitNote,
+    trazadosEmpty,
+    trazadosList,
     confirmModal,
     confirmModalTitle,
     confirmModalMessage,
@@ -1606,9 +1614,11 @@ export function createUIController(dom) {
         if (targetField) targetField.focus();
         return;
       }
+      if (!validateTrazadosAnteriores()) return;
       const saved = saveCurrentActa(editingHistoryId || lastSavedHistoryId);
       if (!saved.ok) return;
     }
+    if (!validateTrazadosAnteriores()) return;
 
     const res = createNewTenida();
     if (!res.ok) return;
@@ -1853,6 +1863,7 @@ export function createUIController(dom) {
         if (targetField) targetField.focus();
         return;
       }
+      if (!validateTrazadosAnteriores()) return;
 
       isSavingActa = true;
       btnGuardarActa.disabled = true;
@@ -1900,6 +1911,7 @@ export function createUIController(dom) {
   }
 
   btnGenerarWord.addEventListener("click", async () => {
+    if (!validateTrazadosAnteriores()) return;
     const res = await generateTenidaWord();
     if (!res.ok) {
       const fieldMap = {
@@ -2947,6 +2959,35 @@ export function createUIController(dom) {
     });
     viewActaModalBody.appendChild(ul);
 
+    const trazadosTitle = document.createElement("h4");
+    trazadosTitle.className = "view-acta-section-title";
+    trazadosTitle.textContent = "TRAZADOS ANTERIORES";
+    viewActaModalBody.appendChild(trazadosTitle);
+
+    const actaTrazados = Array.isArray(acta.trazadosAnteriores) ? acta.trazadosAnteriores : [];
+    if (actaTrazados.length === 0) {
+      const emptyTrazados = document.createElement("p");
+      emptyTrazados.className = "view-acta-text";
+      emptyTrazados.textContent = "Sin trazados anteriores registrados.";
+      viewActaModalBody.appendChild(emptyTrazados);
+    } else {
+      const trazadosUl = document.createElement("ul");
+      trazadosUl.className = "view-acta-list";
+      actaTrazados.forEach((t) => {
+        const li = document.createElement("li");
+        const fechaDisp = t.fecha ? isoToDisplayDate(t.fecha) : "—";
+        const aprobDisp =
+          t.aprobacion === "unanimidad"
+            ? "Unanimidad"
+            : t.aprobacion === "mayoria"
+              ? "Mayoría"
+              : "—";
+        li.textContent = `${fechaDisp} — ${aprobDisp}`;
+        trazadosUl.appendChild(li);
+      });
+      viewActaModalBody.appendChild(trazadosUl);
+    }
+
     viewActaModal.hidden = false;
     if (viewActaModalOk) viewActaModalOk.focus();
   }
@@ -2977,6 +3018,13 @@ export function createUIController(dom) {
       }
       return { role: item.role, personId: null };
     });
+    state.trazadosAnteriores = Array.isArray(acta.trazadosAnteriores)
+      ? acta.trazadosAnteriores.map((item) => ({
+          id: item.id || `trazado_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          fecha: item.fecha || "",
+          aprobacion: item.aprobacion || "",
+        }))
+      : [];
     renderAll();
     if (typeof switchViewHandler === "function") {
       switchViewHandler("acta");
@@ -3835,11 +3883,313 @@ export function createUIController(dom) {
     });
   }
 
+  function validateTrazadosAnteriores() {
+    const list = Array.isArray(state.trazadosAnteriores) ? state.trazadosAnteriores : [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (!item.fecha || !/^\d{4}-\d{2}-\d{2}$/.test(item.fecha)) {
+        switchView("acta");
+        const focusTarget = document.getElementById(`trazado-fecha-${item.id}`);
+        showErrorModal(
+          "Trazado incompleto",
+          "Completa la fecha del trazado anterior.",
+          focusTarget
+        );
+        return false;
+      }
+      if (item.aprobacion !== "unanimidad" && item.aprobacion !== "mayoria") {
+        switchView("acta");
+        const focusTarget = document.getElementById(`trazado-unanimidad-${item.id}`);
+        showErrorModal(
+          "Trazado incompleto",
+          "Selecciona si el trazado fue aprobado por Unanimidad o Mayoría.",
+          focusTarget
+        );
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function renderTrazadosAnteriores(focusId = null) {
+    if (!trazadosList) return;
+    trazadosList.innerHTML = "";
+    const list = Array.isArray(state.trazadosAnteriores) ? state.trazadosAnteriores : [];
+    const atLimit = list.length >= MAX_TRAZADOS_ANTERIORES;
+
+    if (trazadosEmpty) trazadosEmpty.hidden = list.length > 0;
+    trazadosList.hidden = list.length === 0;
+    if (btnAddTrazado) btnAddTrazado.hidden = atLimit;
+    if (trazadosLimitNote) trazadosLimitNote.hidden = !atLimit;
+
+    list.forEach((item, index) => {
+      const rowNum = index + 1;
+      const row = document.createElement("div");
+      row.className = "trazado-row";
+      row.dataset.trazadoId = item.id;
+
+      const dateGroup = document.createElement("div");
+      dateGroup.className = "trazado-field-group trazado-date-group";
+
+      const dateLabel = document.createElement("label");
+      dateLabel.className = "trazado-field-label";
+      dateLabel.htmlFor = `trazado-fecha-${item.id}`;
+      dateLabel.textContent = "FECHA";
+
+      const dateWrap = document.createElement("div");
+      dateWrap.className = "date-input-wrapper";
+
+      const dateInput = document.createElement("input");
+      dateInput.type = "text";
+      dateInput.id = `trazado-fecha-${item.id}`;
+      dateInput.className = "combo-input";
+      dateInput.inputMode = "numeric";
+      dateInput.maxLength = 10;
+      dateInput.placeholder = "dd/mm/aaaa";
+      dateInput.autocomplete = "off";
+      dateInput.setAttribute("aria-label", `Fecha del trazado anterior ${rowNum}`);
+      dateInput.value = item.fecha ? isoToDisplayDate(item.fecha) : "";
+
+      const pickerInput = document.createElement("input");
+      pickerInput.type = "date";
+      pickerInput.id = `trazado-fecha-picker-${item.id}`;
+      pickerInput.className = "sr-only-date-input";
+      pickerInput.min = "1000-01-01";
+      pickerInput.max = "9999-12-31";
+      pickerInput.tabIndex = -1;
+      pickerInput.setAttribute("aria-hidden", "true");
+      pickerInput.value = item.fecha || "";
+
+      const calBtn = document.createElement("button");
+      calBtn.type = "button";
+      calBtn.className = "combo-toggle date-picker-btn";
+      calBtn.title = "Seleccionar fecha del trazado";
+      calBtn.setAttribute("aria-label", `Seleccionar fecha del trazado anterior ${rowNum}`);
+      calBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+
+      calBtn.addEventListener("click", () => {
+        if (typeof pickerInput.showPicker === "function") {
+          try {
+            pickerInput.showPicker();
+            return;
+          } catch (_) {}
+        }
+        pickerInput.focus();
+        pickerInput.click();
+      });
+
+      pickerInput.addEventListener("change", () => {
+        const val = pickerInput.value;
+        if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+          const res = updateTrazadoAnterior(item.id, { fecha: val });
+          if (res.ok) {
+            dateInput.value = isoToDisplayDate(val);
+            isCurrentTenidaDirty = true;
+          }
+        }
+      });
+
+      dateInput.addEventListener("input", () => {
+        const prevPos = dateInput.selectionStart ?? dateInput.value.length;
+        const digitsBefore = dateInput.value.slice(0, prevPos).replace(/\D/g, "").length;
+        const formatted = formatDateDigits(dateInput.value);
+        if (dateInput.value !== formatted) {
+          dateInput.value = formatted;
+          let nextPos = 0;
+          let seen = 0;
+          while (nextPos < formatted.length && seen < digitsBefore) {
+            if (/\d/.test(formatted[nextPos])) seen++;
+            nextPos++;
+          }
+          if (formatted[nextPos] === "/" && digitsBefore > 0 && seen === digitsBefore) {
+            nextPos++;
+          }
+          dateInput.setSelectionRange(nextPos, nextPos);
+        }
+        if (formatted.length === 10) {
+          const iso = parseDisplayDateToIso(formatted);
+          if (iso) {
+            const res = updateTrazadoAnterior(item.id, { fecha: iso });
+            if (res.ok) {
+              pickerInput.value = iso;
+              isCurrentTenidaDirty = true;
+            }
+          }
+        } else if (formatted === "") {
+          const res = updateTrazadoAnterior(item.id, { fecha: "" });
+          if (res.ok) {
+            pickerInput.value = "";
+            isCurrentTenidaDirty = true;
+          }
+        }
+      });
+
+      const commitTrazadoDate = () => {
+        const raw = dateInput.value.trim();
+        if (!raw) {
+          const res = updateTrazadoAnterior(item.id, { fecha: "" });
+          if (res.ok) {
+            pickerInput.value = "";
+            isCurrentTenidaDirty = true;
+          }
+          return;
+        }
+        const iso = parseDisplayDateToIso(raw);
+        if (!iso) {
+          showErrorModal(
+            "Fecha inválida",
+            "Ingresa una fecha válida en formato dd/mm/aaaa (ejemplo: 20/10/2026).",
+            dateInput
+          );
+          return;
+        }
+        const res = updateTrazadoAnterior(item.id, { fecha: iso });
+        if (res.ok) {
+          pickerInput.value = iso;
+          dateInput.value = isoToDisplayDate(iso);
+          isCurrentTenidaDirty = true;
+        } else {
+          showErrorModal("No se pudo actualizar el trazado", res.message || "Error al guardar la fecha.", dateInput);
+        }
+      };
+
+      dateInput.addEventListener("blur", commitTrazadoDate);
+      dateInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commitTrazadoDate();
+        }
+      });
+
+      dateWrap.appendChild(dateInput);
+      dateWrap.appendChild(calBtn);
+      dateWrap.appendChild(pickerInput);
+      dateGroup.appendChild(dateLabel);
+      dateGroup.appendChild(dateWrap);
+
+      const aprobadoGroup = document.createElement("fieldset");
+      aprobadoGroup.className = "trazado-field-group trazado-aprobado-group";
+
+      const legend = document.createElement("legend");
+      legend.className = "trazado-field-label";
+      legend.textContent = "APROBADO";
+      aprobadoGroup.appendChild(legend);
+
+      const radioOptions = document.createElement("div");
+      radioOptions.className = "trazado-radio-options";
+
+      const radioName = `aprobacion-${item.id}`;
+
+      const makeRadio = (value, labelText, idPrefix, ariaLabel) => {
+        const label = document.createElement("label");
+        label.className = "trazado-radio-label";
+
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.id = `${idPrefix}-${item.id}`;
+        radio.name = radioName;
+        radio.value = value;
+        radio.checked = item.aprobacion === value;
+        radio.setAttribute("aria-label", ariaLabel);
+
+        radio.addEventListener("change", () => {
+          if (radio.checked) {
+            const res = updateTrazadoAnterior(item.id, { aprobacion: value });
+            if (res.ok) {
+              isCurrentTenidaDirty = true;
+            } else {
+              showErrorModal("No se pudo actualizar el trazado", res.message || "Error al guardar la aprobación.", radio);
+            }
+          }
+        });
+
+        const span = document.createElement("span");
+        span.textContent = labelText;
+
+        label.appendChild(radio);
+        label.appendChild(span);
+        return label;
+      };
+
+      radioOptions.appendChild(
+        makeRadio(
+          "unanimidad",
+          "Unanimidad",
+          "trazado-unanimidad",
+          `Aprobado por Unanimidad en trazado ${rowNum}`
+        )
+      );
+      radioOptions.appendChild(
+        makeRadio(
+          "mayoria",
+          "Mayoría",
+          "trazado-mayoria",
+          `Aprobado por Mayoría en trazado ${rowNum}`
+        )
+      );
+      aprobadoGroup.appendChild(radioOptions);
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "btn-icon btn-icon-danger trazado-delete-btn";
+      deleteBtn.setAttribute("aria-label", `Eliminar trazado anterior ${rowNum}`);
+      deleteBtn.title = "Eliminar";
+      deleteBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+
+      deleteBtn.addEventListener("click", () => {
+        const hasData = Boolean(item.fecha || item.aprobacion);
+        const doDelete = () => {
+          const res = deleteTrazadoAnterior(item.id);
+          if (res.ok) {
+            isCurrentTenidaDirty = true;
+            renderTrazadosAnteriores();
+          } else {
+            showErrorModal("No se pudo eliminar el trazado", res.message || "Error al eliminar el trazado.", deleteBtn);
+          }
+        };
+        if (!hasData) {
+          doDelete();
+          return;
+        }
+        openConfirmModal({
+          title: "¿Eliminar este trazado?",
+          message: "Se eliminarán la fecha y la aprobación registradas en esta fila.",
+          confirmLabel: "Eliminar",
+          confirmVariant: "danger",
+          onConfirm: doDelete,
+        });
+      });
+
+      row.appendChild(dateGroup);
+      row.appendChild(aprobadoGroup);
+      row.appendChild(deleteBtn);
+      trazadosList.appendChild(row);
+    });
+
+    if (focusId) {
+      const target = document.getElementById(`trazado-fecha-${focusId}`);
+      if (target) target.focus();
+    }
+  }
+
+  if (btnAddTrazado) {
+    btnAddTrazado.addEventListener("click", () => {
+      const result = addTrazadoAnterior();
+      if (!result.ok) {
+        showErrorModal("No se pudo añadir el trazado", result.message || "Error al añadir el trazado.", btnAddTrazado);
+        return;
+      }
+      isCurrentTenidaDirty = true;
+      renderTrazadosAnteriores(result.trazado.id);
+    });
+  }
+
   function renderAll() {
     updateEditingActaUI();
     renderTenida();
     renderSection1();
     renderAttendanceDistribution();
+    renderTrazadosAnteriores();
     renderHistoryList();
     s1ComboControllers.forEach((ctrl) => ctrl.syncAvailability());
   }

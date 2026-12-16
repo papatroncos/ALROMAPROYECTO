@@ -69,3 +69,5 @@ export const INVALID_TENIDA_TIPO_CHAR_REGEX = /[^\p{L}\s]/u;
 
 export const VALID_GRADO_REGEX = /^[\p{L}\p{N}.-]+(?:\s+[\p{L}\p{N}.-]+)*$/u;
 export const INVALID_GRADO_CHAR_REGEX = /[^\p{L}\p{N}\s.-]/u;
+
+export const MAX_TRAZADOS_ANTERIORES = 4;

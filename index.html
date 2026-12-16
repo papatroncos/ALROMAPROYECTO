@@ -294,13 +294,20 @@
     </section>
 
       <section class="card" aria-labelledby="distribucion-title">
-        <div class="card-header" style="margin-bottom: 6px;">
-          <h3 class="card-title" id="distribucion-title">DISTRIBUCIÓN DE ASISTENTES</h3>
+        <div class="card-header">
+          <h3 class="card-title" id="distribucion-title">ASISTENTES</h3>
         </div>
-        <p class="view-subtitle" style="margin-bottom: 14px;">
-          Organiza a las personas que se ubicarán en cada sección ceremonial.
-        </p>
         <div id="attendance-groups-container" class="attendance-groups-container"></div>
+      </section>
+
+      <section class="card" aria-labelledby="trazados-title">
+        <div class="card-header trazados-header">
+          <h3 class="card-title" id="trazados-title">TRAZADO DE LA TEN∴ ANTERIOR</h3>
+          <button type="button" id="btn-add-trazado" class="btn btn-outline btn-sm" title="Añadir aprobación del trazado anterior" aria-label="Añadir aprobación del trazado anterior">+ Añadir aprobación</button>
+          <span id="trazados-limit-note" class="counter-pill" hidden>Máximo de 4 aprobaciones alcanzado.</span>
+        </div>
+        <div id="trazados-empty" class="empty-state">No hay aprobaciones añadidas.</div>
+        <div id="trazados-list" class="trazados-list" hidden></div>
       </section>
     </div>
 

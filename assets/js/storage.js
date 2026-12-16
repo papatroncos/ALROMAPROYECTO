@@ -8,7 +8,7 @@ import {
   VALID_NAME_REGEX,
   VALID_TENIDA_TIPO_REGEX,
 } from "./config.js";
-import { createDefaultCatalogs, createDefaultSlots, state } from "./state.js";
+import { createDefaultCatalogs, createDefaultSlots, createId, state } from "./state.js";
 import {
   normalizeDisplay,
   normalizeKey,
@@ -33,6 +33,7 @@ export function saveState() {
         cargoAssignments: state.cargoAssignments,
         masterDesiertoRoles: state.masterDesiertoRoles,
         attendanceDistribution: state.attendanceDistribution,
+        trazadosAnteriores: state.trazadosAnteriores,
         selectedIds: state.selectedIds,
       })
     );
@@ -250,6 +251,24 @@ export function loadState() {
       });
     });
     state.attendanceDistribution = sanitizedDist;
+
+    state.trazadosAnteriores = Array.isArray(parsed.trazadosAnteriores)
+      ? parsed.trazadosAnteriores
+          .filter((item) => item && typeof item === "object")
+          .map((item) => {
+            const rawId = typeof item.id === "string" ? item.id.trim() : "";
+            const rawFecha = typeof item.fecha === "string" ? item.fecha.trim() : "";
+            const validFecha = /^\d{4}-\d{2}-\d{2}$/.test(rawFecha) ? rawFecha : "";
+            const rawAprob = typeof item.aprobacion === "string" ? item.aprobacion.trim() : "";
+            const validAprob = rawAprob === "unanimidad" || rawAprob === "mayoria" ? rawAprob : "";
+            if (!rawId || rawFecha !== validFecha || rawAprob !== validAprob) cleaned = true;
+            return {
+              id: rawId || createId(),
+              fecha: validFecha,
+              aprobacion: validAprob,
+            };
+          })
+      : [];
 
     if (Array.isArray(parsed.selectedIds)) {
       state.selectedIds = parsed.selectedIds.filter((id) => validIds.has(id));

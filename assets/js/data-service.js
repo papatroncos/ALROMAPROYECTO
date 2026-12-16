@@ -1,6 +1,6 @@
 
 
-import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, ROLES, VALID_GRADO_REGEX } from "./config.js";
+import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TRAZADOS_ANTERIORES, ROLES, VALID_GRADO_REGEX } from "./config.js";
 import { createDefaultAttendanceDistribution, createDefaultTenida, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
@@ -411,6 +411,11 @@ export function buildCurrentTenidaSnapshot() {
     apertura: state.tenida.apertura,
     asignaciones,
     attendanceDistribution: snapshotDist,
+    trazadosAnteriores: (state.trazadosAnteriores || []).map((item) => ({
+      id: item.id,
+      fecha: item.fecha,
+      aprobacion: item.aprobacion,
+    })),
     listaPaso1: mapSelectedList(state.s1SelectedIds),
     listaPaso2: mapSelectedList(state.selectedIds),
     creadoEn: nowIso,
@@ -465,6 +470,7 @@ export function resetCurrentTenida() {
     return { role, personId: null };
   });
   state.attendanceDistribution = createDefaultAttendanceDistribution();
+  state.trazadosAnteriores = [];
   state.selectedIds = [];
 }
 
@@ -507,6 +513,66 @@ export function deleteSavedActa(actaId) {
 
 export function createNewTenida() {
   resetCurrentTenida();
+  saveState();
+  return { ok: true };
+}
+
+export function addTrazadoAnterior() {
+  if (!Array.isArray(state.trazadosAnteriores)) {
+    state.trazadosAnteriores = [];
+  }
+  if (state.trazadosAnteriores.length >= MAX_TRAZADOS_ANTERIORES) {
+    return {
+      ok: false,
+      message: `Solo se permiten hasta ${MAX_TRAZADOS_ANTERIORES} aprobaciones.`,
+    };
+  }
+  const trazado = {
+    id: createId(),
+    fecha: "",
+    aprobacion: "",
+  };
+  state.trazadosAnteriores.push(trazado);
+  saveState();
+  return { ok: true, trazado };
+}
+
+export function updateTrazadoAnterior(id, changes = {}) {
+  const list = Array.isArray(state.trazadosAnteriores) ? state.trazadosAnteriores : [];
+  const trazado = list.find((item) => item.id === id);
+  if (!trazado) {
+    return { ok: false, message: "No se encontró el trazado." };
+  }
+
+  if (Object.hasOwn(changes, "fecha")) {
+    const nextFecha = typeof changes.fecha === "string" ? changes.fecha.trim() : "";
+    if (nextFecha !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(nextFecha)) {
+      return { ok: false, message: "Fecha de trazado inválida." };
+    }
+    trazado.fecha = nextFecha;
+  }
+
+  if (Object.hasOwn(changes, "aprobacion")) {
+    const nextAprob = typeof changes.aprobacion === "string" ? changes.aprobacion.trim() : "";
+    if (nextAprob !== "" && nextAprob !== "unanimidad" && nextAprob !== "mayoria") {
+      return { ok: false, message: "Aprobación de trazado inválida." };
+    }
+    trazado.aprobacion = nextAprob;
+  }
+
+  saveState();
+  return { ok: true, trazado };
+}
+
+export function deleteTrazadoAnterior(id) {
+  if (!Array.isArray(state.trazadosAnteriores)) {
+    return { ok: false, message: "No se encontró el trazado." };
+  }
+  const index = state.trazadosAnteriores.findIndex((item) => item.id === id);
+  if (index === -1) {
+    return { ok: false, message: "No se encontró el trazado." };
+  }
+  state.trazadosAnteriores.splice(index, 1);
   saveState();
   return { ok: true };
 }
