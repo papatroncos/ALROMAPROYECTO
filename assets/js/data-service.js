@@ -523,6 +523,12 @@ export function addTrazadoAnterior() {
   if (!Array.isArray(state.trazadosAnteriores)) {
     state.trazadosAnteriores = [];
   }
+  if (state.bajoMallete === true) {
+    return {
+      ok: false,
+      message: "Desactiva Bajo Mallete para añadir actas.",
+    };
+  }
   if (state.trazadosAnteriores.length >= MAX_TRAZADOS_ANTERIORES) {
     return {
       ok: false,
@@ -580,8 +586,15 @@ export function deleteTrazadoAnterior(id) {
   return { ok: true };
 }
 
-export function toggleBajoMallete() {
-  state.bajoMallete = true;
+export function setBajoMallete(nextValue) {
+  const list = Array.isArray(state.trazadosAnteriores) ? state.trazadosAnteriores : [];
+  if (list.length > 0) {
+    return {
+      ok: false,
+      message: "Elimina las actas para cambiar Bajo Mallete.",
+    };
+  }
+  state.bajoMallete = Boolean(nextValue);
   saveState();
-  return { ok: true, bajoMallete: true };
+  return { ok: true, bajoMallete: state.bajoMallete };
 }

@@ -43,6 +43,7 @@ const dom = {
   attendanceGroupsContainer: document.getElementById("attendance-groups-container"),
   btnAddTrazado: document.getElementById("btn-add-trazado"),
   btnBajoMallete: document.getElementById("btn-bajo-mallete"),
+  toggleBajoMalleteEl: document.getElementById("toggle-bajo-mallete"),
   trazadosLimitNote: document.getElementById("trazados-limit-note"),
   trazadosEmpty: document.getElementById("trazados-empty"),
   trazadosList: document.getElementById("trazados-list"),

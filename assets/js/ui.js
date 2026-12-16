@@ -37,7 +37,7 @@ import {
   updateTenidaField,
   updateTenidaTipo,
   updateTrazadoAnterior,
-  toggleBajoMallete,
+  setBajoMallete,
 } from "./data-service.js";
 import {
   convertCeremonialSymbols,
@@ -200,6 +200,7 @@ export function createUIController(dom) {
     attendanceGroupsContainer,
     btnAddTrazado,
     btnBajoMallete,
+    toggleBajoMalleteEl,
     trazadosLimitNote,
     trazadosEmpty,
     trazadosList,
@@ -3925,26 +3926,28 @@ export function createUIController(dom) {
   }
 
   function syncTrazadosAddButtonState() {
-    const list = Array.isArray(state.trazadosAnteriores) ? state.trazadosAnteriores : [];
-    const atLimit = list.length >= MAX_TRAZADOS_ANTERIORES;
-    if (btnBajoMallete) {
-    btnBajoMallete.addEventListener("click", () => {
-      toggleBajoMallete();
-      isCurrentTenidaDirty = true;
-      renderTrazadosAnteriores();
-    });
-  }
+    const trazados = Array.isArray(state.trazadosAnteriores)
+      ? state.trazadosAnteriores
+      : [];
+    const hasActas = trazados.length > 0;
+    const maxActasReached = trazados.length >= MAX_TRAZADOS_ANTERIORES;
+    const bajoMalleteActivo = state.bajoMallete === true;
 
-  if (btnAddTrazado) {
-      btnAddTrazado.disabled = atLimit;
+    if (btnAddTrazado) {
+      btnAddTrazado.disabled = bajoMalleteActivo || maxActasReached;
+      btnAddTrazado.classList.toggle("is-active", hasActas);
     }
     if (btnBajoMallete) {
-      const isActive = Boolean(state.bajoMallete);
-      btnBajoMallete.setAttribute("aria-pressed", isActive ? "true" : "false");
-      btnBajoMallete.classList.toggle("is-active", isActive);
+      btnBajoMallete.classList.toggle("is-active", bajoMalleteActivo);
+      btnBajoMallete.setAttribute("aria-pressed", String(bajoMalleteActivo));
+      btnBajoMallete.disabled = hasActas;
+    }
+    if (toggleBajoMalleteEl) {
+      toggleBajoMalleteEl.checked = bajoMalleteActivo;
+      toggleBajoMalleteEl.disabled = hasActas;
     }
     if (trazadosLimitNote) {
-      trazadosLimitNote.hidden = !atLimit;
+      trazadosLimitNote.hidden = !maxActasReached;
     }
   }
 
@@ -4212,6 +4215,26 @@ export function createUIController(dom) {
       toggleBajoMallete();
       isCurrentTenidaDirty = true;
       renderTrazadosAnteriores();
+    });
+  }
+
+  if (btnBajoMallete) {
+    btnBajoMallete.addEventListener("click", () => {
+      const res = setBajoMallete(!(state.bajoMallete === true));
+      if (res.ok) {
+        isCurrentTenidaDirty = true;
+        syncTrazadosAddButtonState();
+      }
+    });
+  }
+
+  if (toggleBajoMalleteEl) {
+    toggleBajoMalleteEl.addEventListener("change", () => {
+      const res = setBajoMallete(toggleBajoMalleteEl.checked);
+      if (res.ok) {
+        isCurrentTenidaDirty = true;
+      }
+      syncTrazadosAddButtonState();
     });
   }
 
