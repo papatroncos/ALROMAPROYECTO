@@ -444,12 +444,44 @@ export function resetCurrentTenida() {
 }
 
 
-export function createNewTenida() {
-  const archived = hasCurrentTenidaData();
-  if (archived) {
-    archiveCurrentTenida();
+export function saveCurrentActa(editingHistoryId = null) {
+  const snapshot = buildCurrentTenidaSnapshot();
+  if (editingHistoryId) {
+    const idx = state.historialTenidas.findIndex((item) => item && item.id === editingHistoryId);
+    if (idx !== -1) {
+      const existing = state.historialTenidas[idx];
+      const preservedCreated = existing.creadoEn || existing.createdAt || snapshot.creadoEn;
+      state.historialTenidas[idx] = {
+        ...snapshot,
+        id: existing.id,
+        creadoEn: preservedCreated,
+        createdAt: preservedCreated,
+        actualizadoEn: snapshot.actualizadoEn,
+        updatedAt: snapshot.actualizadoEn,
+      };
+      saveState();
+      return { ok: true, id: existing.id, isEdit: true };
+    }
   }
+  snapshot.createdAt = snapshot.creadoEn;
+  snapshot.updatedAt = snapshot.actualizadoEn;
+  state.historialTenidas.push(snapshot);
+  saveState();
+  return { ok: true, id: snapshot.id, isEdit: false };
+}
+
+export function deleteSavedActa(actaId) {
+  const prevLen = state.historialTenidas.length;
+  state.historialTenidas = state.historialTenidas.filter((item) => item && item.id !== actaId);
+  if (state.historialTenidas.length === prevLen) {
+    return { ok: false };
+  }
+  saveState();
+  return { ok: true };
+}
+
+export function createNewTenida() {
   resetCurrentTenida();
   saveState();
-  return { ok: true, archived };
+  return { ok: true };
 }

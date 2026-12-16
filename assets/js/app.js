@@ -2,8 +2,22 @@ import { initializeData, updateTenidaField } from "./data-service.js";
 import { createUIController } from "./ui.js";
 
 const dom = {
-  btnGenerarPdf: document.getElementById("btn-generar-pdf"),
+  btnGuardarActa: document.getElementById("btn-guardar-acta"),
+  btnCancelarEdicion: document.getElementById("btn-cancelar-edicion"),
+  btnGenerarWord: document.getElementById("btn-generar-word"),
   btnNuevaTenida: document.getElementById("btn-nueva-tenida"),
+  editingActaBanner: document.getElementById("editing-acta-banner"),
+  editingActaBannerText: document.getElementById("editing-acta-banner-text"),
+  sidebarPendingBadge: document.getElementById("sidebar-pending-badge"),
+  btnInsertTherefore: document.getElementById("btn-insert-therefore"),
+  historyCount: document.getElementById("history-count"),
+  historyEmpty: document.getElementById("history-empty"),
+  historyList: document.getElementById("history-list"),
+  viewActaModal: document.getElementById("view-acta-modal"),
+  viewActaModalTitle: document.getElementById("view-acta-modal-title"),
+  viewActaModalBody: document.getElementById("view-acta-modal-body"),
+  viewActaModalClose: document.getElementById("view-acta-modal-close"),
+  viewActaModalOk: document.getElementById("view-acta-modal-ok"),
   tenidaNumeroEl: document.getElementById("tenida-numero"),
   tenidaTipoWrapper: document.getElementById("tenida-tipo-wrapper"),
   tenidaTipoEl: document.getElementById("tenida-tipo"),
@@ -39,5 +53,83 @@ document.addEventListener("click", (e) => {
   ui.handleDocumentClick(e.target);
 });
 
+const subnavEl = document.querySelector(".subnav");
+const subnavTabs = Array.from(document.querySelectorAll(".subnav-tab"));
+const viewPanels = {
+  acta: document.getElementById("view-acta"),
+  plantilla: document.getElementById("view-plantilla"),
+  actas: document.getElementById("view-actas"),
+};
+const pageHeaderActions = document.querySelector(".page-header-actions");
+
+const viewTitleEl = document.getElementById("view-title");
+const viewSubtitleEl = document.getElementById("view-subtitle");
+const VIEW_META = {
+  acta: {
+    title: "Creación de acta",
+    subtitle: "Completa los datos y cargos correspondientes a la tenida.",
+  },
+  plantilla: {
+    title: "Plantilla maestra de cargos",
+    subtitle: "Define los titulares que servirán como base para nuevas tenidas.",
+  },
+  actas: {
+    title: "Actas guardadas",
+    subtitle: "Consulta, edita o vuelve a generar documentos anteriores.",
+  },
+};
+
+function setActiveView(viewName) {
+  ui.closeAllMenus();
+  subnavTabs.forEach((tab) => {
+    const isActive = tab.dataset.view === viewName;
+    tab.classList.toggle("is-active", isActive);
+    tab.setAttribute("aria-selected", isActive ? "true" : "false");
+    tab.setAttribute("tabindex", isActive ? "0" : "-1");
+  });
+  Object.entries(viewPanels).forEach(([key, panel]) => {
+    if (panel) {
+      panel.hidden = key !== viewName;
+    }
+  });
+  if (viewTitleEl && VIEW_META[viewName]) {
+    viewTitleEl.textContent = VIEW_META[viewName].title;
+  }
+  if (viewSubtitleEl && VIEW_META[viewName]) {
+    viewSubtitleEl.textContent = VIEW_META[viewName].subtitle;
+  }
+}
+
+ui.setSwitchViewHandler(setActiveView);
+
+if (subnavEl) {
+  subnavEl.addEventListener("click", (e) => {
+    const tab = e.target.closest(".subnav-tab");
+    if (!tab || !tab.dataset.view) return;
+    setActiveView(tab.dataset.view);
+  });
+
+  subnavEl.addEventListener("keydown", (e) => {
+    const currentIdx = subnavTabs.indexOf(document.activeElement);
+    if (currentIdx === -1) return;
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextIdx = (currentIdx + 1) % subnavTabs.length;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextIdx = (currentIdx - 1 + subnavTabs.length) % subnavTabs.length;
+    } else if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = subnavTabs.length - 1;
+    }
+    if (nextIdx !== -1) {
+      e.preventDefault();
+      subnavTabs[nextIdx].focus();
+      setActiveView(subnavTabs[nextIdx].dataset.view);
+    }
+  });
+}
+
 initializeData();
 ui.renderAll();
+setActiveView("acta");

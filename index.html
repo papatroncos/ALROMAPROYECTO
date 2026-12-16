@@ -8,17 +8,101 @@
   <link rel="stylesheet" href="./assets/css/styles.css" />
 </head>
 <body>
-  <main class="container">
-    <header class="page-header">
-      <div class="page-header-row">
-        <h1>Gestión de Tenidas y Cargos</h1>
-        <div class="page-header-actions">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="sidebar-brand">
+        <h1 class="sidebar-title">Gestión de Tenidas y Cargos</h1>
+      </div>
+
+      <nav class="subnav" role="tablist" aria-label="Vistas principales">
+        <button
+          type="button"
+          id="tab-acta"
+          class="subnav-tab is-active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="view-acta"
+          data-view="acta"
+          tabindex="0"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Creación de acta</span>
+          <span id="sidebar-pending-badge" class="sidebar-pending-badge" hidden>Edición pendiente</span>
+        </button>
+        <button
+          type="button"
+          id="tab-plantilla"
+          class="subnav-tab"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-plantilla"
+          data-view="plantilla"
+          tabindex="-1"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Plantilla maestra</span>
+        </button>
+        <button
+          type="button"
+          id="tab-actas"
+          class="subnav-tab"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-actas"
+          data-view="actas"
+          tabindex="-1"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Actas guardadas</span>
+        </button>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="view-header">
+        <h2 id="view-title" class="view-title">Creación de acta</h2>
+        <p id="view-subtitle" class="view-subtitle">Completa los datos y cargos correspondientes a la tenida.</p>
+      </header>
+
+      <div id="view-acta" class="view-panel" role="tabpanel" aria-labelledby="tab-acta">
+        <div class="acta-actions-bar">
           <button
             type="button"
-            id="btn-generar-pdf"
+            id="btn-guardar-acta"
+            class="btn-save-acta"
+            title="Guardar acta actual"
+            aria-label="Guardar acta actual"
+          >
+            <span>GUARDAR ACTA</span>
+          </button>
+          <button
+            type="button"
+            id="btn-cancelar-edicion"
+            class="btn-cancel-edit"
+            title="Cancelar edición del acta"
+            aria-label="Cancelar edición del acta"
+            hidden
+          >
+            <span>CANCELAR EDICIÓN</span>
+          </button>
+          <button
+            type="button"
+            id="btn-generar-word"
             class="btn-generate-pdf"
-            title="Generar acta en PDF"
-            aria-label="Generar acta en PDF"
+            title="Generar acta en Word (.docx)"
+            aria-label="Generar acta en Word (.docx)"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -26,7 +110,7 @@
               <line x1="16" y1="13" x2="8" y2="13"></line>
               <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
-            <span>GENERAR PDF</span>
+            <span>GENERAR WORD</span>
           </button>
           <button
             type="button"
@@ -42,10 +126,10 @@
             <span>NUEVO</span>
           </button>
         </div>
-      </div>
-    </header>
 
-
+        <div id="editing-acta-banner" class="feedback info" hidden>
+          <span id="editing-acta-banner-text"></span>
+        </div>
     <section class="card" aria-label="Datos de la tenida">
       <div class="tenida-grid">
         <div class="tenida-field">
@@ -159,7 +243,16 @@
         </div>
 
         <div class="tenida-field tenida-field-full">
-          <label class="field-label" for="tenida-apertura">APERTURA</label>
+          <div class="apertura-label-row">
+            <label class="field-label" for="tenida-apertura" style="margin-bottom: 0;">APERTURA</label>
+            <button
+              type="button"
+              id="btn-insert-therefore"
+              class="btn-insert-symbol"
+              aria-label="Insertar símbolo por lo tanto"
+              title="Insertar símbolo por lo tanto"
+            >∴</button>
+          </div>
           <textarea
             id="tenida-apertura"
             rows="5"
@@ -198,19 +291,54 @@
         </svg>
         <span id="register-feedback-text"></span>
       </div>
-
-      <div class="sub-section">
-        <div class="card-header" style="margin-bottom: 10px;">
-          <h3 class="sub-title" style="margin: 0;">PLANTILLA MAESTRA DE CARGOS</h3>
-          <span class="counter-pill" id="s1-selected-count">0 de 13 cargos definidos</span>
-        </div>
-        <div id="s1-selected-empty" class="empty-state">
-          Elige una persona desde el menú desplegable del cuadro superior para sumarla a esta lista.
-        </div>
-        <ul id="s1-selected-list" class="person-list" hidden></ul>
-      </div>
     </section>
+    </div>
+
+    <div id="view-plantilla" class="view-panel" role="tabpanel" aria-labelledby="tab-plantilla" hidden>
+      <section class="card" aria-label="Plantilla maestra de cargos">
+        <div class="sub-section" style="margin-top: 0; padding-top: 0; border-top: none;">
+          <div class="card-header" style="margin-bottom: 10px;">
+            <h3 class="sub-title" style="margin: 0;">PLANTILLA MAESTRA DE CARGOS</h3>
+            <span class="counter-pill" id="s1-selected-count">0 de 13 cargos definidos</span>
+          </div>
+          <div id="s1-selected-empty" class="empty-state">
+            Elige una persona desde el menú desplegable del cuadro superior para sumarla a esta lista.
+          </div>
+          <ul id="s1-selected-list" class="person-list" hidden></ul>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-actas" class="view-panel" role="tabpanel" aria-labelledby="tab-actas" hidden>
+      <section class="card" aria-labelledby="actas-guardadas-title">
+        <div class="card-header">
+          <h2 class="card-title" id="actas-guardadas-title">ACTAS GUARDADAS</h2>
+          <span class="counter-pill" id="history-count">0 actas guardadas</span>
+        </div>
+        <div id="history-empty" class="empty-state">No hay actas guardadas.</div>
+        <ul id="history-list" class="history-list" hidden></ul>
+      </section>
+    </div>
   </main>
+  </div>
+
+  <div id="view-acta-modal" class="modal-backdrop" hidden>
+    <div
+      class="modal-dialog modal-dialog-lg"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="view-acta-modal-title"
+    >
+      <div class="modal-header-row">
+        <h2 id="view-acta-modal-title" class="modal-title">Detalle del acta</h2>
+        <button type="button" id="view-acta-modal-close" class="icon-btn cancel-btn" aria-label="Cerrar detalle del acta">×</button>
+      </div>
+      <div id="view-acta-modal-body" class="view-acta-modal-body"></div>
+      <div class="modal-actions">
+        <button type="button" id="view-acta-modal-ok" class="btn-secondary">Cerrar</button>
+      </div>
+    </div>
+  </div>
 
   <div id="confirm-modal" class="modal-backdrop" hidden>
     <div

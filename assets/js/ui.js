@@ -15,6 +15,7 @@ import {
   deleteCustomRole,
   deleteGradoTrabajo,
   deletePerson,
+  deleteSavedActa,
   deleteTenidaTipo,
   getAppState,
   getGradosTrabajo,
@@ -25,6 +26,7 @@ import {
   hasCurrentTenidaData,
   persistAppState,
   renameCustomRole,
+  saveCurrentActa,
   savePerson,
   updateGradoTrabajo,
   updatePerson,
@@ -32,12 +34,28 @@ import {
   updateTenidaTipo,
 } from "./data-service.js";
 import {
+  convertCeremonialSymbols,
   normalizeCatalogKey,
   normalizeDisplay,
   normalizeKey,
   normalizeSearch,
 } from "./validation.js";
-import { generateTenidaPdf } from "./pdf-service.js";
+import { generateTenidaWord, generateWordFromSnapshot, validateTenidaForWord } from "./word-service.js";
+
+function applyCeremonialInputConversion(inputEl) {
+  if (!inputEl || typeof inputEl.value !== "string" || !inputEl.value.includes(":.")) {
+    return;
+  }
+  const raw = inputEl.value;
+  const selStart = typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : raw.length;
+  const convertedBefore = convertCeremonialSymbols(raw.slice(0, selStart));
+  const convertedAll = convertCeremonialSymbols(raw);
+  inputEl.value = convertedAll;
+  const nextPos = convertedBefore.length;
+  if (typeof inputEl.setSelectionRange === "function") {
+    inputEl.setSelectionRange(nextPos, nextPos);
+  }
+}
 
 function getInitials(fullName) {
   const parts = normalizeDisplay(fullName).split(" ").filter(Boolean);
@@ -135,8 +153,22 @@ function getFilteredSortedPeople(queryText) {
 
 export function createUIController(dom) {
   const {
-    btnGenerarPdf,
+    btnGuardarActa,
+    btnCancelarEdicion,
+    btnGenerarWord,
     btnNuevaTenida,
+    editingActaBanner,
+    editingActaBannerText,
+    sidebarPendingBadge,
+    btnInsertTherefore,
+    historyCount,
+    historyEmpty,
+    historyList,
+    viewActaModal,
+    viewActaModalTitle,
+    viewActaModalBody,
+    viewActaModalClose,
+    viewActaModalOk,
     tenidaNumeroEl,
     tenidaTipoWrapper,
     tenidaTipoEl,
@@ -169,6 +201,11 @@ export function createUIController(dom) {
   const state = getAppState();
   const s1ComboControllers = [];
   const editingDesiertoRoles = new Set();
+  let editingHistoryId = null;
+  let isCurrentTenidaDirty = false;
+  let isSavingActa = false;
+  let switchViewHandler = null;
+  let viewActaReturnFocus = null;
   let registerSuccessTimer = null;
   let tenidaSuccessTimer = null;
   let activeConfirmHandler = null;
@@ -1049,7 +1086,9 @@ export function createUIController(dom) {
       });
 
       boxInput.addEventListener("input", () => {
-        if (boxInput.value && INVALID_CHAR_REGEX.test(boxInput.value)) {
+        applyCeremonialInputConversion(boxInput);
+        const checkVal = boxInput.value.replace(/:$/, "");
+        if (checkVal && INVALID_CHAR_REGEX.test(checkVal)) {
           boxInput.classList.add("is-error");
           boxInput.setAttribute("aria-invalid", "true");
           return;
@@ -1544,6 +1583,8 @@ export function createUIController(dom) {
   function executeNewTenida() {
     const res = createNewTenida();
     if (!res.ok) return;
+    editingHistoryId = null;
+    isCurrentTenidaDirty = false;
     closeAllMenus();
     clearRegisterFeedback();
     renderAll();
@@ -1704,11 +1745,130 @@ export function createUIController(dom) {
   }
 
   tenidaAperturaEl.addEventListener("input", () => {
+    applyCeremonialInputConversion(tenidaAperturaEl);
+    isCurrentTenidaDirty = true;
     updateTenidaField("apertura", tenidaAperturaEl.value);
   });
 
-  btnGenerarPdf.addEventListener("click", async () => {
-    const res = await generateTenidaPdf();
+  tenidaAperturaEl.addEventListener("paste", (e) => {
+    const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+    if (!pasted) return;
+    const converted = convertCeremonialSymbols(pasted);
+    if (converted === pasted) return;
+    e.preventDefault();
+    const start = typeof tenidaAperturaEl.selectionStart === "number" ? tenidaAperturaEl.selectionStart : tenidaAperturaEl.value.length;
+    const end = typeof tenidaAperturaEl.selectionEnd === "number" ? tenidaAperturaEl.selectionEnd : start;
+    const val = tenidaAperturaEl.value;
+    tenidaAperturaEl.value = val.slice(0, start) + converted + val.slice(end);
+    const nextPos = start + converted.length;
+    tenidaAperturaEl.setSelectionRange(nextPos, nextPos);
+    isCurrentTenidaDirty = true;
+    updateTenidaField("apertura", tenidaAperturaEl.value);
+  });
+
+  if (btnInsertTherefore) {
+    btnInsertTherefore.addEventListener("click", () => {
+      const start = typeof tenidaAperturaEl.selectionStart === "number" ? tenidaAperturaEl.selectionStart : tenidaAperturaEl.value.length;
+      const end = typeof tenidaAperturaEl.selectionEnd === "number" ? tenidaAperturaEl.selectionEnd : start;
+      const val = tenidaAperturaEl.value;
+      tenidaAperturaEl.value = val.slice(0, start) + "∴" + val.slice(end);
+      const nextPos = start + 1;
+      tenidaAperturaEl.focus();
+      tenidaAperturaEl.setSelectionRange(nextPos, nextPos);
+      isCurrentTenidaDirty = true;
+      updateTenidaField("apertura", tenidaAperturaEl.value);
+    });
+  }
+
+  function updateEditingActaUI() {
+    if (btnGuardarActa) {
+      const span = btnGuardarActa.querySelector("span");
+      if (span) {
+        span.textContent = editingHistoryId ? "GUARDAR CAMBIOS" : "GUARDAR ACTA";
+      }
+    }
+    if (btnCancelarEdicion) {
+      btnCancelarEdicion.hidden = !editingHistoryId;
+    }
+    if (sidebarPendingBadge) {
+      sidebarPendingBadge.hidden = !editingHistoryId;
+    }
+    if (editingActaBanner && editingActaBannerText) {
+      if (editingHistoryId) {
+        const num = state.tenida.numeroAsamblea || "S/N";
+        editingActaBannerText.textContent = "Editando acta: Asamblea N.º " + num;
+        editingActaBanner.hidden = false;
+        editingActaBanner.className = "feedback visible info";
+      } else {
+        editingActaBanner.hidden = true;
+        editingActaBanner.className = "feedback info";
+      }
+    }
+  }
+
+  if (btnGuardarActa) {
+    btnGuardarActa.addEventListener("click", () => {
+      if (isSavingActa) return;
+      const validation = validateTenidaForWord();
+      if (!validation.ok) {
+        const fieldMap = {
+          numeroAsamblea: tenidaNumeroEl,
+          tipo: tenidaTipoEl,
+          fecha: tenidaFechaEl,
+          gradoTrabajo: tenidaGradoEl,
+          apertura: tenidaAperturaEl,
+        };
+        const targetField = fieldMap[validation.field] || null;
+        showTenidaFeedback(validation.message, "error", true, targetField);
+        if (targetField) targetField.focus();
+        return;
+      }
+
+      isSavingActa = true;
+      btnGuardarActa.disabled = true;
+      try {
+        const res = saveCurrentActa(editingHistoryId);
+        if (res.ok) {
+          isCurrentTenidaDirty = false;
+          if (res.isEdit) {
+            editingHistoryId = null;
+            showTenidaFeedback("Cambios guardados correctamente.", "success", false);
+          } else {
+            showTenidaFeedback("Acta guardada correctamente.", "success", false);
+          }
+          renderAll();
+        }
+      } finally {
+        isSavingActa = false;
+        btnGuardarActa.disabled = false;
+      }
+    });
+  }
+
+  if (btnCancelarEdicion) {
+    btnCancelarEdicion.addEventListener("click", () => {
+      const exitEdit = () => {
+        editingHistoryId = null;
+        isCurrentTenidaDirty = false;
+        createNewTenida();
+        renderAll();
+      };
+      if (isCurrentTenidaDirty) {
+        openConfirmDialog({
+          title: "¿Cancelar edición?",
+          message: "Existen cambios sin guardar en esta acta. Si cancelas, se perderán las modificaciones.",
+          confirmLabel: "Salir sin guardar",
+          confirmVariant: "danger",
+          onConfirm: exitEdit,
+        });
+      } else {
+        exitEdit();
+      }
+    });
+  }
+
+  btnGenerarWord.addEventListener("click", async () => {
+    const res = await generateTenidaWord();
     if (!res.ok) {
       const fieldMap = {
         numeroAsamblea: tenidaNumeroEl,
@@ -1872,6 +2032,7 @@ export function createUIController(dom) {
     });
 
     inputEl.addEventListener("input", () => {
+      applyCeremonialInputConversion(inputEl);
       isFiltering = true;
       if (!isOpen) open();
       else renderOptions();
@@ -2666,9 +2827,260 @@ export function createUIController(dom) {
     renderSection1Selected();
   }
 
+  function formatPeruDateTime(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleString("es-PE", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+  }
+
+  function closeViewActaModal() {
+    if (!viewActaModal) return;
+    viewActaModal.hidden = true;
+    if (viewActaReturnFocus && viewActaReturnFocus.isConnected) {
+      viewActaReturnFocus.focus();
+    }
+    viewActaReturnFocus = null;
+  }
+
+  if (viewActaModalClose) viewActaModalClose.addEventListener("click", closeViewActaModal);
+  if (viewActaModalOk) viewActaModalOk.addEventListener("click", closeViewActaModal);
+  if (viewActaModal) {
+    viewActaModal.addEventListener("click", (e) => {
+      if (e.target === viewActaModal) closeViewActaModal();
+    });
+    viewActaModal.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeViewActaModal();
+      }
+    });
+  }
+
+  function openViewActaModal(acta, triggerBtn) {
+    if (!viewActaModal || !viewActaModalBody) return;
+    viewActaReturnFocus = triggerBtn || null;
+    if (viewActaModalTitle) {
+      viewActaModalTitle.textContent =
+        "Asamblea N.º " + (acta.numeroAsamblea || "S/N") + " — " + (acta.tipo || "");
+    }
+    viewActaModalBody.innerHTML = "";
+
+    const meta = document.createElement("div");
+    meta.className = "view-acta-meta";
+    [
+      "Fecha: " + isoToDisplayDate(acta.fecha || ""),
+      "Grado: " + (acta.gradoTrabajo || ""),
+      "Guardada: " + formatPeruDateTime(acta.creadoEn || acta.createdAt),
+    ].forEach((line) => {
+      const p = document.createElement("p");
+      p.textContent = line;
+      meta.appendChild(p);
+    });
+    viewActaModalBody.appendChild(meta);
+
+    const apTitle = document.createElement("h4");
+    apTitle.textContent = "APERTURA";
+    const apText = document.createElement("p");
+    apText.className = "view-acta-apertura";
+    apText.textContent = acta.apertura || "";
+    viewActaModalBody.appendChild(apTitle);
+    viewActaModalBody.appendChild(apText);
+
+    const rolesTitle = document.createElement("h4");
+    rolesTitle.textContent = "CARGOS";
+    viewActaModalBody.appendChild(rolesTitle);
+
+    const ul = document.createElement("ul");
+    ul.className = "view-acta-roles-list";
+    (acta.asignaciones || []).forEach((item) => {
+      const li = document.createElement("li");
+      const cond = item.condicion ? " (" + item.condicion + ")" : "";
+      const occ =
+        item.estado === "asignado"
+          ? item.personName
+          : item.estado === "desierto"
+            ? "Desierto"
+            : "[Vacante]";
+      li.textContent = item.role + cond + ": " + occ;
+      ul.appendChild(li);
+    });
+    viewActaModalBody.appendChild(ul);
+
+    viewActaModal.hidden = false;
+    if (viewActaModalOk) viewActaModalOk.focus();
+  }
+
+  function loadActaForEditing(acta) {
+    editingHistoryId = acta.id;
+    isCurrentTenidaDirty = false;
+    state.tenida = {
+      numeroAsamblea: acta.numeroAsamblea || "",
+      tipo: acta.tipo || "",
+      fecha: acta.fecha || "",
+      gradoTrabajo: acta.gradoTrabajo || "",
+      apertura: acta.apertura || "",
+    };
+    const peopleByName = new Map(
+      state.registered.map((p) => [normalizeKey(p.name), p.id])
+    );
+    state.slots = (acta.asignaciones || []).map((item) => {
+      if (item.estado === "desierto") {
+        return { role: item.role, personId: DESIERTO_ID };
+      }
+      if (item.estado === "asignado") {
+        const matchedId =
+          (item.personId && state.registered.some((p) => p.id === item.personId) && item.personId) ||
+          peopleByName.get(normalizeKey(item.personName || "")) ||
+          null;
+        return { role: item.role, personId: matchedId };
+      }
+      return { role: item.role, personId: null };
+    });
+    renderAll();
+    if (typeof switchViewHandler === "function") {
+      switchViewHandler("acta");
+    }
+  }
+
+  function renderHistoryList() {
+    if (!historyList || !historyCount || !historyEmpty) return;
+    const list = [...(state.historialTenidas || [])].sort((a, b) => {
+      const ta = new Date(a.creadoEn || a.createdAt || 0).getTime();
+      const tb = new Date(b.creadoEn || b.createdAt || 0).getTime();
+      return tb - ta;
+    });
+
+    historyCount.textContent =
+      list.length === 1 ? "1 acta guardada" : list.length + " actas guardadas";
+    historyList.innerHTML = "";
+    if (list.length === 0) {
+      historyEmpty.hidden = false;
+      historyList.hidden = true;
+      return;
+    }
+    historyEmpty.hidden = true;
+    historyList.hidden = false;
+
+    list.forEach((acta) => {
+      const li = document.createElement("li");
+      li.className = "person-item history-item";
+
+      const info = document.createElement("div");
+      info.className = "history-info";
+
+      const title = document.createElement("strong");
+      title.textContent =
+        "Asamblea N.º " + (acta.numeroAsamblea || "S/N") + " — " + (acta.tipo || "");
+      info.appendChild(title);
+
+      const meta = document.createElement("div");
+      meta.className = "history-meta";
+      const fechaTenida = isoToDisplayDate(acta.fecha || "");
+      const creada = formatPeruDateTime(acta.creadoEn || acta.createdAt);
+      const actualizada = formatPeruDateTime(acta.actualizadoEn || acta.updatedAt);
+      let metaText =
+        (fechaTenida ? fechaTenida + " · " : "") +
+        (acta.gradoTrabajo ? acta.gradoTrabajo + " · " : "") +
+        "Guardada: " +
+        creada;
+      if (actualizada && actualizada !== creada) {
+        metaText += " · Actualizada: " + actualizada;
+      }
+      meta.textContent = metaText;
+      info.appendChild(meta);
+
+      const actions = document.createElement("div");
+      actions.className = "history-actions";
+
+      const viewBtn = document.createElement("button");
+      viewBtn.type = "button";
+      viewBtn.className = "btn-secondary btn-sm";
+      viewBtn.textContent = "VER";
+      viewBtn.addEventListener("click", () => openViewActaModal(acta, viewBtn));
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "btn-secondary btn-sm";
+      editBtn.textContent = "EDITAR";
+      editBtn.addEventListener("click", () => {
+        if (isCurrentTenidaDirty) {
+          openConfirmDialog({
+            title: "¿Cargar acta para editar?",
+            message: "Existen cambios sin guardar en la tenida actual. Si continúas, se reemplazarán.",
+            confirmLabel: "Cargar acta",
+            confirmVariant: "primary",
+            onConfirm: () => loadActaForEditing(acta),
+          });
+          return;
+        }
+        loadActaForEditing(acta);
+      });
+
+      const wordBtn = document.createElement("button");
+      wordBtn.type = "button";
+      wordBtn.className = "btn-secondary btn-sm";
+      wordBtn.textContent = "GENERAR WORD";
+      wordBtn.setAttribute("aria-label", "Generar Word de esta acta");
+      wordBtn.addEventListener("click", async () => {
+        const res = await generateWordFromSnapshot(acta);
+        if (!res.ok) {
+          openAlertDialog({
+            title: "Error al generar Word",
+            message: res.message,
+            type: "error",
+            buttonLabel: "Aceptar",
+            returnFocusTo: wordBtn,
+          });
+        }
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "icon-btn delete-btn";
+      delBtn.title = "Eliminar acta";
+      delBtn.setAttribute("aria-label", "Eliminar acta");
+      delBtn.appendChild(createSvgIcon("trash"));
+      delBtn.addEventListener("click", () => {
+        openConfirmDialog({
+          title: "¿Eliminar acta?",
+          message: "¿Eliminar esta acta guardada? Esta acción no se puede deshacer.",
+          confirmLabel: "Eliminar",
+          confirmVariant: "danger",
+          onConfirm: () => {
+            deleteSavedActa(acta.id);
+            if (editingHistoryId === acta.id) {
+              editingHistoryId = null;
+              isCurrentTenidaDirty = false;
+            }
+            renderAll();
+          },
+        });
+      });
+
+      actions.appendChild(viewBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(wordBtn);
+      actions.appendChild(delBtn);
+
+      li.appendChild(info);
+      li.appendChild(actions);
+      historyList.appendChild(li);
+    });
+  }
+
   function renderAll() {
+    updateEditingActaUI();
     renderTenida();
     renderSection1();
+    renderHistoryList();
     s1ComboControllers.forEach((ctrl) => ctrl.syncAvailability());
   }
 
@@ -2684,5 +3096,9 @@ export function createUIController(dom) {
   return {
     renderAll,
     handleDocumentClick,
+    closeAllMenus,
+    setSwitchViewHandler: (fn) => {
+      switchViewHandler = fn;
+    },
   };
 }

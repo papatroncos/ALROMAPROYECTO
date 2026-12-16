@@ -7,8 +7,13 @@ import {
 } from "./config.js";
 
 
+export function convertCeremonialSymbols(value) {
+  return String(value ?? "").replace(/:\.|\uF05C/g, "∴");
+}
+
+
 export function normalizeDisplay(value) {
-  return value.trim().replace(/\s+/g, " ");
+  return convertCeremonialSymbols(value).trim().replace(/\s+/g, " ");
 }
 
 
