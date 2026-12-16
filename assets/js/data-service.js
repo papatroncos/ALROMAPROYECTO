@@ -390,6 +390,12 @@ export function buildCurrentTenidaSnapshot() {
     gradoTrabajo: state.tenida.gradoTrabajo,
     apertura: state.tenida.apertura,
     asignaciones,
+    attendanceDistribution: {
+      aa: ((state.attendanceDistribution && state.attendanceDistribution.aa) || [])
+        .map((id) => personById.get(id))
+        .filter(Boolean)
+        .map((p) => ({ personId: p.id, personName: p.name })),
+    },
     listaPaso1: mapSelectedList(state.s1SelectedIds),
     listaPaso2: mapSelectedList(state.selectedIds),
     creadoEn: nowIso,
@@ -443,6 +449,7 @@ export function resetCurrentTenida() {
     }
     return { role, personId: null };
   });
+  state.attendanceDistribution = { aa: [] };
   state.selectedIds = [];
 }
 

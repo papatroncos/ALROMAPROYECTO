@@ -455,7 +455,7 @@ export function createUIController(dom) {
       inputEl,
       toggleEl,
       listboxEl,
-      getBadgeIds,
+      getBadgeIds = () => [],
       onSelect,
       onInputClear,
       allowNewEntry = false,
@@ -494,14 +494,19 @@ export function createUIController(dom) {
 
       if (matches.length === 0) {
         activeIndex = -1;
-        if (allowNewEntry) {
+        const raw = inputEl.value;
+        const query = inputEl.readOnly || (getInitialDisplay && raw === getInitialDisplay()) ? "" : raw;
+        if (allowNewEntry && !config.getEmptyMessage) {
           close();
           return;
         }
         listboxEl.hidden = false;
         const emptyLi = document.createElement("li");
         emptyLi.className = "combo-empty";
-        emptyLi.textContent = "No hay personas que coincidan con esa búsqueda.";
+        emptyLi.textContent =
+          typeof config.getEmptyMessage === "function"
+            ? config.getEmptyMessage(query)
+            : "No hay personas que coincidan con esa búsqueda.";
         listboxEl.appendChild(emptyLi);
         return;
       }
@@ -512,7 +517,8 @@ export function createUIController(dom) {
         activeIndex = matches.length - 1;
       }
 
-      const badgeSet = new Set(getBadgeIds());
+      const rawBadges = typeof getBadgeIds === "function" ? getBadgeIds() : [];
+      const badgeSet = new Set(Array.isArray(rawBadges) ? rawBadges : []);
 
       matches.forEach((person, index) => {
         const li = document.createElement("li");
@@ -2231,6 +2237,7 @@ export function createUIController(dom) {
 
     s1SelectedCount.textContent = assignedCount + " de " + roles.length + " cargos definidos";
     s1SelectedEmpty.hidden = true;
+    s1SelectedList.hidden = false;
     s1SelectedList.innerHTML = "";
 
     roles.forEach((roleName) => {
@@ -3121,7 +3128,66 @@ export function createUIController(dom) {
     if (nextInput) nextInput.focus();
   }
 
-  function submitAADistributionInput(sourceInput) {
+  function getAvailablePeopleForAA(query = "", rowIndex = -1) {
+    const currentAAIds = Array.isArray(state.attendanceDistribution?.aa)
+      ? state.attendanceDistribution.aa
+      : [];
+    const currentPersonId = rowIndex >= 0 ? currentAAIds[rowIndex] : null;
+    const otherAAIds = new Set(currentAAIds.filter((_, idx) => idx !== rowIndex));
+    const slotOccupiedIds = new Set(
+      state.slots
+        .filter((s) => s && s.personId && s.personId !== DESIERTO_ID)
+        .map((s) => s.personId)
+    );
+
+    return getFilteredSortedPeople(query).filter((person) => {
+      if (person.id === currentPersonId) {
+        return true;
+      }
+      if (slotOccupiedIds.has(person.id) || isPersonFixed(person.id) || otherAAIds.has(person.id)) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  function replacePersonInAADistribution(rowIndex, personId, sourceInput) {
+    const aaList = (state.attendanceDistribution && state.attendanceDistribution.aa) || [];
+    if (rowIndex < 0 || rowIndex >= aaList.length) return;
+    if (aaList[rowIndex] === personId) return;
+
+    const inOtherRow = aaList.some((id, idx) => idx !== rowIndex && id === personId);
+    if (inOtherRow) {
+      openAlertDialog({
+        title: "Persona ya añadida",
+        message: "Esta persona ya se encuentra en la Col∴ de AA∴.",
+        type: "error",
+        buttonLabel: "Aceptar",
+        returnFocusTo: sourceInput || null,
+      });
+      renderAll();
+      return;
+    }
+
+    const inSlot = state.slots.some((s) => s && s.personId === personId);
+    if (inSlot || isPersonFixed(personId)) {
+      openAlertDialog({
+        title: "Persona no disponible",
+        message: "Esta persona ya ocupa un cargo o está fijada en la plantilla maestra.",
+        type: "error",
+        buttonLabel: "Aceptar",
+        returnFocusTo: sourceInput || null,
+      });
+      renderAll();
+      return;
+    }
+
+    state.attendanceDistribution.aa[rowIndex] = personId;
+    persistAppState();
+    renderAll();
+  }
+
+  function submitAADistributionInput(sourceInput, rowIndex = -1) {
     const cleanName = normalizeDisplay(sourceInput.value);
     if (!cleanName) {
       showRegisterFeedback("Por favor, ingresa el nombre y los apellidos.", "error", true, sourceInput);
@@ -3143,7 +3209,11 @@ export function createUIController(dom) {
     }
     const existing = getPeople().find((p) => normalizeKey(p.name) === key);
     if (existing) {
-      addPersonToAADistribution(existing.id, sourceInput);
+      if (rowIndex >= 0) {
+        replacePersonInAADistribution(rowIndex, existing.id, sourceInput);
+      } else {
+        addPersonToAADistribution(existing.id, sourceInput);
+      }
       return;
     }
     const created = savePerson(cleanName);
@@ -3152,7 +3222,11 @@ export function createUIController(dom) {
       return;
     }
     showRegisterFeedback("Añadido: " + created.person.name, "success", false);
-    addPersonToAADistribution(created.person.id, sourceInput);
+    if (rowIndex >= 0) {
+      replacePersonInAADistribution(rowIndex, created.person.id, sourceInput);
+    } else {
+      addPersonToAADistribution(created.person.id, sourceInput);
+    }
   }
 
   function renderAADistribution() {
@@ -3161,18 +3235,98 @@ export function createUIController(dom) {
     const aaIds = (state.attendanceDistribution && state.attendanceDistribution.aa) || [];
     const personById = new Map(getPeople().map((p) => [p.id, p]));
 
-    aaIds.forEach((personId) => {
+    aaIds.forEach((personId, rowIndex) => {
       const person = personById.get(personId);
       if (!person) return;
 
       const row = document.createElement("div");
       row.className = "textbox-row";
 
-      const readonlyInput = document.createElement("input");
-      readonlyInput.type = "text";
-      readonlyInput.value = person.name;
-      readonlyInput.readOnly = true;
-      readonlyInput.setAttribute("aria-label", person.name + " en la Col∴ de AA∴");
+      const rowWrapper = document.createElement("div");
+      rowWrapper.className = "combo-wrapper person-combo-wrapper";
+
+      const rowInput = document.createElement("input");
+      rowInput.type = "text";
+      rowInput.className = "combo-input";
+      rowInput.value = person.name;
+      rowInput.setAttribute("role", "combobox");
+      rowInput.setAttribute("aria-expanded", "false");
+      rowInput.setAttribute("aria-autocomplete", "list");
+      rowInput.setAttribute(
+        "aria-label",
+        "Cambiar persona " + (rowIndex + 1) + " de la Columna de AA"
+      );
+
+      const rowToggle = document.createElement("button");
+      rowToggle.type = "button";
+      rowToggle.className = "combo-toggle";
+      rowToggle.setAttribute(
+        "aria-label",
+        "Abrir menú para cambiar a " + person.name + " en la Col∴ de AA∴"
+      );
+      rowToggle.appendChild(createChevronSvg());
+
+      const rowListbox = document.createElement("ul");
+      const rowListboxId = "aa-dist-listbox-" + rowIndex;
+      rowListbox.id = rowListboxId;
+      rowListbox.className = "combo-listbox";
+      rowListbox.setAttribute("role", "listbox");
+      rowListbox.hidden = true;
+      rowInput.setAttribute("aria-controls", rowListboxId);
+
+      rowWrapper.appendChild(rowInput);
+      rowWrapper.appendChild(rowToggle);
+      rowWrapper.appendChild(rowListbox);
+
+      const rowComboCtrl = createComboController({
+        wrapper: rowWrapper,
+        inputEl: rowInput,
+        toggleEl: rowToggle,
+        listboxEl: rowListbox,
+        allowNewEntry: true,
+        includeDesierto: false,
+        getInitialDisplay: () => person.name,
+        getPeopleList: (query) => getAvailablePeopleForAA(query, rowIndex),
+        getEmptyMessage: (query) => {
+          if (getPeople().length === 0) return "No hay personas registradas.";
+          if (!query || !query.trim()) return "No hay personas disponibles.";
+          return "No se encontraron personas disponibles.";
+        },
+        onSelect: (newPersonId) => {
+          replacePersonInAADistribution(rowIndex, newPersonId, rowInput);
+        },
+      });
+      s1ComboControllers.push(rowComboCtrl);
+
+      rowInput.addEventListener("input", () => {
+        applyCeremonialInputConversion(rowInput);
+        const checkVal = rowInput.value.replace(/:$/, "");
+        if (checkVal && INVALID_CHAR_REGEX.test(checkVal)) {
+          rowInput.classList.add("is-error");
+          rowInput.setAttribute("aria-invalid", "true");
+          return;
+        }
+        rowInput.classList.remove("is-error", "shake");
+        rowInput.removeAttribute("aria-invalid");
+        delete rowInput.dataset.errorNotified;
+      });
+
+      rowInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.defaultPrevented) {
+          e.preventDefault();
+          rowComboCtrl.close();
+          submitAADistributionInput(rowInput, rowIndex);
+        } else if (
+          e.key === "Tab" &&
+          !e.shiftKey &&
+          normalizeDisplay(rowInput.value) !== "" &&
+          normalizeDisplay(rowInput.value) !== person.name
+        ) {
+          e.preventDefault();
+          rowComboCtrl.close();
+          submitAADistributionInput(rowInput, rowIndex);
+        }
+      });
 
       const removeBtn = document.createElement("button");
       removeBtn.type = "button";
@@ -3186,11 +3340,10 @@ export function createUIController(dom) {
         renderAll();
       });
 
-      row.appendChild(readonlyInput);
+      row.appendChild(rowWrapper);
       row.appendChild(removeBtn);
       aaDistributionList.appendChild(row);
     });
-
     const wrapper = document.createElement("div");
     wrapper.className = "combo-wrapper person-combo-wrapper";
 
@@ -3228,10 +3381,12 @@ export function createUIController(dom) {
       listboxEl: listbox,
       allowNewEntry: true,
       includeDesierto: false,
-      getPeopleList: (query) =>
-        getFilteredSortedPeople(query).filter(
-          (p) => !(state.attendanceDistribution && state.attendanceDistribution.aa.includes(p.id))
-        ),
+      getPeopleList: (query) => getAvailablePeopleForAA(query),
+      getEmptyMessage: (query) => {
+        if (getPeople().length === 0) return "No hay personas registradas.";
+        if (!query || !query.trim()) return "No hay personas disponibles.";
+        return "No se encontraron personas disponibles.";
+      },
       onSelect: (personId) => {
         addPersonToAADistribution(personId, inputEl);
       },

@@ -225,6 +225,80 @@ export function buildWordDocument(docx, snapshot, buffers) {
     })
   );
 
+  const aaEntries =
+    snapshot && snapshot.attendanceDistribution && Array.isArray(snapshot.attendanceDistribution.aa)
+      ? snapshot.attendanceDistribution.aa
+      : [];
+  const aaNames = aaEntries
+    .map((entry) => {
+      if (entry && typeof entry === "object" && typeof entry.personName === "string") {
+        return entry.personName.trim();
+      }
+      if (typeof entry === "string") {
+        return entry.trim();
+      }
+      return "";
+    })
+    .filter(Boolean);
+
+  const aaDisplayList = aaNames.length > 0 ? aaNames : ["______________________________"];
+  const aaRows = aaDisplayList.map(
+    (nameText, idx) =>
+      new TableRow({
+        cantSplit: true,
+        children: [
+          new TableCell({
+            borders: cellBorders,
+            width: { size: 2400, type: WidthType.DXA },
+            children: [
+              new Paragraph({
+                spacing: { before: idx === 0 ? 160 : 20, after: 20 },
+                children: [
+                  new TextRun({
+                    text: idx === 0 ? "En la Col∴ de AA∴:" : "",
+                    bold: idx === 0,
+                    size: 22,
+                    font: fontName,
+                  }),
+                ],
+              }),
+            ],
+          }),
+          new TableCell({
+            borders: cellBorders,
+            width: { size: 7238, type: WidthType.DXA },
+            children: [
+              new Paragraph({
+                spacing: { before: idx === 0 ? 160 : 20, after: 20 },
+                children: [
+                  new TextRun({
+                    text: nameText,
+                    size: 22,
+                    font: fontName,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      })
+  );
+
+  children.push(
+    new Table({
+      width: { size: 9638, type: WidthType.DXA },
+      borders: {
+        top: noBorder,
+        bottom: noBorder,
+        left: noBorder,
+        right: noBorder,
+        insideHorizontal: noBorder,
+        insideVertical: noBorder,
+      },
+      rows: aaRows,
+    })
+  );
+
   const footers = {};
   if (buffers && buffers.footerBuffer) {
     footers.default = new Footer({
