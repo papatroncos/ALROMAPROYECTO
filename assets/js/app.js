@@ -42,6 +42,7 @@ const dom = {
   s1SelectedList: document.getElementById("s1-selected-list"),
   attendanceGroupsContainer: document.getElementById("attendance-groups-container"),
   btnAddTrazado: document.getElementById("btn-add-trazado"),
+  btnBajoMallete: document.getElementById("btn-bajo-mallete"),
   trazadosLimitNote: document.getElementById("trazados-limit-note"),
   trazadosEmpty: document.getElementById("trazados-empty"),
   trazadosList: document.getElementById("trazados-list"),

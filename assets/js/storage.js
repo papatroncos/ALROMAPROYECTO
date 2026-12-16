@@ -34,6 +34,7 @@ export function saveState() {
         masterDesiertoRoles: state.masterDesiertoRoles,
         attendanceDistribution: state.attendanceDistribution,
         trazadosAnteriores: state.trazadosAnteriores,
+        bajoMallete: state.bajoMallete,
         selectedIds: state.selectedIds,
       })
     );
@@ -261,7 +262,7 @@ export function loadState() {
             const validFecha = /^\d{4}-\d{2}-\d{2}$/.test(rawFecha) ? rawFecha : "";
             const rawAprob = typeof item.aprobacion === "string" ? item.aprobacion.trim() : "";
             const validAprob =
-              rawAprob === "unanimidad" || rawAprob === "mayoria" || rawAprob === "bajo_mallate"
+              rawAprob === "unanimidad" || rawAprob === "mayoria"
                 ? rawAprob
                 : "";
             if (!rawId || rawFecha !== validFecha || rawAprob !== validAprob) cleaned = true;
@@ -272,8 +273,11 @@ export function loadState() {
             };
           })
       : [];
-    state.trazadosAnteriores =
-      sanitizedTrazados.length > 0 ? sanitizedTrazados : createDefaultTrazadosAnteriores();
+    state.trazadosAnteriores = sanitizedTrazados;
+    state.bajoMallete =
+      typeof parsed.bajoMallete === "boolean"
+        ? parsed.bajoMallete
+        : sanitizedTrazados.length === 0;
 
     if (Array.isArray(parsed.selectedIds)) {
       state.selectedIds = parsed.selectedIds.filter((id) => validIds.has(id));

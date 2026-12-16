@@ -312,9 +312,7 @@ export function buildWordDocument(docx, snapshot, buffers) {
           item &&
           typeof item.fecha === "string" &&
           /^\d{4}-\d{2}-\d{2}$/.test(item.fecha) &&
-          (item.aprobacion === "unanimidad" ||
-            item.aprobacion === "mayoria" ||
-            item.aprobacion === "bajo_mallate")
+          (item.aprobacion === "unanimidad" || item.aprobacion === "mayoria")
       )
     : [];
 
@@ -324,9 +322,7 @@ export function buildWordDocument(docx, snapshot, buffers) {
     const aprobText =
       item.aprobacion === "unanimidad"
         ? " Fue Aprobado por Unanimidad."
-        : item.aprobacion === "mayoria"
-          ? " Fue Aprobado por Mayoría."
-          : " Bajo Mallate.";
+        : " Fue Aprobado por Mayoría.";
     children.push(
       new Paragraph({
         spacing: { before: idx === 0 ? 160 : 40, after: 40 },
@@ -347,6 +343,28 @@ export function buildWordDocument(docx, snapshot, buffers) {
       })
     );
   });
+
+  if (data.bajoMallete) {
+    children.push(
+      new Paragraph({
+        spacing: { before: trazadosList.length === 0 ? 160 : 40, after: 40 },
+        children: [
+          new TextRun({
+            text: "TRAZADO DE LA TEN∴ ANTERIOR:",
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+          new TextRun({
+            text: " Bajo Mallete.",
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+  }
 
   const footers = {};
   if (buffers && buffers.footerBuffer) {

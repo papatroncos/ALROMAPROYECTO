@@ -44,7 +44,8 @@ export function createInitialState() {
     cargoAssignments: {},
     masterDesiertoRoles: [],
     attendanceDistribution: createDefaultAttendanceDistribution(),
-    trazadosAnteriores: createDefaultTrazadosAnteriores(),
+    trazadosAnteriores: [],
+    bajoMallete: true,
 
     selectedIds: [],
 
@@ -65,10 +66,13 @@ export function replaceState(nextState) {
   state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
   state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
-  state.trazadosAnteriores =
-    Array.isArray(nextState.trazadosAnteriores) && nextState.trazadosAnteriores.length > 0
-      ? nextState.trazadosAnteriores
-      : createDefaultTrazadosAnteriores();
+  state.trazadosAnteriores = Array.isArray(nextState.trazadosAnteriores)
+    ? nextState.trazadosAnteriores
+    : [];
+  state.bajoMallete =
+    typeof nextState.bajoMallete === "boolean"
+      ? nextState.bajoMallete
+      : state.trazadosAnteriores.length === 0;
   state.selectedIds = nextState.selectedIds ?? [];
   state.historialTenidas = nextState.historialTenidas ?? [];
 }
