@@ -1653,15 +1653,28 @@ input[type="number"].is-error {
 .bajo-mallete-control {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  margin-left: 32px;
 }
 
-.bajo-mallete-indicator {
+@media (max-width: 640px) {
+  .bajo-mallete-control {
+    margin-left: 12px;
+  }
+}
+
+.bajo-mallete-text {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text, #0f172a);
+  font-size: 0.875rem;
   cursor: default;
   user-select: none;
-  pointer-events: none;
 }
 
-.bajo-mallete-control.is-disabled .bajo-mallete-indicator {
+.bajo-mallete-control.is-disabled .bajo-mallete-text {
   opacity: 0.55;
+  color: var(--text-muted, #64748b);
 }

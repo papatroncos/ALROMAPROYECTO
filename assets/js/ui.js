@@ -200,7 +200,6 @@ export function createUIController(dom) {
     attendanceGroupsContainer,
     btnAddTrazado,
     bajoMalleteControl,
-    bajoMalleteIndicator,
     toggleBajoMalleteEl,
     trazadosLimitNote,
     trazadosEmpty,
@@ -3940,9 +3939,6 @@ export function createUIController(dom) {
     }
     if (bajoMalleteControl) {
       bajoMalleteControl.classList.toggle("is-disabled", hasActas);
-    }
-    if (bajoMalleteIndicator) {
-      bajoMalleteIndicator.classList.toggle("is-active", bajoMalleteActivo);
     }
     if (toggleBajoMalleteEl) {
       toggleBajoMalleteEl.checked = bajoMalleteActivo;
