@@ -1694,3 +1694,32 @@ input[type="number"].is-error {
     gap: 24px;
   }
 }
+
+.slot-role-label-editable {
+  width: 68px;
+  min-width: 68px;
+  max-width: 68px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+  appearance: none;
+}
+
+.slot-role-label-editable:hover {
+  border-color: var(--primary, #1d4ed8);
+}
+
+.slot-role-label-input {
+  width: 68px;
+  min-width: 68px;
+  max-width: 68px;
+  flex: 0 0 68px;
+  box-sizing: border-box;
+  padding: 9px 6px;
+  outline: none;
+  border-color: var(--primary, #1d4ed8);
+  text-align: center;
+  appearance: none;
+}

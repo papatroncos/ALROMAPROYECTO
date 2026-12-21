@@ -44,6 +44,7 @@ export function createInitialState() {
     cargoAssignments: {},
     masterDesiertoRoles: [],
     attendanceDistribution: createDefaultAttendanceDistribution(),
+    cargoLabelOverrides: {},
     trazadosAnteriores: [],
     bajoMallete: true,
 
@@ -66,6 +67,10 @@ export function replaceState(nextState) {
   state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
   state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
+  state.cargoLabelOverrides =
+    nextState.cargoLabelOverrides && typeof nextState.cargoLabelOverrides === "object"
+      ? { ...nextState.cargoLabelOverrides }
+      : {};
   state.trazadosAnteriores = Array.isArray(nextState.trazadosAnteriores)
     ? nextState.trazadosAnteriores
     : [];

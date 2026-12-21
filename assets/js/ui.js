@@ -36,6 +36,9 @@ import {
   updatePerson,
   updateTenidaField,
   updateTenidaTipo,
+  getCurrentCargoLabel,
+  resetCurrentCargoLabel,
+  updateCurrentCargoLabel,
   updateTrazadoAnterior,
   setBajoMallete,
 } from "./data-service.js";
@@ -1036,6 +1039,7 @@ export function createUIController(dom) {
     focusNextEmptySlot(slotIndex);
   }
 
+  let editingCargoLabelRole = null;
   function renderSection1Boxes() {
     s1Boxes.innerHTML = "";
     s1ComboControllers.length = 0;
@@ -1046,6 +1050,7 @@ export function createUIController(dom) {
       const isDesierto = slot.personId === DESIERTO_ID;
       const person = !isDesierto && slot.personId ? personById.get(slot.personId) : null;
       const isAssigned = isDesierto || Boolean(person);
+      const displayedRoleLabel = getCurrentCargoLabel(slot);
 
       const row = document.createElement("div");
       row.className = "textbox-row" + (isDesierto ? " is-desierto" : "");
@@ -1053,13 +1058,76 @@ export function createUIController(dom) {
         row.dataset.personId = person.id;
       }
 
-      const roleLabel = document.createElement("span");
-      roleLabel.className = "slot-role-label";
-      roleLabel.textContent = slot.role;
-      roleLabel.setAttribute("aria-label", "Rol fijo: " + slot.role);
-      row.appendChild(roleLabel);
+      if (editingCargoLabelRole === slot.role) {
+        const roleInput = document.createElement("input");
+        roleInput.type = "text";
+        roleInput.className = "slot-role-label slot-role-label-input";
+        roleInput.maxLength = 30;
+        roleInput.value = displayedRoleLabel;
+        roleInput.setAttribute("aria-label", "Editar nombre del cargo " + slot.role);
 
-      const condText = getSlotCondition(slot, state.cargoAssignments);
+        let editFinished = false;
+        const cancelEdit = () => {
+          if (editFinished) return;
+          editFinished = true;
+          editingCargoLabelRole = null;
+          renderSection1Boxes();
+        };
+        const commitEdit = () => {
+          if (editFinished) return;
+          editFinished = true;
+          const nextLabel = roleInput.value.trim();
+          if (!nextLabel) {
+            editingCargoLabelRole = null;
+            renderSection1Boxes();
+            return;
+          }
+          const res = updateCurrentCargoLabel(slot.role, nextLabel);
+          if (res.ok) {
+            isCurrentTenidaDirty = true;
+          }
+          editingCargoLabelRole = null;
+          renderSection1Boxes();
+        };
+
+        roleInput.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (e.key === "Enter" || e.key === "Tab") {
+            e.preventDefault();
+            commitEdit();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            cancelEdit();
+          }
+        });
+        roleInput.addEventListener("blur", () => {
+          commitEdit();
+        });
+
+        row.appendChild(roleInput);
+
+        requestAnimationFrame(() => {
+          if (roleInput.isConnected) {
+            roleInput.focus();
+            roleInput.select();
+          }
+        });
+      } else {
+        const roleBtn = document.createElement("button");
+        roleBtn.type = "button";
+        roleBtn.className = "slot-role-label slot-role-label-editable";
+        roleBtn.textContent = displayedRoleLabel;
+        roleBtn.title = displayedRoleLabel;
+        roleBtn.setAttribute("aria-label", "Rol fijo: " + displayedRoleLabel);
+        roleBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          editingCargoLabelRole = slot.role;
+          renderSection1Boxes();
+        });
+        row.appendChild(roleBtn);
+      }
+
+      const condText = getSlotCondition(slot, state.cargoAssignments, displayedRoleLabel);
       const condEl = document.createElement("span");
       condEl.className = "slot-condition";
       condEl.textContent = condText;
@@ -3025,6 +3093,10 @@ export function createUIController(dom) {
       }
       return { role: item.role, personId: null };
     });
+    state.cargoLabelOverrides =
+      acta.cargoLabelOverrides && typeof acta.cargoLabelOverrides === "object"
+        ? { ...acta.cargoLabelOverrides }
+        : {};
     state.trazadosAnteriores = Array.isArray(acta.trazadosAnteriores)
       ? acta.trazadosAnteriores.map((item) => ({
           id: item.id || `trazado_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,

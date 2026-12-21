@@ -165,7 +165,11 @@ export function buildWordDocument(docx, snapshot, buffers) {
               spacing: { before: 20, after: 20 },
               children: [
                 new TextRun({
-                  text: item.role,
+                  text:
+                    (snapshot.cargoLabelOverrides &&
+                      typeof snapshot.cargoLabelOverrides[item.role] === "string" &&
+                      snapshot.cargoLabelOverrides[item.role].trim()) ||
+                    item.role,
                   bold: true,
                   size: 23,
                   font: fontName,

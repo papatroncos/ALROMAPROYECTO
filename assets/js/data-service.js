@@ -1,6 +1,6 @@
 
 
-import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TRAZADOS_ANTERIORES, ROLES, VALID_GRADO_REGEX } from "./config.js";
+import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TRAZADOS_ANTERIORES, ROLES, VALID_GRADO_REGEX, VALID_NAME_REGEX } from "./config.js";
 import { createDefaultAttendanceDistribution, createDefaultTenida, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
@@ -324,15 +324,18 @@ export const saveTenida = updateTenidaField;
 
 
 
-export function getSlotCondition(slot, cargoAssignments) {
+export function getSlotCondition(slot, cargoAssignments, displayedRoleLabel = slot?.role) {
   if (!slot || !slot.personId || slot.personId === DESIERTO_ID) {
-    return "";
+    return "---";
   }
+  const roleWasCustomized =
+    normalizeKey(displayedRoleLabel || slot.role) !== normalizeKey(slot.role);
   const entries = cargoAssignments ? Object.entries(cargoAssignments) : [];
   const fixedForRole = entries.find(
     ([, entry]) => entry && entry.pinned === true && entry.cargo === slot.role
   );
-  if (fixedForRole && fixedForRole[0] === slot.personId) {
+  const occupiesOwnFixedRole = Boolean(fixedForRole && fixedForRole[0] === slot.personId);
+  if (occupiesOwnFixedRole && !roleWasCustomized) {
     return "---";
   }
   return "P.T.";
@@ -411,6 +414,7 @@ export function buildCurrentTenidaSnapshot() {
     apertura: state.tenida.apertura,
     asignaciones,
     attendanceDistribution: snapshotDist,
+    cargoLabelOverrides: { ...(state.cargoLabelOverrides || {}) },
     bajoMallete: Boolean(state.bajoMallete),
     trazadosAnteriores: (state.trazadosAnteriores || []).map((item) => ({
       id: item.id,
@@ -471,6 +475,7 @@ export function resetCurrentTenida() {
     return { role, personId: null };
   });
   state.attendanceDistribution = createDefaultAttendanceDistribution();
+  state.cargoLabelOverrides = {};
   state.trazadosAnteriores = [];
   state.bajoMallete = true;
   state.selectedIds = [];
@@ -597,4 +602,48 @@ export function setBajoMallete(nextValue) {
   state.bajoMallete = Boolean(nextValue);
   saveState();
   return { ok: true, bajoMallete: state.bajoMallete };
+}
+
+export function getCurrentCargoLabel(slotOrRole) {
+  const roleKey = typeof slotOrRole === "string" ? slotOrRole : slotOrRole?.role;
+  if (!roleKey) return "";
+  const custom = state.cargoLabelOverrides?.[roleKey];
+  return typeof custom === "string" && custom.trim() ? custom.trim() : roleKey;
+}
+
+export function updateCurrentCargoLabel(roleKey, rawLabel) {
+  if (!roleKey || !state.slots.some((s) => s.role === roleKey)) {
+    return { ok: false, message: "No se encontró el cargo seleccionado." };
+  }
+  const cleanLabel = normalizeDisplay(rawLabel || "");
+  if (!cleanLabel || cleanLabel.length > 30 || !VALID_NAME_REGEX.test(cleanLabel)) {
+    return {
+      ok: false,
+      message: "El cargo no puede estar vacío y solo admite los caracteres autorizados.",
+    };
+  }
+
+  if (!state.cargoLabelOverrides || typeof state.cargoLabelOverrides !== "object") {
+    state.cargoLabelOverrides = {};
+  }
+
+  if (cleanLabel === roleKey) {
+    delete state.cargoLabelOverrides[roleKey];
+  } else {
+    state.cargoLabelOverrides[roleKey] = cleanLabel;
+  }
+
+  saveState();
+  return { ok: true, label: getCurrentCargoLabel(roleKey) };
+}
+
+export function resetCurrentCargoLabel(roleKey) {
+  if (!roleKey) {
+    return { ok: false, message: "Cargo inválido." };
+  }
+  if (state.cargoLabelOverrides && Object.hasOwn(state.cargoLabelOverrides, roleKey)) {
+    delete state.cargoLabelOverrides[roleKey];
+    saveState();
+  }
+  return { ok: true, label: roleKey };
 }

@@ -33,6 +33,7 @@ export function saveState() {
         cargoAssignments: state.cargoAssignments,
         masterDesiertoRoles: state.masterDesiertoRoles,
         attendanceDistribution: state.attendanceDistribution,
+        cargoLabelOverrides: state.cargoLabelOverrides,
         trazadosAnteriores: state.trazadosAnteriores,
         bajoMallete: state.bajoMallete,
         selectedIds: state.selectedIds,
@@ -252,6 +253,27 @@ export function loadState() {
       });
     });
     state.attendanceDistribution = sanitizedDist;
+
+    const sanitizedOverrides = {};
+    if (
+      parsed.cargoLabelOverrides &&
+      typeof parsed.cargoLabelOverrides === "object" &&
+      !Array.isArray(parsed.cargoLabelOverrides)
+    ) {
+      Object.entries(parsed.cargoLabelOverrides).forEach(([roleKey, rawLabel]) => {
+        if (typeof roleKey !== "string" || typeof rawLabel !== "string") {
+          cleaned = true;
+          return;
+        }
+        const trimmed = rawLabel.trim();
+        if (!trimmed || trimmed === roleKey || trimmed.length > 30) {
+          cleaned = true;
+          return;
+        }
+        sanitizedOverrides[roleKey] = trimmed;
+      });
+    }
+    state.cargoLabelOverrides = sanitizedOverrides;
 
     const sanitizedTrazados = Array.isArray(parsed.trazadosAnteriores)
       ? parsed.trazadosAnteriores
