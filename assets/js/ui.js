@@ -182,7 +182,6 @@ export function createUIController(dom) {
     editingActaBanner,
     editingActaBannerText,
     sidebarPendingBadge,
-    btnInsertTherefore,
     historyCount,
     historyEmpty,
     historyList,
@@ -203,7 +202,6 @@ export function createUIController(dom) {
     tenidaGradoEl,
     tenidaGradoToggle,
     tenidaGradoListbox,
-    tenidaAperturaEl,
     tenidaFeedback,
     tenidaFeedbackText,
     registerFeedback,
@@ -1405,25 +1403,6 @@ export function createUIController(dom) {
 
       s1Boxes.appendChild(row);
     });
-
-    const addExtraRow = document.createElement("div");
-    addExtraRow.className = "custom-role-add-btn-row extra-slot-add-row";
-    const addExtraBtn = document.createElement("button");
-    addExtraBtn.type = "button";
-    addExtraBtn.id = "btn-add-extra-tenida-slot";
-    addExtraBtn.className = "add-custom-role-btn";
-    addExtraBtn.setAttribute("aria-label", "Agregar cargo adicional");
-    addExtraBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Agregar cargo</span>`;
-    addExtraBtn.addEventListener("click", () => {
-      const res = addExtraTenidaSlot();
-      if (res.ok) {
-        editingCargoLabelRole = res.slot.id;
-        isCurrentTenidaDirty = true;
-        renderSection1();
-      }
-    });
-    addExtraRow.appendChild(addExtraBtn);
-    s1Boxes.appendChild(addExtraRow);
   }
 
   function filterCatalogItems(items, queryText) {
@@ -1873,7 +1852,6 @@ export function createUIController(dom) {
       tenidaFechaNativeEl.value = state.tenida.fecha || "";
     }
     tenidaGradoEl.value = state.tenida.gradoTrabajo;
-    tenidaAperturaEl.value = state.tenida.apertura;
   }
 
   function closeAllMenus() {
@@ -1891,7 +1869,6 @@ export function createUIController(dom) {
           tipo: tenidaTipoEl,
           fecha: tenidaFechaEl,
           gradoTrabajo: tenidaGradoEl,
-          apertura: tenidaAperturaEl,
         };
         const targetField = fieldMap[validation.field] || null;
         showTenidaFeedback(validation.message, "error", true, targetField);
@@ -2068,42 +2045,6 @@ export function createUIController(dom) {
     });
   }
 
-  tenidaAperturaEl.addEventListener("input", () => {
-    applyCeremonialInputConversion(tenidaAperturaEl);
-    isCurrentTenidaDirty = true;
-    updateTenidaField("apertura", tenidaAperturaEl.value);
-  });
-
-  tenidaAperturaEl.addEventListener("paste", (e) => {
-    const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
-    if (!pasted) return;
-    const converted = convertCeremonialSymbols(pasted);
-    if (converted === pasted) return;
-    e.preventDefault();
-    const start = typeof tenidaAperturaEl.selectionStart === "number" ? tenidaAperturaEl.selectionStart : tenidaAperturaEl.value.length;
-    const end = typeof tenidaAperturaEl.selectionEnd === "number" ? tenidaAperturaEl.selectionEnd : start;
-    const val = tenidaAperturaEl.value;
-    tenidaAperturaEl.value = val.slice(0, start) + converted + val.slice(end);
-    const nextPos = start + converted.length;
-    tenidaAperturaEl.setSelectionRange(nextPos, nextPos);
-    isCurrentTenidaDirty = true;
-    updateTenidaField("apertura", tenidaAperturaEl.value);
-  });
-
-  if (btnInsertTherefore) {
-    btnInsertTherefore.addEventListener("click", () => {
-      const start = typeof tenidaAperturaEl.selectionStart === "number" ? tenidaAperturaEl.selectionStart : tenidaAperturaEl.value.length;
-      const end = typeof tenidaAperturaEl.selectionEnd === "number" ? tenidaAperturaEl.selectionEnd : start;
-      const val = tenidaAperturaEl.value;
-      tenidaAperturaEl.value = val.slice(0, start) + "∴" + val.slice(end);
-      const nextPos = start + 1;
-      tenidaAperturaEl.focus();
-      tenidaAperturaEl.setSelectionRange(nextPos, nextPos);
-      isCurrentTenidaDirty = true;
-      updateTenidaField("apertura", tenidaAperturaEl.value);
-    });
-  }
-
   function updateEditingActaUI() {
     if (btnGuardarActa) {
       const span = btnGuardarActa.querySelector("span");
@@ -2140,7 +2081,6 @@ export function createUIController(dom) {
           tipo: tenidaTipoEl,
           fecha: tenidaFechaEl,
           gradoTrabajo: tenidaGradoEl,
-          apertura: tenidaAperturaEl,
         };
         const targetField = fieldMap[validation.field] || null;
         showTenidaFeedback(validation.message, "error", true, targetField);
@@ -2203,7 +2143,6 @@ export function createUIController(dom) {
         tipo: tenidaTipoEl,
         fecha: tenidaFechaEl,
         gradoTrabajo: tenidaGradoEl,
-        apertura: tenidaAperturaEl,
       };
       const targetEl = res.field ? fieldMap[res.field] : null;
       showTenidaFeedback(res.message, "error", Boolean(targetEl), targetEl);

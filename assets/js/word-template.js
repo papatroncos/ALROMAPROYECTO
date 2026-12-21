@@ -99,43 +99,6 @@ export function buildWordDocument(docx, snapshot, buffers) {
     })
   );
 
-  const paragraphs = String(snapshot.apertura || "").split(/\r?\n\r?\n+/);
-  paragraphs.forEach((paraText, index) => {
-    const runs = [];
-    if (index === 0) {
-      runs.push(
-        new TextRun({
-          text: "APERTURA:",
-          bold: true,
-          underline: {},
-          size: 24,
-          font: fontName,
-        }),
-        new TextRun({
-          text: " " + paraText,
-          size: 24,
-          font: fontName,
-        })
-      );
-    } else {
-      runs.push(
-        new TextRun({
-          text: paraText,
-          size: 24,
-          font: fontName,
-        })
-      );
-    }
-
-    children.push(
-      new Paragraph({
-        alignment: AlignmentType.JUSTIFIED,
-        spacing: { after: index === paragraphs.length - 1 ? 240 : 120, line: 320 },
-        children: runs,
-      })
-    );
-  });
-
   const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const cellBorders = {
     top: noBorder,
