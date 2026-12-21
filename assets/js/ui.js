@@ -2234,7 +2234,7 @@ export function createUIController(dom) {
     return Boolean(assignment && assignment.pinned === true && assignment.cargo);
   };
 
-  function createCargoUserCombo({ roleName, initialValue, onSelectUser, onSubmitText, onCancelEdit }) {
+  function createCargoUserCombo({ roleName, initialValue, assignedPersonId = null, onSelectUser, onSubmitText, onCancelEdit }) {
     const wrapper = document.createElement("div");
     wrapper.className = "combo-wrapper cargo-user-combo-wrapper";
 
@@ -2318,9 +2318,16 @@ export function createUIController(dom) {
       let editingDropdownPersonId = null;
       currentOptions.forEach((opt, idx) => {
         const li = document.createElement("li");
-        li.className = "combo-option" + (idx === activeIndex ? " active" : "");
+        const isCurrentSel = Boolean(assignedPersonId && !opt.isDesierto && opt.id === assignedPersonId);
+        if (!opt.isDesierto && opt.id) {
+          li.dataset.personId = opt.id;
+        }
+        li.className =
+          "combo-option" +
+          (idx === activeIndex ? " active" : "") +
+          (isCurrentSel ? " is-current-selection" : "");
         li.setAttribute("role", "option");
-        li.setAttribute("aria-selected", idx === activeIndex ? "true" : "false");
+        li.setAttribute("aria-selected", isCurrentSel || idx === activeIndex ? "true" : "false");
 
         const span = document.createElement("span");
         span.className = "combo-option-name";
@@ -2477,6 +2484,19 @@ export function createUIController(dom) {
       listbox.hidden = false;
       activeIndex = -1;
       renderOptions();
+      if (assignedPersonId && !isFiltering) {
+        requestAnimationFrame(() => {
+          const selectedOption = listbox.querySelector(
+            `[data-person-id="${CSS.escape(assignedPersonId)}"]`
+          );
+          if (!selectedOption) return;
+          const centeredPosition =
+            selectedOption.offsetTop -
+            listbox.clientHeight / 2 +
+            selectedOption.offsetHeight / 2;
+          listbox.scrollTop = Math.max(0, centeredPosition);
+        });
+      }
     }
 
     function close() {
@@ -2921,6 +2941,7 @@ export function createUIController(dom) {
         const { wrapper, inputEl } = createCargoUserCombo({
           roleName,
           initialValue: initialVal,
+          assignedPersonId: assignedPerson ? assignedPerson.id : null,
           onCancelEdit: isEditingDesierto
             ? () => {
                 editingDesiertoRoles.delete(roleName);
@@ -3175,82 +3196,42 @@ export function createUIController(dom) {
       if (!isDesierto) {
         const pinBtn = document.createElement("button");
         pinBtn.type = "button";
-        pinBtn.className = "icon-btn pin-btn" + (isPinned ? " is-pinned" : "");
-        pinBtn.title = isPinned ? "Cargo fijado" : "Fijar cargo";
+        pinBtn.className = "icon-btn pin-btn" + (isPinned ? " is-pinned is-active" : "");
+        pinBtn.title = isPinned ? "Desfijar usuario" : "Fijar usuario";
+        pinBtn.setAttribute("aria-pressed", String(isPinned));
         pinBtn.setAttribute(
           "aria-label",
-          assignedPerson ? "Fijar cargo " + roleName + " para " + assignedPerson.name : "Fijar cargo " + roleName
+          isPinned ? "Desfijar usuario" : "Fijar usuario"
         );
-        pinBtn.disabled = isPinned;
+        pinBtn.disabled = !assignedPerson;
         pinBtn.appendChild(createSvgIcon("pin"));
 
-        if (!isPinned) {
-          pinBtn.addEventListener("click", () => {
-            if (!assignedPerson) {
-              showRegisterFeedback("Selecciona un usuario antes de fijarlo.", "error", true, comboInputEl);
-              if (comboInputEl) comboInputEl.focus();
-              return;
-            }
-
-            state.cargoAssignments[assignedPerson.id] = {
-              templateRoleId: rowTemplateRole ? rowTemplateRole.id : undefined,
-              cargo: roleName,
-              pinned: true,
-            };
-            if (!state.s1SelectedIds.includes(assignedPerson.id)) {
-              state.s1SelectedIds.push(assignedPerson.id);
-            }
-            if (slot && slot.personId === null) {
-              slot.personId = assignedPerson.id;
-            }
-            clearRegisterFeedback();
-            closeAllMenus();
-            persistAppState();
-            renderAll();
-          });
-        }
-        actions.appendChild(pinBtn);
-      }
-
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "icon-btn edit-btn";
-      editBtn.title = "Editar asignación";
-      editBtn.setAttribute(
-        "aria-label",
-        isDesierto
-          ? "Editar cargo " + roleName + " (Desierto)"
-          : assignedPerson
-            ? "Editar cargo " + roleName + " de " + assignedPerson.name
-            : "Editar cargo " + roleName
-      );
-      editBtn.disabled = !assignedPerson && !isDesierto;
-      editBtn.appendChild(createSvgIcon("edit"));
-      if (isDesierto || assignedPerson) {
-        editBtn.addEventListener("click", (e) => {
+        pinBtn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (isDesierto) {
-            editingDesiertoRoles.add(roleName);
-            clearRegisterFeedback();
-            persistAppState();
-            renderAll();
-            return;
-          }
           if (!assignedPerson) return;
+
           const curEntry = state.cargoAssignments[assignedPerson.id];
-          if (!curEntry || curEntry.pinned !== true) return;
+          const nextPinned = !(curEntry && curEntry.pinned === true);
           state.cargoAssignments[assignedPerson.id] = {
-            ...curEntry,
-            templateRoleId: rowTemplateRole ? rowTemplateRole.id : curEntry.templateRoleId,
+            ...(curEntry || {}),
+            templateRoleId: rowTemplateRole ? rowTemplateRole.id : curEntry?.templateRoleId,
             cargo: roleName,
-            pinned: false,
+            pinned: nextPinned,
           };
+          if (!state.s1SelectedIds.includes(assignedPerson.id)) {
+            state.s1SelectedIds.push(assignedPerson.id);
+          }
+          if (slot && slot.personId === null && nextPinned) {
+            slot.personId = assignedPerson.id;
+          }
           syncCurrentSlotsFromTemplate();
           clearRegisterFeedback();
+          closeAllMenus();
           persistAppState();
-          renderSection1();
+          renderAll();
         });
+        actions.appendChild(pinBtn);
       }
 
       const removeBtn = document.createElement("button");
@@ -3314,7 +3295,6 @@ export function createUIController(dom) {
         });
       });
 
-      actions.appendChild(editBtn);
       actions.appendChild(removeBtn);
 
       if (customRole) {

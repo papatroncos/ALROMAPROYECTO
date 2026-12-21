@@ -1757,3 +1757,7 @@ input[type="number"].is-error {
   gap: 4px;
   flex: 0 0 auto;
 }
+
+.combo-option.is-current-selection {
+  background-color: var(--primary-soft, rgba(29, 78, 216, 0.08));
+}
