@@ -199,7 +199,8 @@ export function createUIController(dom) {
     s1SelectedList,
     attendanceGroupsContainer,
     btnAddTrazado,
-    btnBajoMallete,
+    bajoMalleteControl,
+    bajoMalleteIndicator,
     toggleBajoMalleteEl,
     trazadosLimitNote,
     trazadosEmpty,
@@ -3937,10 +3938,11 @@ export function createUIController(dom) {
       btnAddTrazado.disabled = bajoMalleteActivo || maxActasReached;
       btnAddTrazado.classList.toggle("is-active", hasActas);
     }
-    if (btnBajoMallete) {
-      btnBajoMallete.classList.toggle("is-active", bajoMalleteActivo);
-      btnBajoMallete.setAttribute("aria-pressed", String(bajoMalleteActivo));
-      btnBajoMallete.disabled = hasActas;
+    if (bajoMalleteControl) {
+      bajoMalleteControl.classList.toggle("is-disabled", hasActas);
+    }
+    if (bajoMalleteIndicator) {
+      bajoMalleteIndicator.classList.toggle("is-active", bajoMalleteActivo);
     }
     if (toggleBajoMalleteEl) {
       toggleBajoMalleteEl.checked = bajoMalleteActivo;
@@ -4208,24 +4210,6 @@ export function createUIController(dom) {
       const target = document.getElementById(`trazado-fecha-${focusId}`);
       if (target) target.focus();
     }
-  }
-
-  if (btnBajoMallete) {
-    btnBajoMallete.addEventListener("click", () => {
-      toggleBajoMallete();
-      isCurrentTenidaDirty = true;
-      renderTrazadosAnteriores();
-    });
-  }
-
-  if (btnBajoMallete) {
-    btnBajoMallete.addEventListener("click", () => {
-      const res = setBajoMallete(!(state.bajoMallete === true));
-      if (res.ok) {
-        isCurrentTenidaDirty = true;
-        syncTrazadosAddButtonState();
-      }
-    });
   }
 
   if (toggleBajoMalleteEl) {

@@ -306,8 +306,21 @@
         </div>
         <div class="trazados-actions">
           <button type="button" id="btn-add-trazado" class="btn-secondary btn-sm btn-add-aa trazado-mode-button" title="Añadir acta del trazado anterior" aria-label="Añadir acta del trazado anterior"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Añadir acta</span></button>
-          <button type="button" id="btn-bajo-mallete" class="btn-secondary btn-sm btn-toggle-mallete trazado-mode-button" aria-pressed="true">Bajo Mallete</button>
-          <input type="checkbox" id="toggle-bajo-mallete" class="trazado-mode-toggle" aria-label="Activar o desactivar Bajo Mallete" />
+          <div class="bajo-mallete-control" id="bajo-mallete-control">
+            <input
+              type="checkbox"
+              id="toggle-bajo-mallete"
+              class="trazado-mode-toggle"
+              aria-label="Activar o desactivar Bajo Mallete"
+            />
+            <span
+              id="bajo-mallete-indicator"
+              class="btn-secondary btn-sm btn-add-aa trazado-mode-button bajo-mallete-indicator"
+              aria-hidden="true"
+            >
+              Bajo Mallete
+            </span>
+          </div>
           <span id="trazados-limit-note" class="counter-pill" hidden>Máximo de 4 actas alcanzado.</span>
         </div>
         <div id="trazados-list" class="trazados-list"></div>
