@@ -43,6 +43,7 @@ import {
   updateTenidaTipo,
   getCurrentCargoLabel,
   getExtraSlotCondition,
+  getProTemporeLabel,
   getTemplateRoles,
   removeExtraTenidaSlot,
   removeTemplateRole,
@@ -1147,7 +1148,7 @@ export function createUIController(dom) {
       if (condText === "---") {
         condEl.classList.add("is-own");
         condEl.setAttribute("aria-label", "Ocupa su cargo propio");
-      } else if (condText === "P.T.") {
+      } else if (condText !== "") {
         condEl.classList.add("is-pt");
         condEl.setAttribute("aria-label", "Pro tempore");
       }
@@ -1307,7 +1308,7 @@ export function createUIController(dom) {
       condEl.textContent = condText;
       if (condText === "---") {
         condEl.classList.add("is-own");
-      } else if (condText === "P.T.") {
+      } else if (condText !== "") {
         condEl.classList.add("is-pt");
       }
       row.appendChild(condEl);
@@ -4765,8 +4766,37 @@ export function createUIController(dom) {
   }
 
   if (proTemporeInput) {
+    const syncProTemporeBadgesLive = () => {
+      const nextLabel = getProTemporeLabel();
+      document.querySelectorAll(".slot-condition.is-pt").forEach((el) => {
+        el.textContent = nextLabel;
+      });
+    };
     proTemporeInput.addEventListener("input", () => {
+      applyCeremonialInputConversion(proTemporeInput);
       updateProTemporeText(proTemporeInput.value);
+      syncProTemporeBadgesLive();
+    });
+    proTemporeInput.addEventListener("paste", (e) => {
+      const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+      if (!pasted) return;
+      const converted = convertCeremonialSymbols(pasted);
+      if (converted === pasted) return;
+      e.preventDefault();
+      const start =
+        typeof proTemporeInput.selectionStart === "number"
+          ? proTemporeInput.selectionStart
+          : proTemporeInput.value.length;
+      const end =
+        typeof proTemporeInput.selectionEnd === "number"
+          ? proTemporeInput.selectionEnd
+          : start;
+      const val = proTemporeInput.value;
+      proTemporeInput.value = val.slice(0, start) + converted + val.slice(end);
+      const nextPos = start + converted.length;
+      proTemporeInput.setSelectionRange(nextPos, nextPos);
+      updateProTemporeText(proTemporeInput.value);
+      syncProTemporeBadgesLive();
     });
   }
 

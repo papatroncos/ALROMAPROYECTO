@@ -487,7 +487,7 @@ export function getSlotCondition(slot, cargoAssignments, displayedRoleLabel = sl
   if (occupiesOwnFixedRole && !roleWasCustomized) {
     return "---";
   }
-  return "P.T.";
+  return getProTemporeLabel();
 }
 
 export function buildCurrentTenidaSnapshot() {
@@ -825,7 +825,7 @@ export function getExtraSlotCondition(extraSlot, cargoAssignments) {
   ) {
     return "---";
   }
-  return "P.T.";
+  return getProTemporeLabel();
 }
 
 export function addExtraTenidaSlot() {
@@ -910,6 +910,10 @@ export function updateRegisteredPerson(personId, rawName) {
   person.name = cleanName;
   saveState();
   return { ok: true, person };
+}
+
+export function getProTemporeLabel() {
+  return String(state.proTemporeText || "").trim() || "P.T.";
 }
 
 export function updateProTemporeText(text) {
