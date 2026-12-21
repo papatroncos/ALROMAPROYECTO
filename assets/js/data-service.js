@@ -911,3 +911,9 @@ export function updateRegisteredPerson(personId, rawName) {
   saveState();
   return { ok: true, person };
 }
+
+export function updateProTemporeText(text) {
+  state.proTemporeText = typeof text === "string" ? text : "";
+  saveState();
+  return { ok: true, proTemporeText: state.proTemporeText };
+}

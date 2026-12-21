@@ -38,6 +38,7 @@ const dom = {
   s1SelectedCount: document.getElementById("s1-selected-count"),
   s1SelectedEmpty: document.getElementById("s1-selected-empty"),
   s1SelectedList: document.getElementById("s1-selected-list"),
+  proTemporeInput: document.getElementById("pro-tempore-input"),
   attendanceGroupsContainer: document.getElementById("attendance-groups-container"),
   btnAddTrazado: document.getElementById("btn-add-trazado"),
   bajoMalleteControl: document.getElementById("bajo-mallete-control"),

@@ -51,6 +51,7 @@ import {
   resetCurrentCargoLabel,
   updateCurrentCargoLabel,
   updateExtraTenidaSlotLabel,
+  updateProTemporeText,
   updateRegisteredPerson,
   updateTrazadoAnterior,
   setBajoMallete,
@@ -211,6 +212,7 @@ export function createUIController(dom) {
     s1SelectedCount,
     s1SelectedEmpty,
     s1SelectedList,
+    proTemporeInput,
     attendanceGroupsContainer,
     btnAddTrazado,
     bajoMalleteControl,
@@ -4762,10 +4764,19 @@ export function createUIController(dom) {
     });
   }
 
+  if (proTemporeInput) {
+    proTemporeInput.addEventListener("input", () => {
+      updateProTemporeText(proTemporeInput.value);
+    });
+  }
+
   function renderAll() {
     updateEditingActaUI();
     renderTenida();
     renderSection1();
+    if (proTemporeInput && document.activeElement !== proTemporeInput) {
+      proTemporeInput.value = state.proTemporeText || "";
+    }
     renderAttendanceDistribution();
     renderTrazadosAnteriores();
     renderHistoryList();

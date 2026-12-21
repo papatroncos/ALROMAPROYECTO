@@ -33,6 +33,7 @@ export function saveState() {
         s1SelectedIds: state.s1SelectedIds,
         cargoAssignments: state.cargoAssignments,
         masterDesiertoRoles: state.masterDesiertoRoles,
+        proTemporeText: state.proTemporeText,
         attendanceDistribution: state.attendanceDistribution,
         cargoLabelOverrides: state.cargoLabelOverrides,
         extraTenidaSlots: state.extraTenidaSlots,
@@ -276,6 +277,9 @@ export function loadState() {
       });
     });
     state.attendanceDistribution = sanitizedDist;
+
+    state.proTemporeText =
+      typeof parsed.proTemporeText === "string" ? parsed.proTemporeText : "";
 
     const sanitizedOverrides = {};
     if (

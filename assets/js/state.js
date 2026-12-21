@@ -51,6 +51,7 @@ export function createInitialState() {
 
     cargoAssignments: {},
     masterDesiertoRoles: [],
+    proTemporeText: "",
     attendanceDistribution: createDefaultAttendanceDistribution(),
     cargoLabelOverrides: {},
     extraTenidaSlots: [],
@@ -79,6 +80,8 @@ export function replaceState(nextState) {
   state.s1SelectedIds = nextState.s1SelectedIds ?? [];
   state.cargoAssignments = nextState.cargoAssignments ?? {};
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
+  state.proTemporeText =
+    typeof nextState.proTemporeText === "string" ? nextState.proTemporeText : "";
   state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
   state.cargoLabelOverrides =
     nextState.cargoLabelOverrides && typeof nextState.cargoLabelOverrides === "object"
