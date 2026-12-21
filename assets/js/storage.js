@@ -8,7 +8,7 @@ import {
   VALID_NAME_REGEX,
   VALID_TENIDA_TIPO_REGEX,
 } from "./config.js";
-import { createDefaultCatalogs, createDefaultSlots, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
+import { createDefaultCatalogs, createDefaultSlots, createDefaultTemplateRoles, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
 import {
   normalizeDisplay,
   normalizeKey,
@@ -28,12 +28,14 @@ export function saveState() {
         historialTenidas: state.historialTenidas,
         registered: state.registered,
         customRoles: state.customRoles,
+        templateRoles: state.templateRoles,
         slots: state.slots,
         s1SelectedIds: state.s1SelectedIds,
         cargoAssignments: state.cargoAssignments,
         masterDesiertoRoles: state.masterDesiertoRoles,
         attendanceDistribution: state.attendanceDistribution,
         cargoLabelOverrides: state.cargoLabelOverrides,
+        extraTenidaSlots: state.extraTenidaSlots,
         trazadosAnteriores: state.trazadosAnteriores,
         bajoMallete: state.bajoMallete,
         selectedIds: state.selectedIds,
@@ -133,7 +135,28 @@ export function loadState() {
       if (parsed.customRoles !== undefined) cleaned = true;
     }
 
-    const allOrderedRoles = [...ROLES, ...state.customRoles.map((r) => r.name)];
+    if (Array.isArray(parsed.templateRoles) && parsed.templateRoles.length > 0) {
+      state.templateRoles = parsed.templateRoles
+        .filter((r) => r && typeof r.id === "string" && r.id.trim() && typeof r.label === "string" && r.label.trim())
+        .map((r) => ({ id: r.id.trim(), label: r.label.trim() }));
+      if (state.templateRoles.length === 0) {
+        state.templateRoles = createDefaultTemplateRoles();
+        cleaned = true;
+      }
+    } else {
+      const migratedBase = ROLES.map((label, index) => ({
+        id: "role-base-" + index,
+        label,
+      }));
+      const migratedCustom = (state.customRoles || []).map((r) => ({
+        id: r.id,
+        label: r.name,
+      }));
+      state.templateRoles = [...migratedBase, ...migratedCustom];
+      cleaned = true;
+    }
+
+    const allOrderedRoles = state.templateRoles.map((r) => r.label);
     const validRoles = new Set(allOrderedRoles);
 
     if (Array.isArray(parsed.slots) && parsed.slots.length >= MAX_S1_BOXES) {
@@ -274,6 +297,26 @@ export function loadState() {
       });
     }
     state.cargoLabelOverrides = sanitizedOverrides;
+
+    state.extraTenidaSlots = Array.isArray(parsed.extraTenidaSlots)
+      ? parsed.extraTenidaSlots
+          .filter((item) => item && typeof item === "object")
+          .map((item) => {
+            const rawId = typeof item.id === "string" ? item.id.trim() : "";
+            const rawLabel = typeof item.label === "string" ? item.label.trim().slice(0, 30) : "";
+            const rawPersonId = item.personId;
+            const validPersonId =
+              rawPersonId === DESIERTO_ID || (typeof rawPersonId === "string" && validIds.has(rawPersonId))
+                ? rawPersonId
+                : null;
+            if (!rawId || rawPersonId !== validPersonId) cleaned = true;
+            return {
+              id: rawId || createId(),
+              label: rawLabel,
+              personId: validPersonId,
+            };
+          })
+      : [];
 
     const sanitizedTrazados = Array.isArray(parsed.trazadosAnteriores)
       ? parsed.trazadosAnteriores

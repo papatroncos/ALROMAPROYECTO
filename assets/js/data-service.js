@@ -1,6 +1,6 @@
 
 
-import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TRAZADOS_ANTERIORES, ROLES, VALID_GRADO_REGEX, VALID_NAME_REGEX } from "./config.js";
+import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TEMPLATE_SLOTS, MAX_TRAZADOS_ANTERIORES, MIN_TEMPLATE_SLOTS, ROLES, VALID_GRADO_REGEX, VALID_NAME_REGEX } from "./config.js";
 import { createDefaultAttendanceDistribution, createDefaultTenida, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
@@ -37,11 +37,160 @@ export function getPeople() {
 }
 
 
+export function getTemplateRoles() {
+  if (!Array.isArray(state.templateRoles) || state.templateRoles.length === 0) {
+    state.templateRoles = ROLES.map((label, index) => ({
+      id: "role-base-" + index,
+      label,
+    }));
+  }
+  return state.templateRoles;
+}
+
 export function getRoles() {
-  return [...ROLES, ...state.customRoles.map((r) => r.name)];
+  return getTemplateRoles().map((r) => r.label);
+}
+
+export function syncCurrentSlotsFromTemplate() {
+  const list = getTemplateRoles();
+  const prevSlots = Array.isArray(state.slots) ? state.slots : [];
+  const prevByTemplateId = new Map();
+  const prevByRole = new Map();
+  prevSlots.forEach((slot) => {
+    if (slot && slot.templateRoleId && !prevByTemplateId.has(slot.templateRoleId)) {
+      prevByTemplateId.set(slot.templateRoleId, slot);
+    } else if (slot && slot.role && !prevByRole.has(slot.role)) {
+      prevByRole.set(slot.role, slot);
+    }
+  });
+
+  const desiertoSet = new Set(state.masterDesiertoRoles || []);
+  const pinnedByRole = new Map();
+  Object.entries(state.cargoAssignments || {}).forEach(([personId, entry]) => {
+    if (entry && entry.pinned === true && entry.cargo) {
+      pinnedByRole.set(entry.cargo, personId);
+    }
+  });
+
+  state.slots = list.map((templateRole) => {
+    const previous =
+      prevByTemplateId.get(templateRole.id) ||
+      prevByRole.get(templateRole.label) ||
+      null;
+    if (previous) {
+      return {
+        ...previous,
+        templateRoleId: templateRole.id,
+        role: templateRole.label,
+      };
+    }
+    const defaultPersonId = desiertoSet.has(templateRole.label)
+      ? DESIERTO_ID
+      : pinnedByRole.get(templateRole.label) || null;
+    return {
+      templateRoleId: templateRole.id,
+      role: templateRole.label,
+      personId: defaultPersonId,
+    };
+  });
+}
+
+export function addTemplateRole(rawLabel = "") {
+  const list = getTemplateRoles();
+  if (list.length >= MAX_TEMPLATE_SLOTS) {
+    return {
+      ok: false,
+      reason: "max-slots",
+      message: `Solo se permiten hasta ${MAX_TEMPLATE_SLOTS} cargos en la Plantilla maestra.`,
+    };
+  }
+  const cleanLabel = normalizeDisplay(rawLabel || "") || "Nuevo";
+  if (cleanLabel.length > 30 || !VALID_NAME_REGEX.test(cleanLabel)) {
+    return { ok: false, message: "Nombre de cargo inválido." };
+  }
+  const roleObj = {
+    id: `role-${createId()}`,
+    label: cleanLabel,
+  };
+  list.push(roleObj);
+  syncCurrentSlotsFromTemplate();
+  saveState();
+  return { ok: true, role: roleObj };
+}
+
+export function renameTemplateRole(roleId, rawLabel) {
+  const list = getTemplateRoles();
+  const idx = list.findIndex((r) => r.id === roleId);
+  if (idx === -1) {
+    return { ok: false, message: "Cargo no encontrado." };
+  }
+  const cleanLabel = normalizeDisplay(rawLabel || "");
+  if (!cleanLabel || cleanLabel.length > 30 || !VALID_NAME_REGEX.test(cleanLabel)) {
+    return { ok: false, message: "Nombre de cargo inválido." };
+  }
+  const oldLabel = list[idx].label;
+  list[idx].label = cleanLabel;
+  if (oldLabel !== cleanLabel) {
+    Object.values(state.cargoAssignments || {}).forEach((entry) => {
+      if (entry && entry.cargo === oldLabel) {
+        entry.cargo = cleanLabel;
+      }
+    });
+    if (Array.isArray(state.masterDesiertoRoles)) {
+      state.masterDesiertoRoles = state.masterDesiertoRoles.map((r) =>
+        r === oldLabel ? cleanLabel : r
+      );
+    }
+    if (state.cargoLabelOverrides && typeof state.cargoLabelOverrides === "object") {
+      delete state.cargoLabelOverrides[oldLabel];
+      delete state.cargoLabelOverrides[cleanLabel];
+    }
+  }
+  syncCurrentSlotsFromTemplate();
+  saveState();
+  return { ok: true, role: list[idx] };
+}
+
+export function removeTemplateRole(roleId) {
+  const list = getTemplateRoles();
+  if (list.length <= MIN_TEMPLATE_SLOTS) {
+    return {
+      ok: false,
+      reason: "min-slots",
+      message: "Debe existir al menos un cargo.",
+    };
+  }
+  const idx = list.findIndex((r) => r.id === roleId);
+  if (idx === -1) {
+    return { ok: false, reason: "not_found", message: "Cargo no encontrado." };
+  }
+  const [removed] = list.splice(idx, 1);
+  const removedLabel = removed.label;
+  Object.keys(state.cargoAssignments || {}).forEach((personId) => {
+    const entry = state.cargoAssignments[personId];
+    if (entry && entry.cargo === removedLabel) {
+      delete state.cargoAssignments[personId];
+    }
+  });
+  if (Array.isArray(state.masterDesiertoRoles)) {
+    state.masterDesiertoRoles = state.masterDesiertoRoles.filter((r) => r !== removedLabel);
+  }
+  if (state.cargoLabelOverrides && Object.hasOwn(state.cargoLabelOverrides, removedLabel)) {
+    delete state.cargoLabelOverrides[removedLabel];
+  }
+  syncCurrentSlotsFromTemplate();
+  saveState();
+  return { ok: true, removed };
 }
 
 export function addCustomRole(rawName) {
+  if (getRoles().length >= MAX_TEMPLATE_SLOTS) {
+    return {
+      ok: false,
+      reason: "max-slots",
+      message: `Solo se permiten hasta ${MAX_TEMPLATE_SLOTS} cargos en la Plantilla maestra.`,
+    };
+  }
   const cleanName = normalizeDisplay(rawName);
   if (!cleanName) {
     return { ok: false, message: "El nombre del cargo es obligatorio." };
@@ -415,6 +564,18 @@ export function buildCurrentTenidaSnapshot() {
     asignaciones,
     attendanceDistribution: snapshotDist,
     cargoLabelOverrides: { ...(state.cargoLabelOverrides || {}) },
+    extraTenidaSlots: (state.extraTenidaSlots || []).map((slot) => {
+      const isDesierto = slot.personId === DESIERTO_ID;
+      const person = !isDesierto && slot.personId ? personById.get(slot.personId) : null;
+      return {
+        id: slot.id,
+        label: slot.label || "",
+        personId: isDesierto ? DESIERTO_ID : person ? person.id : null,
+        personName: isDesierto ? DESIERTO_LABEL : person ? person.name : "",
+        estado: isDesierto ? "desierto" : person ? "asignado" : "vacio",
+        condicion: getExtraSlotCondition(slot, state.cargoAssignments),
+      };
+    }),
     bajoMallete: Boolean(state.bajoMallete),
     trazadosAnteriores: (state.trazadosAnteriores || []).map((item) => ({
       id: item.id,
@@ -476,6 +637,7 @@ export function resetCurrentTenida() {
   });
   state.attendanceDistribution = createDefaultAttendanceDistribution();
   state.cargoLabelOverrides = {};
+  state.extraTenidaSlots = [];
   state.trazadosAnteriores = [];
   state.bajoMallete = true;
   state.selectedIds = [];
@@ -646,4 +808,78 @@ export function resetCurrentCargoLabel(roleKey) {
     saveState();
   }
   return { ok: true, label: roleKey };
+}
+
+export function getExtraSlotCondition(extraSlot, cargoAssignments) {
+  if (!extraSlot || !extraSlot.personId || extraSlot.personId === DESIERTO_ID) {
+    return "---";
+  }
+  const effectiveLabel = (extraSlot.label || "").trim();
+  const assignment = cargoAssignments?.[extraSlot.personId];
+  if (
+    assignment &&
+    assignment.pinned === true &&
+    assignment.cargo &&
+    effectiveLabel &&
+    normalizeKey(assignment.cargo) === normalizeKey(effectiveLabel)
+  ) {
+    return "---";
+  }
+  return "P.T.";
+}
+
+export function addExtraTenidaSlot() {
+  if (!Array.isArray(state.extraTenidaSlots)) {
+    state.extraTenidaSlots = [];
+  }
+  const slot = {
+    id: `extra-${createId()}`,
+    label: "",
+    personId: null,
+  };
+  state.extraTenidaSlots.push(slot);
+  saveState();
+  return { ok: true, slot };
+}
+
+export function updateExtraTenidaSlotLabel(id, rawLabel) {
+  const list = Array.isArray(state.extraTenidaSlots) ? state.extraTenidaSlots : [];
+  const slot = list.find((s) => s.id === id);
+  if (!slot) {
+    return { ok: false, message: "No se encontró el cargo adicional." };
+  }
+  const cleanLabel = normalizeDisplay(rawLabel || "");
+  if (cleanLabel && (cleanLabel.length > 30 || !VALID_NAME_REGEX.test(cleanLabel))) {
+    return {
+      ok: false,
+      message: "El cargo solo admite los caracteres autorizados.",
+    };
+  }
+  slot.label = cleanLabel;
+  saveState();
+  return { ok: true, slot };
+}
+
+export function assignPersonToExtraTenidaSlot(id, personId) {
+  const list = Array.isArray(state.extraTenidaSlots) ? state.extraTenidaSlots : [];
+  const slot = list.find((s) => s.id === id);
+  if (!slot) {
+    return { ok: false, message: "No se encontró el cargo adicional." };
+  }
+  slot.personId = personId || null;
+  saveState();
+  return { ok: true, slot };
+}
+
+export function removeExtraTenidaSlot(id) {
+  if (!Array.isArray(state.extraTenidaSlots)) {
+    return { ok: false, message: "No se encontró el cargo adicional." };
+  }
+  const index = state.extraTenidaSlots.findIndex((s) => s.id === id);
+  if (index === -1) {
+    return { ok: false, message: "No se encontró el cargo adicional." };
+  }
+  state.extraTenidaSlots.splice(index, 1);
+  saveState();
+  return { ok: true };
 }

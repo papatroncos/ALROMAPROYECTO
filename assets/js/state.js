@@ -21,6 +21,13 @@ export function createDefaultSlots() {
   return ROLES.map((role) => ({ role, personId: null }));
 }
 
+export function createDefaultTemplateRoles() {
+  return ROLES.map((label, index) => ({
+    id: "role-base-" + index,
+    label,
+  }));
+}
+
 export function createDefaultAttendanceDistribution() {
   return { aa: [], cc: [], mm: [], oriente: [] };
 }
@@ -36,6 +43,7 @@ export function createInitialState() {
 
     registered: [],
     customRoles: [],
+    templateRoles: createDefaultTemplateRoles(),
 
     slots: createDefaultSlots(),
 
@@ -45,6 +53,7 @@ export function createInitialState() {
     masterDesiertoRoles: [],
     attendanceDistribution: createDefaultAttendanceDistribution(),
     cargoLabelOverrides: {},
+    extraTenidaSlots: [],
     trazadosAnteriores: [],
     bajoMallete: true,
 
@@ -62,6 +71,10 @@ export function replaceState(nextState) {
   state.catalogos = nextState.catalogos ?? createDefaultCatalogs();
   state.registered = nextState.registered ?? [];
   state.customRoles = nextState.customRoles ?? [];
+  state.templateRoles =
+    Array.isArray(nextState.templateRoles) && nextState.templateRoles.length > 0
+      ? nextState.templateRoles
+      : createDefaultTemplateRoles();
   state.slots = nextState.slots ?? createDefaultSlots();
   state.s1SelectedIds = nextState.s1SelectedIds ?? [];
   state.cargoAssignments = nextState.cargoAssignments ?? {};
@@ -71,6 +84,9 @@ export function replaceState(nextState) {
     nextState.cargoLabelOverrides && typeof nextState.cargoLabelOverrides === "object"
       ? { ...nextState.cargoLabelOverrides }
       : {};
+  state.extraTenidaSlots = Array.isArray(nextState.extraTenidaSlots)
+    ? nextState.extraTenidaSlots
+    : [];
   state.trazadosAnteriores = Array.isArray(nextState.trazadosAnteriores)
     ? nextState.trazadosAnteriores
     : [];

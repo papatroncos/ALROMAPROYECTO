@@ -1723,3 +1723,9 @@ input[type="number"].is-error {
   text-align: center;
   appearance: none;
 }
+
+.extra-slot-add-row {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: 8px;
+}

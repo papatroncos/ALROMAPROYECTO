@@ -144,7 +144,20 @@ export function buildWordDocument(docx, snapshot, buffers) {
     right: noBorder,
   };
 
-  const rows = snapshot.asignaciones.map((item) => {
+  const extraSlotsForWord = Array.isArray(snapshot.extraTenidaSlots)
+    ? snapshot.extraTenidaSlots
+    : [];
+  const allAsignaciones = [
+    ...snapshot.asignaciones,
+    ...extraSlotsForWord.map((slot) => ({
+      role: slot.label || "",
+      estado: slot.estado || (slot.personId === "__DESIERTO__" ? "desierto" : slot.personId ? "asignado" : "vacio"),
+      condicion: slot.condicion || "---",
+      personName: slot.personName || "",
+    })),
+  ];
+
+  const rows = allAsignaciones.map((item) => {
     const condText =
       item.estado === "asignado" && typeof item.condicion === "string" ? item.condicion : "";
     const personText =
