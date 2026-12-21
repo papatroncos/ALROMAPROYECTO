@@ -1678,3 +1678,19 @@ input[type="number"].is-error {
   opacity: 0.55;
   color: var(--text-muted, #64748b);
 }
+
+@media (min-width: 641px) {
+  .trazado-row {
+    grid-template-columns: 210px minmax(300px, 1fr) auto;
+    column-gap: 36px;
+  }
+
+  .trazado-aprobado-group {
+    margin-left: 12px;
+  }
+
+  .trazado-radio-options {
+    align-items: center;
+    gap: 24px;
+  }
+}
