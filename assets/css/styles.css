@@ -1729,3 +1729,31 @@ input[type="number"].is-error {
   width: 100%;
   margin-top: 8px;
 }
+
+.combo-option-editing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.combo-inline-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--primary, #1d4ed8);
+  border-radius: 6px;
+  font: inherit;
+  background: #ffffff;
+  color: var(--text, #0f172a);
+}
+
+.combo-option-editing .combo-option-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}

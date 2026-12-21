@@ -883,3 +883,31 @@ export function removeExtraTenidaSlot(id) {
   saveState();
   return { ok: true };
 }
+
+export function updateRegisteredPerson(personId, rawName) {
+  const person = state.registered.find((item) => item && item.id === personId);
+  if (!person) {
+    return { ok: false, reason: "person-not-found", message: "No se encontró la persona." };
+  }
+  const cleanName = normalizeDisplay(rawName || "");
+  if (!cleanName) {
+    return { ok: false, reason: "empty", message: "El nombre no puede quedar vacío." };
+  }
+  if (!VALID_NAME_REGEX.test(cleanName)) {
+    return {
+      ok: false,
+      reason: "invalid",
+      message: "Solo se permiten letras, números, espacios y los símbolos . : - _ ° ∴",
+    };
+  }
+  const key = normalizeKey(cleanName);
+  const duplicate = state.registered.some(
+    (p) => p && p.id !== personId && normalizeKey(p.name) === key
+  );
+  if (duplicate) {
+    return { ok: false, reason: "duplicate", message: "Ya existe una persona con ese nombre." };
+  }
+  person.name = cleanName;
+  saveState();
+  return { ok: true, person };
+}

@@ -47,9 +47,11 @@ import {
   removeExtraTenidaSlot,
   removeTemplateRole,
   renameTemplateRole,
+  syncCurrentSlotsFromTemplate,
   resetCurrentCargoLabel,
   updateCurrentCargoLabel,
   updateExtraTenidaSlotLabel,
+  updateRegisteredPerson,
   updateTrazadoAnterior,
   setBajoMallete,
 } from "./data-service.js";
@@ -2313,6 +2315,7 @@ export function createUIController(dom) {
         activeIndex = currentOptions.length - 1;
       }
 
+      let editingDropdownPersonId = null;
       currentOptions.forEach((opt, idx) => {
         const li = document.createElement("li");
         li.className = "combo-option" + (idx === activeIndex ? " active" : "");
@@ -2324,7 +2327,140 @@ export function createUIController(dom) {
         span.textContent = opt.label;
         li.appendChild(span);
 
+        if (!opt.isDesierto) {
+          const actionsWrap = document.createElement("div");
+          actionsWrap.className = "combo-option-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar persona";
+          editBtn.setAttribute("aria-label", "Editar a " + opt.label);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
+          editBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (state.cargoAssignments[opt.id]?.pinned) {
+              state.cargoAssignments[opt.id].pinned = false;
+              persistAppState();
+            }
+            const inlineInput = document.createElement("input");
+            inlineInput.type = "text";
+            inlineInput.className = "combo-inline-input";
+            inlineInput.value = opt.label;
+            inlineInput.setAttribute("aria-label", "Editar nombre de " + opt.label);
+
+            let committed = false;
+            const saveInline = () => {
+              if (committed) return;
+              committed = true;
+              const nextName = inlineInput.value.trim();
+              if (!nextName) {
+                renderOptions();
+                return;
+              }
+              const res = updateRegisteredPerson(opt.id, nextName);
+              if (res.ok) {
+                renderAll();
+              } else {
+                renderOptions();
+              }
+            };
+
+            const saveBtn = document.createElement("button");
+            saveBtn.type = "button";
+            saveBtn.className = "icon-btn icon-btn-sm check-btn";
+            saveBtn.title = "Guardar";
+            saveBtn.setAttribute("aria-label", "Guardar cambios");
+            saveBtn.appendChild(createSvgIcon("check"));
+            saveBtn.addEventListener("mousedown", (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              saveInline();
+            });
+
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "icon-btn icon-btn-sm close-btn";
+            cancelBtn.title = "Cancelar";
+            cancelBtn.setAttribute("aria-label", "Cancelar edición");
+            cancelBtn.appendChild(createSvgIcon("close"));
+            cancelBtn.addEventListener("mousedown", (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              committed = true;
+              renderOptions();
+            });
+
+            inlineInput.addEventListener("mousedown", (ev) => ev.stopPropagation());
+            inlineInput.addEventListener("click", (ev) => ev.stopPropagation());
+            inlineInput.addEventListener("keydown", (ev) => {
+              ev.stopPropagation();
+              if (ev.key === "Enter" || ev.key === "Tab") {
+                ev.preventDefault();
+                saveInline();
+              } else if (ev.key === "Escape") {
+                ev.preventDefault();
+                committed = true;
+                renderOptions();
+              }
+            });
+
+            li.innerHTML = "";
+            li.classList.add("combo-option-editing");
+            li.appendChild(inlineInput);
+            const editActions = document.createElement("div");
+            editActions.className = "combo-option-actions";
+            editActions.appendChild(saveBtn);
+            editActions.appendChild(cancelBtn);
+            li.appendChild(editActions);
+            requestAnimationFrame(() => {
+              inlineInput.focus();
+              inlineInput.select();
+            });
+          });
+          actionsWrap.appendChild(editBtn);
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "icon-btn icon-btn-sm delete-btn";
+          deleteBtn.title = "Eliminar persona permanentemente";
+          deleteBtn.setAttribute("aria-label", "Eliminar permanentemente a " + opt.label);
+          deleteBtn.appendChild(createSvgIcon("trash"));
+          deleteBtn.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
+          deleteBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+            openConfirmDialog({
+              title: "¿Eliminar usuario?",
+              message:
+                "Se eliminará permanentemente a “" +
+                opt.label +
+                "” y se retirará de todos los cargos y listas donde aparezca.",
+              confirmLabel: "Eliminar usuario",
+              confirmVariant: "danger",
+              onConfirm: () => {
+                deletePerson(opt.id);
+                clearRegisterFeedback();
+                renderAll();
+              },
+            });
+          });
+          actionsWrap.appendChild(deleteBtn);
+
+          li.appendChild(actionsWrap);
+        }
+
         li.addEventListener("mousedown", (e) => {
+          if (e.target.closest("button") || e.target.closest("input")) return;
           e.preventDefault();
           close();
           onSelectUser(opt.id);
@@ -2504,6 +2640,7 @@ export function createUIController(dom) {
   });
 
   let editingTemplateRoleId = null;
+  let editingRegisteredPersonId = null;
   function renderSection1Selected() {
     const roles = getRoles();
     const templateRolesList = getTemplateRoles();
@@ -2514,11 +2651,26 @@ export function createUIController(dom) {
     const personById = new Map(people.map((p) => [p.id, p]));
     const desiertoSet = new Set(state.masterDesiertoRoles || []);
 
-    const assignmentByRole = new Map();
+    const assignmentByRoleId = new Map();
     Object.entries(state.cargoAssignments).forEach(([personId, entry]) => {
-      if (!entry || !entry.cargo || !personById.has(personId)) return;
-      if (!assignmentByRole.has(entry.cargo) || entry.pinned) {
-        assignmentByRole.set(entry.cargo, {
+      if (!entry || !personById.has(personId)) return;
+      if (entry.templateRoleId) {
+        if (!assignmentByRoleId.has(entry.templateRoleId) || entry.pinned) {
+          assignmentByRoleId.set(entry.templateRoleId, {
+            personId,
+            pinned: Boolean(entry.pinned),
+          });
+        }
+      }
+    });
+    Object.entries(state.cargoAssignments).forEach(([personId, entry]) => {
+      if (!entry || entry.templateRoleId || !entry.cargo || !personById.has(personId)) return;
+      const matchRole = templateRolesList.find(
+        (r) => r.label === entry.cargo && !assignmentByRoleId.has(r.id)
+      );
+      if (matchRole) {
+        entry.templateRoleId = matchRole.id;
+        assignmentByRoleId.set(matchRole.id, {
           personId,
           pinned: Boolean(entry.pinned),
         });
@@ -2527,7 +2679,8 @@ export function createUIController(dom) {
 
     let assignedCount = 0;
     roles.forEach((roleName, roleIndex) => {
-      const roleEntry = assignmentByRole.get(roleName);
+      const tRole = templateRolesList[roleIndex];
+      const roleEntry = tRole ? assignmentByRoleId.get(tRole.id) : null;
       if (desiertoSet.has(roleName) || (roleEntry && roleEntry.pinned)) {
         assignedCount += 1;
       }
@@ -2545,7 +2698,11 @@ export function createUIController(dom) {
       const isDesierto = desiertoSet.has(roleName);
       const isEditingDesierto = isDesierto && editingDesiertoRoles.has(roleName);
 
-      const roleEntry = !isDesierto ? assignmentByRole.get(roleName) || null : null;
+      const rowTemplateRole = templateRolesList[roleIndex] || null;
+      const roleEntry =
+        !isDesierto && rowTemplateRole
+          ? assignmentByRoleId.get(rowTemplateRole.id) || null
+          : null;
       const assignedPerson = roleEntry ? personById.get(roleEntry.personId) : null;
       const isPinned = Boolean(roleEntry && roleEntry.pinned && assignedPerson);
 
@@ -2688,7 +2845,62 @@ export function createUIController(dom) {
       controls.className = "s1-selected-controls";
 
       let comboInputEl = null;
-      if (isDesierto && !isEditingDesierto) {
+      if (assignedPerson && !isDesierto && editingRegisteredPersonId === assignedPerson.id) {
+        const editPersonInput = document.createElement("input");
+        editPersonInput.type = "text";
+        editPersonInput.className = "combo-input";
+        editPersonInput.value = assignedPerson.name;
+        editPersonInput.setAttribute("aria-label", "Editar nombre de " + assignedPerson.name);
+
+        let editFinished = false;
+        const cancelEdit = () => {
+          if (editFinished) return;
+          editFinished = true;
+          editingRegisteredPersonId = null;
+          renderSection1Selected();
+        };
+        const commitEdit = () => {
+          if (editFinished) return;
+          editFinished = true;
+          const nextName = editPersonInput.value.trim();
+          if (!nextName) {
+            editingRegisteredPersonId = null;
+            renderSection1Selected();
+            return;
+          }
+          const res = updateRegisteredPerson(assignedPerson.id, nextName);
+          if (!res.ok) {
+            showRegisterFeedback(res.message, "error", true, editPersonInput);
+            editFinished = false;
+            return;
+          }
+          editingRegisteredPersonId = null;
+          clearRegisterFeedback();
+          renderAll();
+        };
+
+        editPersonInput.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (e.key === "Enter" || e.key === "Tab") {
+            e.preventDefault();
+            commitEdit();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            cancelEdit();
+          }
+        });
+        editPersonInput.addEventListener("blur", () => {
+          commitEdit();
+        });
+
+        controls.appendChild(editPersonInput);
+        requestAnimationFrame(() => {
+          if (editPersonInput.isConnected) {
+            editPersonInput.focus();
+            editPersonInput.select();
+          }
+        });
+      } else if (isDesierto && !isEditingDesierto) {
         const desiertoPill = document.createElement("span");
         desiertoPill.className = "cargo-fixed-pill cargo-desierto-pill";
         desiertoPill.textContent = DESIERTO_LABEL;
@@ -2894,6 +3106,7 @@ export function createUIController(dom) {
               }
 
               state.cargoAssignments[selectedId] = {
+                templateRoleId: rowTemplateRole ? rowTemplateRole.id : undefined,
                 cargo: roleName,
                 pinned: false,
               };
@@ -2980,6 +3193,7 @@ export function createUIController(dom) {
             }
 
             state.cargoAssignments[assignedPerson.id] = {
+              templateRoleId: rowTemplateRole ? rowTemplateRole.id : undefined,
               cargo: roleName,
               pinned: true,
             };
@@ -3013,24 +3227,29 @@ export function createUIController(dom) {
       editBtn.disabled = !assignedPerson && !isDesierto;
       editBtn.appendChild(createSvgIcon("edit"));
       if (isDesierto || assignedPerson) {
-        editBtn.addEventListener("click", () => {
+        editBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           if (isDesierto) {
             editingDesiertoRoles.add(roleName);
-          } else if (assignedPerson) {
-            state.cargoAssignments[assignedPerson.id] = {
-              cargo: roleName,
-              pinned: false,
-            };
+            clearRegisterFeedback();
+            persistAppState();
+            renderAll();
+            return;
           }
+          if (!assignedPerson) return;
+          const curEntry = state.cargoAssignments[assignedPerson.id];
+          if (!curEntry || curEntry.pinned !== true) return;
+          state.cargoAssignments[assignedPerson.id] = {
+            ...curEntry,
+            templateRoleId: rowTemplateRole ? rowTemplateRole.id : curEntry.templateRoleId,
+            cargo: roleName,
+            pinned: false,
+          };
+          syncCurrentSlotsFromTemplate();
           clearRegisterFeedback();
           persistAppState();
-          renderAll();
-          const nextInput = s1SelectedList.querySelector(
-            '.s1-cargo-item[data-role="' + roleName + '"] .combo-input'
-          );
-          if (nextInput) {
-            nextInput.focus();
-          }
+          renderSection1();
         });
       }
 
@@ -3038,21 +3257,43 @@ export function createUIController(dom) {
       removeBtn.type = "button";
       removeBtn.className = "icon-btn delete-btn";
       removeBtn.title = "Quitar de este cargo";
+      const hasAssignedPerson = Boolean(assignedPerson) && !isDesierto;
       const atMinTemplateRoles = templateRolesList.length <= MIN_TEMPLATE_SLOTS;
-      removeBtn.disabled = atMinTemplateRoles;
-      removeBtn.title = atMinTemplateRoles
-        ? "Debe existir al menos un cargo"
-        : "Eliminar cargo " + roleName;
+      removeBtn.disabled = !hasAssignedPerson && atMinTemplateRoles;
+      removeBtn.title = hasAssignedPerson
+        ? "Quitar a " + assignedPerson.name + " de " + roleName
+        : atMinTemplateRoles
+          ? "Debe existir al menos un cargo"
+          : "Eliminar cargo " + roleName;
       removeBtn.setAttribute(
         "aria-label",
-        atMinTemplateRoles
-          ? "Debe existir al menos un cargo"
-          : "Eliminar cargo " + roleName
+        hasAssignedPerson
+          ? "Quitar a " + assignedPerson.name + " de " + roleName
+          : atMinTemplateRoles
+            ? "Debe existir al menos un cargo"
+            : "Eliminar cargo " + roleName
       );
       removeBtn.appendChild(createSvgIcon("trash"));
       removeBtn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (hasAssignedPerson) {
+          const curEntry = state.cargoAssignments[assignedPerson.id];
+          if (
+            curEntry &&
+            (rowTemplateRole && curEntry.templateRoleId
+              ? curEntry.templateRoleId === rowTemplateRole.id
+              : curEntry.cargo === roleName)
+          ) {
+            delete state.cargoAssignments[assignedPerson.id];
+            state.s1SelectedIds = state.s1SelectedIds.filter((itemId) => itemId !== assignedPerson.id);
+          }
+          syncCurrentSlotsFromTemplate();
+          clearRegisterFeedback();
+          persistAppState();
+          renderAll();
+          return;
+        }
         if (templateRolesList.length <= MIN_TEMPLATE_SLOTS) return;
         const targetRoleObj = templateRoleObj || templateRolesList.find((r) => r.label === roleName);
         if (!targetRoleObj) return;
@@ -3061,7 +3302,7 @@ export function createUIController(dom) {
           message:
             "Se eliminará el cargo “" +
             targetRoleObj.label +
-            "” de la Plantilla maestra. La persona asignada continuará registrada.",
+            "” de la Plantilla maestra.",
           confirmLabel: "Eliminar cargo",
           confirmVariant: "danger",
           onConfirm: () => {
