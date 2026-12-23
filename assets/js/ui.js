@@ -6738,7 +6738,9 @@ export function createUIController(dom) {
           saveBtn.title = "Guardar";
           saveBtn.setAttribute("aria-label", "Guardar tipo de documento");
           saveBtn.appendChild(createSvgIcon("check"));
-          saveBtn.addEventListener("click", () => {
+          saveBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
             const next = inp.value.trim();
             if (!next) {
               openAlertDialog({ title: "Nombre vacío", message: "Ingresa un nombre válido." });
@@ -6764,7 +6766,9 @@ export function createUIController(dom) {
           cancelBtn.title = "Cancelar";
           cancelBtn.setAttribute("aria-label", "Cancelar edición");
           cancelBtn.appendChild(createSvgIcon("close"));
-          cancelBtn.addEventListener("click", () => {
+          cancelBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
             editingDocTypeId = null;
             renderDocTypesCatalog();
           });
@@ -6806,8 +6810,12 @@ export function createUIController(dom) {
           editBtn.title = "Editar tipo";
           editBtn.setAttribute("aria-label", `Editar ${entry.name}`);
           editBtn.appendChild(createSvgIcon("edit"));
-          editBtn.addEventListener("click", () => {
+          editBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
             editingDocTypeId = entry.id;
+            isDocTypesMenuOpen = true;
+            syncDocTypesMenu();
             renderDocTypesCatalog();
           });
 
@@ -6817,7 +6825,9 @@ export function createUIController(dom) {
           delBtn.title = "Eliminar tipo";
           delBtn.setAttribute("aria-label", `Eliminar ${entry.name}`);
           delBtn.appendChild(createSvgIcon("trash"));
-          delBtn.addEventListener("click", () => {
+          delBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
             openConfirmDialog({
               title: "¿Eliminar tipo de documento?",
               message: `Se eliminará “${entry.name}” del catálogo.`,
