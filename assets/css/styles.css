@@ -2523,9 +2523,9 @@ body {
 }
 
 .plancha-readonly-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .plancha-readonly-label {
@@ -2536,7 +2536,7 @@ body {
 .plancha-readonly-content {
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  padding-top: 2px;
+  word-break: break-word;
 }
 
 .planchas-divider {
@@ -2555,18 +2555,20 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 14px;
-  border: 1.5px dashed var(--border-strong, #94a3b8);
+  width: auto;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong, #94a3b8);
   border-radius: var(--radius-sm, 8px);
   background: transparent;
   color: var(--text, #0f172a);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  flex: 0 0 auto;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-new-plancha-toggle:hover {

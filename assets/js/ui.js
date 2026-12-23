@@ -5972,42 +5972,29 @@ export function createUIController(dom) {
         const readView = document.createElement("div");
         readView.className = "plancha-readonly-view";
 
-        const addLine = (lbl, val) => {
+        const addLine = (lbl, val, isContent = false) => {
           const div = document.createElement("div");
           div.className = "plancha-readonly-line";
-          const l = document.createElement("span");
+          const l = document.createElement("strong");
           l.className = "plancha-readonly-label";
           l.textContent = lbl;
           const v = document.createElement("span");
+          if (isContent) v.className = "plancha-readonly-content";
           v.textContent = val;
           div.appendChild(l);
+          div.appendChild(document.createTextNode(" "));
           div.appendChild(v);
           readView.appendChild(div);
         };
 
-        addLine("Número:", pl.sinNumero ? "S/N" : pl.numero || "—");
-        addLine("Sin número:", pl.sinNumero ? "Sí" : "No");
-        addLine(
-          "De:",
-          pl.tipoRemitente === "mason"
-            ? "H∴ Masón"
-            : pl.tipoRemitente === "institucion"
-              ? "Cuerpo o Autoridad"
-              : "—"
-        );
-        addLine(
-          "Remitente:",
-          resolvePlanchaRemitenteNameFor(pl.tipoRemitente, pl.remitenteId, pl.remitenteNombre) || "—"
-        );
+        const remitenteDisplay =
+          (pl.remitenteNombre && String(pl.remitenteNombre).trim()) ||
+          resolvePlanchaRemitenteNameFor(pl.tipoRemitente, pl.remitenteId) ||
+          "No disponible";
 
-        const cLabel = document.createElement("div");
-        cLabel.className = "plancha-readonly-label";
-        cLabel.textContent = "Contenido:";
-        const cBody = document.createElement("div");
-        cBody.className = "plancha-readonly-content";
-        cBody.textContent = pl.contenido || "—";
-        readView.appendChild(cLabel);
-        readView.appendChild(cBody);
+        addLine("Número:", pl.sinNumero ? "S/N" : pl.numero || "S/N");
+        addLine("De:", remitenteDisplay);
+        addLine("Contenido:", pl.contenido || "—", true);
 
         body.appendChild(readView);
       }
