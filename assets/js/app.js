@@ -56,6 +56,8 @@ const dom = {
   planchaRemitenteToggle: document.getElementById("plancha-remitente-toggle"),
   planchaRemitenteListbox: document.getElementById("plancha-remitente-listbox"),
   planchaContenido: document.getElementById("plancha-contenido"),
+  btnSavePlancha: document.getElementById("btn-save-plancha"),
+  planchasList: document.getElementById("planchas-list"),
   attendanceGroupsContainer: document.getElementById("attendance-groups-container"),
   btnAddTrazado: document.getElementById("btn-add-trazado"),
   bajoMalleteControl: document.getElementById("bajo-mallete-control"),

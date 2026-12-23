@@ -346,6 +346,26 @@ export function loadState() {
       remitenteId: validTipo && typeof rawPlancha?.remitenteId === "string" ? rawPlancha.remitenteId : "",
       contenido: typeof rawPlancha?.contenido === "string" ? rawPlancha.contenido : "",
     };
+    const rawPlanchas =
+      parsed.tenida && typeof parsed.tenida === "object" && Array.isArray(parsed.tenida.planchas)
+        ? parsed.tenida.planchas
+        : [];
+    state.tenida.planchas = rawPlanchas
+      .filter((item) => item && typeof item === "object")
+      .map((item, idx) => {
+        const tipo = item.tipoRemitente === "mason" || item.tipoRemitente === "institucion" ? item.tipoRemitente : "";
+        const sinNum = Boolean(item.sinNumero);
+        return {
+          id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `plancha-${createId()}`,
+          orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
+          sinNumero: sinNum,
+          numero: sinNum ? "" : typeof item.numero === "string" ? item.numero : "",
+          tipoRemitente: tipo,
+          remitenteId: tipo && typeof item.remitenteId === "string" ? item.remitenteId : "",
+          remitenteNombre: typeof item.remitenteNombre === "string" ? item.remitenteNombre : "",
+          contenido: typeof item.contenido === "string" ? item.contenido : "",
+        };
+      });
 
     const sanitizedOverrides = {};
     if (

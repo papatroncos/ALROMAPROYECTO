@@ -586,6 +586,16 @@ export function buildCurrentTenidaSnapshot() {
         contenido: pl.contenido || "",
       };
     })(),
+    planchas: (Array.isArray(state.tenida.planchas) ? state.tenida.planchas : []).map((pl) => ({
+      id: pl.id,
+      orden: pl.orden,
+      sinNumero: Boolean(pl.sinNumero),
+      numero: pl.sinNumero ? "" : pl.numero || "",
+      tipoRemitente: pl.tipoRemitente || "",
+      remitenteId: pl.remitenteId || "",
+      remitenteNombre: pl.remitenteNombre || "",
+      contenido: pl.contenido || "",
+    })),
     asignaciones,
     attendanceDistribution: snapshotDist,
     cargoLabelOverrides: { ...(state.cargoLabelOverrides || {}) },
@@ -1085,4 +1095,113 @@ export function updatePlancha(changes = {}) {
   }
   saveState();
   return { ok: true, plancha: pl };
+}
+
+export function savePlanchaDraft() {
+  const pl = state.tenida.plancha || createDefaultPlancha();
+  const sinNumero = Boolean(pl.sinNumero);
+  const numero = sinNumero ? "" : String(pl.numero || "").trim();
+  const tipoRemitente =
+    pl.tipoRemitente === "mason" || pl.tipoRemitente === "institucion"
+      ? pl.tipoRemitente
+      : "";
+  const remitenteId = tipoRemitente ? String(pl.remitenteId || "").trim() : "";
+  const contenido = String(pl.contenido || "").trim();
+
+  if (!sinNumero && !numero) {
+    return { ok: false, field: "numero", message: "Ingresa el número de plancha o marca S/N." };
+  }
+  if (!tipoRemitente) {
+    return { ok: false, field: "tipoRemitente", message: "Selecciona si la plancha es de un H∴ Masón o Cuerpo o Autoridad." };
+  }
+  if (!remitenteId) {
+    return { ok: false, field: "remitenteId", message: "Selecciona el remitente de la plancha." };
+  }
+  if (!contenido) {
+    return { ok: false, field: "contenido", message: "Ingresa el contenido de la plancha." };
+  }
+
+  let remitenteNombre = "";
+  if (tipoRemitente === "mason") {
+    remitenteNombre = state.registered.find((p) => p && p.id === remitenteId)?.name || "";
+  } else {
+    remitenteNombre = (state.institutions || []).find((i) => i && i.id === remitenteId)?.name || "";
+  }
+
+  if (!Array.isArray(state.tenida.planchas)) {
+    state.tenida.planchas = [];
+  }
+  const maxOrden = state.tenida.planchas.reduce((acc, item) => Math.max(acc, item.orden || 0), 0);
+  const newPlancha = {
+    id: `plancha-${createId()}`,
+    orden: maxOrden + 1,
+    sinNumero,
+    numero,
+    tipoRemitente,
+    remitenteId,
+    remitenteNombre,
+    contenido: String(pl.contenido || ""),
+  };
+  state.tenida.planchas.push(newPlancha);
+  state.tenida.plancha = createDefaultPlancha();
+  saveState();
+  return { ok: true, plancha: newPlancha };
+}
+
+export function updateSavedPlancha(id, changes = {}) {
+  const list = Array.isArray(state.tenida.planchas) ? state.tenida.planchas : [];
+  const target = list.find((item) => item && item.id === id);
+  if (!target) {
+    return { ok: false, message: "No se encontró la plancha." };
+  }
+  if (Object.hasOwn(changes, "sinNumero")) {
+    target.sinNumero = Boolean(changes.sinNumero);
+    if (target.sinNumero) target.numero = "";
+  }
+  if (Object.hasOwn(changes, "numero")) {
+    target.numero = target.sinNumero ? "" : String(changes.numero || "");
+  }
+  if (Object.hasOwn(changes, "tipoRemitente")) {
+    const validTipo =
+      changes.tipoRemitente === "mason" || changes.tipoRemitente === "institucion"
+        ? changes.tipoRemitente
+        : "";
+    if (target.tipoRemitente !== validTipo) {
+      target.tipoRemitente = validTipo;
+      target.remitenteId = "";
+      target.remitenteNombre = "";
+    }
+  }
+  if (Object.hasOwn(changes, "remitenteId")) {
+    const nextId = typeof changes.remitenteId === "string" ? changes.remitenteId : "";
+    target.remitenteId = nextId;
+    if (target.tipoRemitente === "mason") {
+      target.remitenteNombre = state.registered.find((p) => p && p.id === nextId)?.name || "";
+    } else if (target.tipoRemitente === "institucion") {
+      target.remitenteNombre = (state.institutions || []).find((i) => i && i.id === nextId)?.name || "";
+    } else {
+      target.remitenteNombre = "";
+    }
+  }
+  if (Object.hasOwn(changes, "contenido")) {
+    target.contenido = typeof changes.contenido === "string" ? changes.contenido : "";
+  }
+  saveState();
+  return { ok: true, plancha: target };
+}
+
+export function deleteSavedPlancha(id) {
+  if (!Array.isArray(state.tenida.planchas)) {
+    return { ok: false, message: "No se encontró la plancha." };
+  }
+  const idx = state.tenida.planchas.findIndex((item) => item && item.id === id);
+  if (idx === -1) {
+    return { ok: false, message: "No se encontró la plancha." };
+  }
+  state.tenida.planchas.splice(idx, 1);
+  state.tenida.planchas.forEach((item, index) => {
+    item.orden = index + 1;
+  });
+  saveState();
+  return { ok: true };
 }

@@ -29,6 +29,7 @@ export function createDefaultTenida() {
     conclusion: "",
     sackCirculation: createDefaultSackCirculation(),
     plancha: createDefaultPlancha(),
+    planchas: [],
   };
 }
 
