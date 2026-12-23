@@ -4894,6 +4894,26 @@ export function createUIController(dom) {
     });
   };
 
+  function formatMonetaryAmount(raw) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return "";
+    if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null;
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || num < 0) return null;
+    return num.toFixed(2);
+  }
+
+  const attachSackEnterCommit = (inputEl, syncFn) => {
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyCeremonialInputConversion(inputEl);
+        syncFn();
+        inputEl.blur();
+      }
+    });
+  };
+
   if (sackCirculationTitleInput) {
     const syncTitle = () => {
       updateSackCirculationTitle(sackCirculationTitleInput.value);
@@ -4906,6 +4926,7 @@ export function createUIController(dom) {
       syncTitle();
     });
     attachCeremonialPasteHandler(sackCirculationTitleInput, syncTitle);
+    attachSackEnterCommit(sackCirculationTitleInput, syncTitle);
   }
 
   if (proSackLabelInput) {
@@ -4920,6 +4941,7 @@ export function createUIController(dom) {
       syncProSackLabel();
     });
     attachCeremonialPasteHandler(proSackLabelInput, syncProSackLabel);
+    attachSackEnterCommit(proSackLabelInput, syncProSackLabel);
   }
 
   if (sackBeneficenciaCheck) {
@@ -4934,15 +4956,48 @@ export function createUIController(dom) {
     });
   }
 
+  const attachMonetaryCommitHandlers = (inputEl, fieldKey) => {
+    const commitAmount = () => {
+      const formatted = formatMonetaryAmount(inputEl.value);
+      if (formatted === null) {
+        inputEl.setAttribute("aria-invalid", "true");
+        return false;
+      }
+      inputEl.removeAttribute("aria-invalid");
+      if (inputEl.value !== formatted) {
+        inputEl.value = formatted;
+      }
+      const currentVal = state.tenida?.sackCirculation?.[fieldKey] || "";
+      if (currentVal !== formatted) {
+        updateSackCirculation({ [fieldKey]: formatted });
+        isCurrentTenidaDirty = true;
+      }
+      return true;
+    };
+    inputEl.addEventListener("blur", () => {
+      commitAmount();
+    });
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (commitAmount()) {
+          inputEl.blur();
+        }
+      }
+    });
+  };
+
   if (sackBeneficenciaAmount) {
     sackBeneficenciaAmount.addEventListener("input", () => {
       const sanitized = sanitizeMonetaryInput(sackBeneficenciaAmount.value);
       if (sackBeneficenciaAmount.value !== sanitized) {
         sackBeneficenciaAmount.value = sanitized;
       }
+      sackBeneficenciaAmount.removeAttribute("aria-invalid");
       updateSackCirculation({ beneficenciaAmount: sanitized });
       isCurrentTenidaDirty = true;
     });
+    attachMonetaryCommitHandlers(sackBeneficenciaAmount, "beneficenciaAmount");
   }
 
   if (sackProCheck) {
@@ -4963,9 +5018,11 @@ export function createUIController(dom) {
       if (sackProAmount.value !== sanitized) {
         sackProAmount.value = sanitized;
       }
+      sackProAmount.removeAttribute("aria-invalid");
       updateSackCirculation({ proSackAmount: sanitized });
       isCurrentTenidaDirty = true;
     });
+    attachMonetaryCommitHandlers(sackProAmount, "proSackAmount");
   }
 
   function renderAll() {
