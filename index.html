@@ -303,68 +303,6 @@
         <div id="trazados-list" class="trazados-list"></div>
       </section>
 
-      <section class="card" id="sack-circulation-card" aria-labelledby="sack-circulation-title">
-        <div class="card-header">
-          <h3 class="card-title" id="sack-circulation-title">CIRCULACIÓN DE LOS SACOS</h3>
-        </div>
-        <div class="sack-circulation-grid">
-          <div class="sack-option-card">
-            <label class="sack-check-label" for="sack-beneficencia-check">
-              <input type="checkbox" id="sack-beneficencia-check" />
-              <span>Beneficencia</span>
-            </label>
-            <div class="sack-amount-wrap">
-              <span class="sack-currency-prefix" aria-hidden="true">S/</span>
-              <input
-                type="text"
-                id="sack-beneficencia-amount"
-                class="combo-input sack-amount-input"
-                inputmode="decimal"
-                autocomplete="off"
-                placeholder="0.00"
-                disabled
-                aria-label="Monto en soles de Beneficencia"
-              />
-            </div>
-          </div>
-          <div class="sack-option-card">
-            <label class="sack-check-label" for="sack-pro-check">
-              <input type="checkbox" id="sack-pro-check" />
-              <span id="sack-pro-label-text">Logia</span>
-            </label>
-            <div class="sack-amount-wrap">
-              <span class="sack-currency-prefix" aria-hidden="true">S/</span>
-              <input
-                type="text"
-                id="sack-pro-amount"
-                class="combo-input sack-amount-input"
-                inputmode="decimal"
-                autocomplete="off"
-                placeholder="0.00"
-                disabled
-                aria-label="Monto en soles de Saco Pro"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="conclusiones-title">
-        <div class="card-header">
-          <h3 class="card-title" id="conclusiones-title">CONCLUSIONES</h3>
-        </div>
-        <div class="conclusiones-options" role="radiogroup" aria-labelledby="conclusiones-title">
-          <label class="trazado-radio-label">
-            <input type="radio" name="tenida-conclusion" value="unanimidad" />
-            <span>Unanimidad</span>
-          </label>
-          <label class="trazado-radio-label">
-            <input type="radio" name="tenida-conclusion" value="mayoria" />
-            <span>Mayoría</span>
-          </label>
-        </div>
-      </section>
-
       <section class="card" aria-labelledby="plancha-title">
         <div class="card-header">
           <h3 class="card-title" id="plancha-title">DESPACHO</h3>
@@ -417,12 +355,12 @@
                 placeholder="Título, asunto o descripción"
                 aria-label="Título, asunto o descripción"
               />
-            </div>
-            <div class="new-plancha-footer">
               <button
                 type="button"
                 id="btn-save-doc-glp"
                 class="btn-save-plancha btn-save-plancha-labeled"
+                aria-label="Guardar documento"
+                title="Guardar documento"
               >
                 Guardar documento
               </button>
@@ -529,6 +467,68 @@
           </div>
 
           <div id="planchas-list" class="planchas-accordion-list" hidden></div>
+        </div>
+      </section>
+
+      <section class="card" id="sack-circulation-card" aria-labelledby="sack-circulation-title">
+        <div class="card-header">
+          <h3 class="card-title" id="sack-circulation-title">CIRCULACIÓN DE LOS SACOS</h3>
+        </div>
+        <div class="sack-circulation-grid">
+          <div class="sack-option-card">
+            <label class="sack-check-label" for="sack-beneficencia-check">
+              <input type="checkbox" id="sack-beneficencia-check" />
+              <span>Beneficencia</span>
+            </label>
+            <div class="sack-amount-wrap">
+              <span class="sack-currency-prefix" aria-hidden="true">S/</span>
+              <input
+                type="text"
+                id="sack-beneficencia-amount"
+                class="combo-input sack-amount-input"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                disabled
+                aria-label="Monto en soles de Beneficencia"
+              />
+            </div>
+          </div>
+          <div class="sack-option-card">
+            <label class="sack-check-label" for="sack-pro-check">
+              <input type="checkbox" id="sack-pro-check" />
+              <span id="sack-pro-label-text">Logia</span>
+            </label>
+            <div class="sack-amount-wrap">
+              <span class="sack-currency-prefix" aria-hidden="true">S/</span>
+              <input
+                type="text"
+                id="sack-pro-amount"
+                class="combo-input sack-amount-input"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                disabled
+                aria-label="Monto en soles de Saco Pro"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="conclusiones-title">
+        <div class="card-header">
+          <h3 class="card-title" id="conclusiones-title">CONCLUSIONES</h3>
+        </div>
+        <div class="conclusiones-options" role="radiogroup" aria-labelledby="conclusiones-title">
+          <label class="trazado-radio-label">
+            <input type="radio" name="tenida-conclusion" value="unanimidad" />
+            <span>Unanimidad</span>
+          </label>
+          <label class="trazado-radio-label">
+            <input type="radio" name="tenida-conclusion" value="mayoria" />
+            <span>Mayoría</span>
+          </label>
         </div>
       </section>
     </div>
