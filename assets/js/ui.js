@@ -6342,6 +6342,8 @@ export function createUIController(dom) {
           const ph = document.createElement("option");
           ph.value = "";
           ph.textContent = "Tipo de documento...";
+          ph.disabled = true;
+          ph.hidden = true;
           sel.appendChild(ph);
           GLP_DOC_TYPES.forEach((t) => {
             const opt = document.createElement("option");
