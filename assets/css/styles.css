@@ -2538,3 +2538,53 @@ body {
   overflow-wrap: break-word;
   padding-top: 2px;
 }
+
+.planchas-divider {
+  border: 0;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, 0.4));
+  margin: 2px 0;
+}
+
+.plancha-new-title {
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #475569);
+}
+
+.btn-new-plancha-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1.5px dashed var(--border-strong, #94a3b8);
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-new-plancha-toggle:hover {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: var(--primary, #1d4ed8);
+  color: var(--primary, #1d4ed8);
+}
+
+.new-plancha-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+}
+
+.new-plancha-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

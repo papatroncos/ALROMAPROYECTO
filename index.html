@@ -372,87 +372,102 @@
         <div class="despacho-inner-card">
           <div class="dispatch-header">
             <h4 class="sub-title" style="margin: 0;">PLANCHAS</h4>
-            <button
-              type="button"
-              id="btn-save-plancha"
-              class="btn-save-plancha btn-save-plancha-labeled"
-              aria-label="Guardar Plancha"
-              title="Guardar Plancha"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                <polyline points="7 3 7 8 15 8"></polyline>
-              </svg>
-              <span>Guardar Plancha</span>
-            </button>
           </div>
 
-          <div class="plancha-grid">
-            <div class="plancha-number-row">
-              <input
-                type="text"
-                id="plancha-numero"
-                class="combo-input plancha-numero-input"
-                autocomplete="off"
-                aria-label="Número de plancha"
-              />
-              <label class="plancha-sn-label" for="plancha-sin-numero" title="Sin número">
-                <input type="checkbox" id="plancha-sin-numero" aria-label="Sin número" />
-                <span>S/N</span>
-              </label>
-            </div>
+          <div id="planchas-list" class="planchas-accordion-list" hidden></div>
 
-            <div class="plancha-de-block">
-              <div class="plancha-de-row">
-                <span class="field-label" id="plancha-de-label" style="margin: 0;">DE:</span>
-                <div class="plancha-de-options" role="radiogroup" aria-labelledby="plancha-de-label">
-                  <label class="trazado-radio-label">
-                    <input type="radio" name="plancha-tipo-remitente" value="mason" />
-                    <span>H∴ Masón</span>
-                  </label>
-                  <label class="trazado-radio-label">
-                    <input type="radio" name="plancha-tipo-remitente" value="institucion" />
-                    <span>Cuerpo o Autoridad</span>
-                  </label>
-                </div>
-              </div>
-              <div class="combo-wrapper plancha-remitente-wrapper" id="plancha-remitente-wrapper">
+          <button
+            type="button"
+            id="btn-toggle-new-plancha"
+            class="btn-new-plancha-toggle"
+            aria-expanded="false"
+            aria-controls="new-plancha-panel"
+          >
+            + Nueva Plancha
+          </button>
+
+          <div id="new-plancha-panel" class="new-plancha-panel" hidden>
+            <div class="plancha-grid">
+              <div class="plancha-number-row">
                 <input
                   type="text"
-                  id="plancha-remitente-input"
-                  class="combo-input"
-                  role="combobox"
+                  id="plancha-numero"
+                  class="combo-input plancha-numero-input"
                   autocomplete="off"
-                  aria-expanded="false"
-                  aria-autocomplete="list"
-                  aria-label="Remitente de la plancha"
-                  placeholder="Selecciona primero una opción..."
-                  disabled
+                  aria-label="Número de plancha"
                 />
-                <button
-                  type="button"
-                  id="plancha-remitente-toggle"
-                  class="combo-toggle"
-                  aria-label="Abrir lista de remitentes"
-                  disabled
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <ul id="plancha-remitente-listbox" class="combo-listbox" role="listbox" hidden></ul>
+                <label class="plancha-sn-label" for="plancha-sin-numero" title="Sin número">
+                  <input type="checkbox" id="plancha-sin-numero" aria-label="Sin número" />
+                  <span>S/N</span>
+                </label>
+              </div>
+
+              <div class="plancha-de-block">
+                <div class="plancha-de-row">
+                  <span class="field-label" id="plancha-de-label" style="margin: 0;">DE:</span>
+                  <div class="plancha-de-options" role="radiogroup" aria-labelledby="plancha-de-label">
+                    <label class="trazado-radio-label">
+                      <input type="radio" name="plancha-tipo-remitente" value="mason" />
+                      <span>H∴ Masón</span>
+                    </label>
+                    <label class="trazado-radio-label">
+                      <input type="radio" name="plancha-tipo-remitente" value="institucion" />
+                      <span>Cuerpo o Autoridad</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="combo-wrapper plancha-remitente-wrapper" id="plancha-remitente-wrapper">
+                  <input
+                    type="text"
+                    id="plancha-remitente-input"
+                    class="combo-input"
+                    role="combobox"
+                    autocomplete="off"
+                    aria-expanded="false"
+                    aria-autocomplete="list"
+                    aria-label="Remitente de la plancha"
+                    placeholder="Selecciona primero una opción..."
+                    disabled
+                  />
+                  <button
+                    type="button"
+                    id="plancha-remitente-toggle"
+                    class="combo-toggle"
+                    aria-label="Abrir lista de remitentes"
+                    disabled
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <ul id="plancha-remitente-listbox" class="combo-listbox" role="listbox" hidden></ul>
+                </div>
+              </div>
+
+              <div class="plancha-content-block">
+                <label class="field-label" for="plancha-contenido">CONTENIDO</label>
+                <textarea
+                  id="plancha-contenido"
+                  class="plancha-contenido-textarea"
+                  rows="4"
+                ></textarea>
               </div>
             </div>
 
-            <div class="plancha-content-block">
-              <label class="field-label" for="plancha-contenido">CONTENIDO</label>
-              <textarea
-                id="plancha-contenido"
-                class="plancha-contenido-textarea"
-                rows="4"
-              ></textarea>
+            <div class="new-plancha-footer">
+              <button
+                type="button"
+                id="btn-save-plancha"
+                class="btn-save-plancha btn-save-plancha-labeled"
+                aria-label="Guardar Plancha"
+                title="Guardar Plancha"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span>Guardar Plancha</span>
+              </button>
             </div>
-
-            <div id="planchas-list" class="planchas-accordion-list" hidden></div>
           </div>
         </div>
       </section>

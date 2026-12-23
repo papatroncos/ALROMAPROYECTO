@@ -5553,6 +5553,89 @@ export function createUIController(dom) {
   let editingPlanchaId = null;
   let editingPlanchaDraft = null;
   let isSavingPlancha = false;
+  const btnToggleNewPlancha = document.getElementById("btn-toggle-new-plancha");
+  const newPlanchaPanel = document.getElementById("new-plancha-panel");
+
+  function hasPlanchaDraftContent() {
+    const p = state.tenida?.plancha;
+    if (!p) return false;
+    if (Boolean(p.sinNumero)) return true;
+    if (String(p.numero || "").trim() !== "") return true;
+    if (String(p.tipoRemitente || "").trim() !== "") return true;
+    if (String(p.remitenteId || "").trim() !== "") return true;
+    if (String(p.contenido || "").trim() !== "") return true;
+    return false;
+  }
+
+  let isNewPlanchaOpen = hasPlanchaDraftContent();
+
+  function syncNewPlanchaPanel() {
+    if (newPlanchaPanel) {
+      newPlanchaPanel.hidden = !isNewPlanchaOpen;
+    }
+    if (btnToggleNewPlancha) {
+      btnToggleNewPlancha.setAttribute("aria-expanded", String(isNewPlanchaOpen));
+      btnToggleNewPlancha.textContent = isNewPlanchaOpen
+        ? "− Cancelar nueva plancha"
+        : "+ Nueva Plancha";
+    }
+  }
+
+  function clearPlanchaDraft() {
+    if (!state.tenida) return;
+    state.tenida.plancha = {
+      sinNumero: false,
+      numero: "",
+      tipoRemitente: "",
+      remitenteId: "",
+      contenido: "",
+    };
+    saveState();
+    renderPlancha();
+  }
+
+  if (btnToggleNewPlancha) {
+    btnToggleNewPlancha.addEventListener("click", () => {
+      if (!isNewPlanchaOpen) {
+        if (editingPlanchaId) {
+          openAlertDialog({
+            title: "Edición en curso",
+            message: "Guarda o cancela la plancha que estás editando antes de crear una nueva.",
+          });
+          return;
+        }
+        isNewPlanchaOpen = true;
+        syncNewPlanchaPanel();
+        setTimeout(() => {
+          const isSN = Boolean(state.tenida?.plancha?.sinNumero);
+          if (!isSN && planchaNumero && !planchaNumero.disabled) {
+            planchaNumero.focus();
+          } else if (planchaSinNumero) {
+            planchaSinNumero.focus();
+          }
+        }, 0);
+        return;
+      }
+
+      if (!hasPlanchaDraftContent()) {
+        isNewPlanchaOpen = false;
+        syncNewPlanchaPanel();
+        return;
+      }
+
+      openConfirmDialog({
+        title: "¿Descartar nueva plancha?",
+        message: "Se perderán los datos que todavía no fueron guardados.",
+        confirmLabel: "Descartar",
+        confirmVariant: "danger",
+        onConfirm: () => {
+          clearPlanchaDraft();
+          isNewPlanchaOpen = false;
+          syncNewPlanchaPanel();
+        },
+      });
+    });
+  }
 
   function resolvePlanchaRemitenteNameFor(tipo, remId, fallbackName = "") {
     if (!remId) return "";
@@ -5694,6 +5777,13 @@ export function createUIController(dom) {
             openAlertDialog({
               title: "Edición en curso",
               message: "Guarda o cancela la plancha que estás editando antes de editar otra.",
+            });
+            return;
+          }
+          if (isNewPlanchaOpen && hasPlanchaDraftContent()) {
+            openAlertDialog({
+              title: "Borrador en curso",
+              message: "Guarda o cancela la nueva plancha antes de editar otra.",
             });
             return;
           }
@@ -5951,8 +6041,10 @@ export function createUIController(dom) {
           return;
         }
         isCurrentTenidaDirty = true;
+        isNewPlanchaOpen = false;
         renderPlancha();
         renderPlanchasAccordion();
+        syncNewPlanchaPanel();
       } finally {
         isSavingPlancha = false;
       }
@@ -5967,6 +6059,7 @@ export function createUIController(dom) {
     renderConclusion();
     renderPlancha();
     renderPlanchasAccordion();
+    syncNewPlanchaPanel();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }
