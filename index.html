@@ -309,7 +309,7 @@
         </div>
         <div class="despacho-inner-card decretos-glp-card">
           <div class="dispatch-header">
-            <h4 class="sub-title" style="margin: 0;">DECRETOS Y RESOLUCIONES DE GLP</h4>
+            <h4 class="sub-title" id="docs-glp-section-title" style="margin: 0;">DECRETOS Y RESOLUCIONES DE GLP</h4>
             <button
               type="button"
               id="btn-toggle-new-doc-glp"
@@ -371,7 +371,7 @@
         </div>
         <div class="despacho-inner-card">
           <div class="dispatch-header">
-            <h4 class="sub-title" style="margin: 0;">PLANCHAS</h4>
+            <h4 class="sub-title" id="planchas-section-title" style="margin: 0;">PLANCHAS</h4>
             <button
               type="button"
               id="btn-toggle-new-plancha"
@@ -558,6 +558,57 @@
           autocomplete="off"
           aria-labelledby="pro-tempore-title"
         />
+      </section>
+
+      <section class="card" aria-labelledby="dispatch-config-title">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <h3 class="sub-title" id="dispatch-config-title" style="margin: 0;">DESPACHO</h3>
+        </div>
+        <div class="sack-config-grid">
+          <div class="sack-config-field">
+            <input
+              type="text"
+              id="dispatch-docs-title-input"
+              class="combo-input"
+              autocomplete="off"
+              aria-label="Título de documentos GLP"
+              value="DECRETOS Y RESOLUCIONES DE GLP"
+            />
+          </div>
+          <div class="sack-config-field">
+            <input
+              type="text"
+              id="dispatch-plans-title-input"
+              class="combo-input"
+              autocomplete="off"
+              aria-label="Título de planchas"
+              value="PLANCHAS"
+            />
+          </div>
+        </div>
+
+        <div class="dispatch-doctypes-config">
+          <label class="field-label" for="new-doc-type-input">TIPOS DE DOCUMENTO</label>
+          <div class="dispatch-doctypes-add-row">
+            <input
+              type="text"
+              id="new-doc-type-input"
+              class="combo-input"
+              autocomplete="off"
+              placeholder="Nueva opción de documento..."
+              aria-label="Nueva opción de documento"
+            />
+            <button type="button" id="btn-add-doc-type" class="btn-secondary btn-sm">
+              Añadir
+            </button>
+          </div>
+          <details class="dispatch-doctypes-details">
+            <summary id="doc-types-summary" class="dispatch-doctypes-summary">
+              Tipos registrados (9)
+            </summary>
+            <ul id="doc-types-list" class="dispatch-doctypes-list"></ul>
+          </details>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="sack-config-title">

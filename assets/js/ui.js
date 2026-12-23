@@ -6481,6 +6481,293 @@ export function createUIController(dom) {
 
     syncNewDocGlpPanel();
     renderDocumentosGlp();
+
+    // --- Configuración maestra DESPACHO (títulos y tipos de documento) ---
+    const DEFAULT_DOCS_TITLE = "DECRETOS Y RESOLUCIONES DE GLP";
+    const DEFAULT_PLANS_TITLE = "PLANCHAS";
+    const dispatchDocsTitleInput = document.getElementById("dispatch-docs-title-input");
+    const dispatchPlansTitleInput = document.getElementById("dispatch-plans-title-input");
+    const docsGlpSectionTitleEl = document.getElementById("docs-glp-section-title");
+    const planchasSectionTitleEl = document.getElementById("planchas-section-title");
+    const newDocTypeInput = document.getElementById("new-doc-type-input");
+    const btnAddDocType = document.getElementById("btn-add-doc-type");
+    const docTypesSummary = document.getElementById("doc-types-summary");
+    const docTypesList = document.getElementById("doc-types-list");
+
+    const normalizeDocTypeKey = (str) =>
+      String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+
+    const ensureDispatchSettings = () => {
+      if (!state.dispatchSettings || typeof state.dispatchSettings !== "object") {
+        state.dispatchSettings = {
+          documentsTitle: DEFAULT_DOCS_TITLE,
+          plansTitle: DEFAULT_PLANS_TITLE,
+        };
+      }
+      return state.dispatchSettings;
+    };
+
+    const ensureDocumentTypes = () => {
+      if (!Array.isArray(state.documentTypes)) {
+        state.documentTypes = GLP_DOC_TYPES.map((name, idx) => ({
+          id: `doctype-${idx}`,
+          name,
+        }));
+      }
+      return state.documentTypes;
+    };
+
+    const syncDocumentTypeNames = () => {
+      const types = ensureDocumentTypes()
+        .map((t) => String(t?.name || "").trim())
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+      GLP_DOC_TYPES.length = 0;
+      types.forEach((n) => GLP_DOC_TYPES.push(n));
+
+      if (docGlpTipo) {
+        const prev = docGlpTipo.value;
+        docGlpTipo.innerHTML = "";
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = "Selecciona el tipo de documento...";
+        ph.disabled = true;
+        ph.hidden = true;
+        docGlpTipo.appendChild(ph);
+        GLP_DOC_TYPES.forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          opt.title = name;
+          docGlpTipo.appendChild(opt);
+        });
+        if (prev && GLP_DOC_TYPES.includes(prev)) {
+          docGlpTipo.value = prev;
+        } else {
+          docGlpTipo.value = "";
+        }
+      }
+    };
+
+    const renderDispatchSettings = () => {
+      const s = ensureDispatchSettings();
+      const docsTitle = String(s.documentsTitle || "").trim() || DEFAULT_DOCS_TITLE;
+      const plansTitle = String(s.plansTitle || "").trim() || DEFAULT_PLANS_TITLE;
+      if (docsGlpSectionTitleEl) docsGlpSectionTitleEl.textContent = docsTitle;
+      if (planchasSectionTitleEl) planchasSectionTitleEl.textContent = plansTitle;
+      if (dispatchDocsTitleInput && document.activeElement !== dispatchDocsTitleInput) {
+        dispatchDocsTitleInput.value = s.documentsTitle ?? DEFAULT_DOCS_TITLE;
+      }
+      if (dispatchPlansTitleInput && document.activeElement !== dispatchPlansTitleInput) {
+        dispatchPlansTitleInput.value = s.plansTitle ?? DEFAULT_PLANS_TITLE;
+      }
+    };
+
+    const bindDispatchTitleInput = (el, key, fallback) => {
+      if (!el) return;
+      const apply = () => {
+        const s = ensureDispatchSettings();
+        s[key] = el.value;
+        persistAppState();
+        renderDispatchSettings();
+      };
+      el.addEventListener("input", () => {
+        applyCeremonialInputConversion(el);
+        apply();
+      });
+      attachCeremonialPasteHandler(el, apply);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCeremonialInputConversion(el);
+          if (!el.value.trim()) el.value = fallback;
+          apply();
+          el.blur();
+        }
+      });
+    };
+
+    let editingDocTypeId = null;
+
+    const renderDocTypesCatalog = () => {
+      syncDocumentTypeNames();
+      const list = ensureDocumentTypes().slice().sort((a, b) =>
+        String(a.name || "").localeCompare(String(b.name || ""), "es", { sensitivity: "base" })
+      );
+      if (docTypesSummary) {
+        docTypesSummary.textContent = `Tipos registrados (${list.length})`;
+      }
+      if (!docTypesList) return;
+      docTypesList.innerHTML = "";
+      if (list.length === 0) {
+        const emptyLi = document.createElement("li");
+        emptyLi.className = "dispatch-doctype-item";
+        emptyLi.textContent = "No hay tipos registrados.";
+        docTypesList.appendChild(emptyLi);
+        return;
+      }
+      list.forEach((entry) => {
+        const li = document.createElement("li");
+        li.className = "dispatch-doctype-item";
+
+        if (editingDocTypeId === entry.id) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "combo-input";
+          inp.value = entry.name || "";
+          inp.style.flex = "1 1 auto";
+          inp.style.minWidth = "0";
+          inp.addEventListener("input", () => applyCeremonialInputConversion(inp));
+          attachCeremonialPasteHandler(inp, () => {});
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveBtn.title = "Guardar";
+          saveBtn.setAttribute("aria-label", "Guardar tipo de documento");
+          saveBtn.appendChild(createSvgIcon("check"));
+          saveBtn.addEventListener("click", () => {
+            const next = inp.value.trim();
+            if (!next) {
+              openAlertDialog({ title: "Nombre vacío", message: "Ingresa un nombre válido." });
+              return;
+            }
+            const nextKey = normalizeDocTypeKey(next);
+            const dup = ensureDocumentTypes().some(
+              (x) => x.id !== entry.id && normalizeDocTypeKey(x.name) === nextKey
+            );
+            if (dup) {
+              openAlertDialog({ title: "Tipo duplicado", message: "Ya existe un tipo de documento con ese nombre." });
+              return;
+            }
+            entry.name = next;
+            editingDocTypeId = null;
+            persistAppState();
+            renderDocTypesCatalog();
+          });
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelBtn.title = "Cancelar";
+          cancelBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelBtn.appendChild(createSvgIcon("close"));
+          cancelBtn.addEventListener("click", () => {
+            editingDocTypeId = null;
+            renderDocTypesCatalog();
+          });
+
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              saveBtn.click();
+            } else if (e.key === "Escape") {
+              cancelBtn.click();
+            }
+          });
+
+          const actions = document.createElement("div");
+          actions.className = "dispatch-doctype-actions";
+          actions.appendChild(saveBtn);
+          actions.appendChild(cancelBtn);
+          li.appendChild(inp);
+          li.appendChild(actions);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          const span = document.createElement("span");
+          span.className = "dispatch-doctype-name";
+          span.textContent = entry.name;
+          span.title = entry.name;
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar tipo";
+          editBtn.setAttribute("aria-label", `Editar ${entry.name}`);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", () => {
+            editingDocTypeId = entry.id;
+            renderDocTypesCatalog();
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "icon-btn icon-btn-sm delete-btn";
+          delBtn.title = "Eliminar tipo";
+          delBtn.setAttribute("aria-label", `Eliminar ${entry.name}`);
+          delBtn.appendChild(createSvgIcon("trash"));
+          delBtn.addEventListener("click", () => {
+            openConfirmDialog({
+              title: "¿Eliminar tipo de documento?",
+              message: `Se eliminará “${entry.name}” del catálogo.`,
+              confirmLabel: "Eliminar",
+              confirmVariant: "danger",
+              onConfirm: () => {
+                state.documentTypes = ensureDocumentTypes().filter((x) => x.id !== entry.id);
+                if (editingDocTypeId === entry.id) editingDocTypeId = null;
+                persistAppState();
+                renderDocTypesCatalog();
+              },
+            });
+          });
+
+          const actions = document.createElement("div");
+          actions.className = "dispatch-doctype-actions";
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          li.appendChild(span);
+          li.appendChild(actions);
+        }
+        docTypesList.appendChild(li);
+      });
+    };
+
+    const handleAddDocType = () => {
+      if (!newDocTypeInput) return;
+      applyCeremonialInputConversion(newDocTypeInput);
+      const val = newDocTypeInput.value.trim();
+      if (!val) {
+        openAlertDialog({ title: "Nombre vacío", message: "Ingresa el nombre del tipo de documento." });
+        return;
+      }
+      const key = normalizeDocTypeKey(val);
+      const dup = ensureDocumentTypes().some((x) => normalizeDocTypeKey(x.name) === key);
+      if (dup) {
+        openAlertDialog({ title: "Tipo duplicado", message: "Ya existe un tipo de documento con ese nombre." });
+        return;
+      }
+      ensureDocumentTypes().push({
+        id: `doctype-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: val,
+      });
+      newDocTypeInput.value = "";
+      persistAppState();
+      renderDocTypesCatalog();
+    };
+
+    if (newDocTypeInput) {
+      newDocTypeInput.addEventListener("input", () => applyCeremonialInputConversion(newDocTypeInput));
+      attachCeremonialPasteHandler(newDocTypeInput, () => {});
+      newDocTypeInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleAddDocType();
+        }
+      });
+    }
+    if (btnAddDocType) {
+      btnAddDocType.addEventListener("click", handleAddDocType);
+    }
+
+    bindDispatchTitleInput(dispatchDocsTitleInput, "documentsTitle", DEFAULT_DOCS_TITLE);
+    bindDispatchTitleInput(dispatchPlansTitleInput, "plansTitle", DEFAULT_PLANS_TITLE);
+    renderDispatchSettings();
+    renderDocTypesCatalog();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }
