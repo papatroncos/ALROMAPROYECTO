@@ -671,23 +671,12 @@ export function archiveCurrentTenida() {
 
 export function resetCurrentTenida() {
   state.tenida = createDefaultTenida();
-  const desiertoSet = new Set(state.masterDesiertoRoles || []);
-  const pinnedByRole = new Map();
-  Object.entries(state.cargoAssignments || {}).forEach(([personId, entry]) => {
-    if (entry && entry.pinned === true && entry.cargo) {
-      pinnedByRole.set(entry.cargo, personId);
-    }
-  });
-
-  state.slots = getRoles().map((role) => {
-    if (desiertoSet.has(role)) {
-      return { role, personId: DESIERTO_ID };
-    }
-    if (pinnedByRole.has(role)) {
-      return { role, personId: pinnedByRole.get(role) };
-    }
-    return { role, personId: null };
-  });
+  const templateRoles = getTemplateRoles();
+  state.slots = templateRoles.map((tplRole) => ({
+    templateRoleId: tplRole.id,
+    role: tplRole.label,
+    personId: null,
+  }));
   state.attendanceDistribution = createDefaultAttendanceDistribution();
   state.cargoLabelOverrides = {};
   state.extraTenidaSlots = [];

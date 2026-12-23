@@ -4528,23 +4528,27 @@ export function createUIController(dom) {
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
       if (!item.fecha || !/^\d{4}-\d{2}-\d{2}$/.test(item.fecha)) {
-        switchView("acta");
+        if (typeof switchViewHandler === "function") {
+          switchViewHandler("acta");
+        }
         const focusTarget = document.getElementById(`trazado-fecha-${item.id}`);
-        showErrorModal(
-          "Trazado incompleto",
-          "Completa la fecha del trazado anterior.",
-          focusTarget
-        );
+        openAlertDialog({
+          title: "Trazado incompleto",
+          message: "Completa la fecha del trazado anterior.",
+        });
+        if (focusTarget) setTimeout(() => focusTarget.focus(), 0);
         return false;
       }
       if (item.aprobacion !== "unanimidad" && item.aprobacion !== "mayoria") {
-        switchView("acta");
+        if (typeof switchViewHandler === "function") {
+          switchViewHandler("acta");
+        }
         const focusTarget = document.getElementById(`trazado-unanimidad-${item.id}`);
-        showErrorModal(
-          "Trazado incompleto",
-          "Selecciona si el trazado fue aprobado por Unanimidad o Mayoría.",
-          focusTarget
-        );
+        openAlertDialog({
+          title: "Trazado incompleto",
+          message: "Selecciona si el trazado fue aprobado por Unanimidad o Mayoría.",
+        });
+        if (focusTarget) setTimeout(() => focusTarget.focus(), 0);
         return false;
       }
     }

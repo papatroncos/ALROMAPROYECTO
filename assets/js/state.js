@@ -145,6 +145,16 @@ export function replaceState(nextState) {
       : state.trazadosAnteriores.length === 0;
   state.selectedIds = nextState.selectedIds ?? [];
   state.historialTenidas = nextState.historialTenidas ?? [];
+  state.dispatchSettings =
+    nextState.dispatchSettings && typeof nextState.dispatchSettings === "object"
+      ? { ...nextState.dispatchSettings }
+      : {
+          documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
+          plansTitle: "PLANCHAS",
+        };
+  state.documentTypes = Array.isArray(nextState.documentTypes)
+    ? nextState.documentTypes
+    : undefined;
 }
 
 export function createId() {
