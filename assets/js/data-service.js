@@ -568,6 +568,16 @@ export function buildCurrentTenidaSnapshot() {
     sackCirculation: {
       ...(state.tenida.sackCirculation || createDefaultSackCirculation()),
     },
+    decretosGlp: {
+      referencia:
+        typeof state.tenida.decretosGlp?.referencia === "string"
+          ? state.tenida.decretosGlp.referencia
+          : "",
+      descripcion:
+        typeof state.tenida.decretosGlp?.descripcion === "string"
+          ? state.tenida.decretosGlp.descripcion
+          : "",
+    },
     plancha: (() => {
       const pl = state.tenida.plancha || createDefaultPlancha();
       let remitenteName = "";

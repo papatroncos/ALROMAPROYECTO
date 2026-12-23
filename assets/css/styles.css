@@ -2624,3 +2624,36 @@ body {
     padding-inline: 8px;
   }
 }
+
+.decretos-glp-card {
+  margin-bottom: 14px;
+}
+
+.decretos-glp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.decretos-glp-ref-input {
+  flex: 0 0 38%;
+  min-width: 0;
+}
+
+.decretos-glp-desc-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .decretos-glp-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .decretos-glp-ref-input,
+  .decretos-glp-desc-input {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}

@@ -3568,6 +3568,16 @@ export function createUIController(dom) {
         acta.conclusion === "unanimidad" || acta.conclusion === "mayoria"
           ? acta.conclusion
           : "",
+      decretosGlp: {
+        referencia:
+          typeof acta.decretosGlp?.referencia === "string"
+            ? acta.decretosGlp.referencia
+            : "",
+        descripcion:
+          typeof acta.decretosGlp?.descripcion === "string"
+            ? acta.decretosGlp.descripcion
+            : "",
+      },
       plancha: {
         sinNumero: Boolean(acta.plancha?.sinNumero),
         numero: acta.plancha?.sinNumero ? "" : acta.plancha?.numero || "",
@@ -6054,6 +6064,59 @@ export function createUIController(dom) {
     renderPlancha();
     renderPlanchasAccordion();
     syncNewPlanchaPanel();
+
+    const decretosGlpRefInput = document.getElementById("decretos-glp-referencia");
+    const decretosGlpDescInput = document.getElementById("decretos-glp-descripcion");
+
+    const ensureDecretosGlp = () => {
+      if (!state.tenida) return { referencia: "", descripcion: "" };
+      if (!state.tenida.decretosGlp || typeof state.tenida.decretosGlp !== "object") {
+        state.tenida.decretosGlp = { referencia: "", descripcion: "" };
+      }
+      return state.tenida.decretosGlp;
+    };
+
+    const renderDecretosGlp = () => {
+      const d = ensureDecretosGlp();
+      if (decretosGlpRefInput && document.activeElement !== decretosGlpRefInput) {
+        decretosGlpRefInput.value = d.referencia || "";
+      }
+      if (decretosGlpDescInput && document.activeElement !== decretosGlpDescInput) {
+        decretosGlpDescInput.value = d.descripcion || "";
+      }
+    };
+
+    const bindDecretosGlpInput = (el, key) => {
+      if (!el) return;
+      el.addEventListener("input", () => {
+        applyCeremonialInputConversion(el);
+        const d = ensureDecretosGlp();
+        d[key] = el.value;
+        isCurrentTenidaDirty = true;
+        saveState();
+      });
+      attachCeremonialPasteHandler(el, () => {
+        const d = ensureDecretosGlp();
+        d[key] = el.value;
+        isCurrentTenidaDirty = true;
+        saveState();
+      });
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCeremonialInputConversion(el);
+          const d = ensureDecretosGlp();
+          d[key] = el.value;
+          isCurrentTenidaDirty = true;
+          saveState();
+          el.blur();
+        }
+      });
+    };
+
+    bindDecretosGlpInput(decretosGlpRefInput, "referencia");
+    bindDecretosGlpInput(decretosGlpDescInput, "descripcion");
+    renderDecretosGlp();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

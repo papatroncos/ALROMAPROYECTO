@@ -19,6 +19,13 @@ export function createDefaultPlancha() {
   };
 }
 
+export function createDefaultDecretosGlp() {
+  return {
+    referencia: "",
+    descripcion: "",
+  };
+}
+
 export function createDefaultTenida() {
   return {
     numeroAsamblea: "",
@@ -28,6 +35,7 @@ export function createDefaultTenida() {
     apertura: "",
     conclusion: "",
     sackCirculation: createDefaultSackCirculation(),
+    decretosGlp: createDefaultDecretosGlp(),
     plancha: createDefaultPlancha(),
     planchas: [],
   };
