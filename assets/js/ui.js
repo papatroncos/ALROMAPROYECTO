@@ -4871,22 +4871,55 @@ export function createUIController(dom) {
     }
   }
 
+  const attachCeremonialPasteHandler = (inputEl, onUpdate) => {
+    inputEl.addEventListener("paste", (e) => {
+      const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+      if (!pasted) return;
+      const converted = convertCeremonialSymbols(pasted);
+      if (converted === pasted) return;
+      e.preventDefault();
+      const start =
+        typeof inputEl.selectionStart === "number"
+          ? inputEl.selectionStart
+          : inputEl.value.length;
+      const end =
+        typeof inputEl.selectionEnd === "number"
+          ? inputEl.selectionEnd
+          : start;
+      const val = inputEl.value;
+      inputEl.value = val.slice(0, start) + converted + val.slice(end);
+      const nextPos = start + converted.length;
+      inputEl.setSelectionRange(nextPos, nextPos);
+      onUpdate();
+    });
+  };
+
   if (sackCirculationTitleInput) {
-    sackCirculationTitleInput.addEventListener("input", () => {
+    const syncTitle = () => {
       updateSackCirculationTitle(sackCirculationTitleInput.value);
       if (sackCirculationTitleEl) {
         sackCirculationTitleEl.textContent = getSackCirculationTitle();
       }
+    };
+    sackCirculationTitleInput.addEventListener("input", () => {
+      applyCeremonialInputConversion(sackCirculationTitleInput);
+      syncTitle();
     });
+    attachCeremonialPasteHandler(sackCirculationTitleInput, syncTitle);
   }
 
   if (proSackLabelInput) {
-    proSackLabelInput.addEventListener("input", () => {
+    const syncProSackLabel = () => {
       updateProSackLabel(proSackLabelInput.value);
       if (sackProLabelTextEl) {
         sackProLabelTextEl.textContent = getProSackLabel();
       }
+    };
+    proSackLabelInput.addEventListener("input", () => {
+      applyCeremonialInputConversion(proSackLabelInput);
+      syncProSackLabel();
     });
+    attachCeremonialPasteHandler(proSackLabelInput, syncProSackLabel);
   }
 
   if (sackBeneficenciaCheck) {
