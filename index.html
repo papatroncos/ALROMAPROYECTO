@@ -564,7 +564,7 @@
         <div class="card-header" style="margin-bottom: 10px;">
           <h3 class="sub-title" id="dispatch-config-title" style="margin: 0;">DESPACHO</h3>
         </div>
-        <div class="sack-config-grid">
+        <div class="dispatch-config-three-col">
           <div class="sack-config-field">
             <input
               type="text"
@@ -575,6 +575,38 @@
               value="DECRETOS Y RESOLUCIONES DE GLP"
             />
           </div>
+
+          <div class="dispatch-doctypes-center">
+            <div class="dispatch-doctypes-combo-row">
+              <div class="dispatch-doctypes-combo combo-wrapper" id="doc-types-combo-wrapper">
+                <input
+                  type="text"
+                  id="doc-types-combo-input"
+                  class="combo-input"
+                  role="combobox"
+                  autocomplete="off"
+                  aria-expanded="false"
+                  aria-autocomplete="list"
+                  aria-controls="doc-types-combo-menu"
+                  aria-label="Tipos de documento"
+                  placeholder="Selecciona un tipo de documento..."
+                />
+                <button
+                  type="button"
+                  id="doc-types-combo-toggle"
+                  class="combo-toggle"
+                  aria-label="Abrir lista de tipos de documento"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="doc-types-combo-menu" class="dispatch-doctypes-menu" hidden>
+                  <ul id="doc-types-list" class="dispatch-doctypes-list" role="listbox"></ul>
+                </div>
+              </div>
+              <span id="doc-types-count-pill" class="counter-pill dispatch-doctypes-counter">9 registrados</span>
+            </div>
+          </div>
+
           <div class="sack-config-field">
             <input
               type="text"
@@ -585,29 +617,6 @@
               value="PLANCHAS"
             />
           </div>
-        </div>
-
-        <div class="dispatch-doctypes-config">
-          <label class="field-label" for="new-doc-type-input">TIPOS DE DOCUMENTO</label>
-          <div class="dispatch-doctypes-add-row">
-            <input
-              type="text"
-              id="new-doc-type-input"
-              class="combo-input"
-              autocomplete="off"
-              placeholder="Nueva opción de documento..."
-              aria-label="Nueva opción de documento"
-            />
-            <button type="button" id="btn-add-doc-type" class="btn-secondary btn-sm">
-              Añadir
-            </button>
-          </div>
-          <details class="dispatch-doctypes-details">
-            <summary id="doc-types-summary" class="dispatch-doctypes-summary">
-              Tipos registrados (9)
-            </summary>
-            <ul id="doc-types-list" class="dispatch-doctypes-list"></ul>
-          </details>
         </div>
       </section>
 

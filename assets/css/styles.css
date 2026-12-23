@@ -2771,3 +2771,126 @@ body {
   gap: 4px;
   flex: 0 0 auto;
 }
+
+.dispatch-config-three-col {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 1.2fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.dispatch-config-three-col > :last-child {
+  grid-column: 1 / -1;
+}
+
+.dispatch-doctypes-center {
+  min-width: 0;
+}
+
+.dispatch-doctypes-combo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dispatch-doctypes-combo {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dispatch-doctypes-combo-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: var(--radius-sm, 8px);
+  text-align: left;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  background: var(--surface, #ffffff);
+  box-shadow: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dispatch-doctypes-combo-btn:hover {
+  border-color: var(--border-strong, #94a3b8);
+}
+
+.dispatch-doctypes-combo-btn:focus,
+.dispatch-doctypes-combo-btn[aria-expanded="true"] {
+  outline: none;
+  border-color: var(--primary, #1d4ed8);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+.dispatch-doctypes-combo-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.dispatch-doctypes-placeholder {
+  color: var(--text-muted, #94a3b8);
+}
+
+.dispatch-doctypes-counter {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.dispatch-doctypes-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: var(--radius-sm, 8px);
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+
+.dispatch-doctypes-menu .dispatch-doctypes-list {
+  border-top: none;
+  max-height: 220px;
+}
+
+.dispatch-doctypes-menu-footer {
+  padding: 6px 8px;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  background: var(--surface-subtle, #f8fafc);
+}
+
+.dispatch-doctypes-add-trigger {
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary, #1d4ed8);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dispatch-doctypes-add-trigger:hover {
+  background: rgba(29, 78, 216, 0.08);
+}
+
+@media (max-width: 960px) {
+  .dispatch-config-three-col {
+    grid-template-columns: 1fr;
+  }
+}

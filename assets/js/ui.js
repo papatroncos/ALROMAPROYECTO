@@ -6491,8 +6491,109 @@ export function createUIController(dom) {
     const planchasSectionTitleEl = document.getElementById("planchas-section-title");
     const newDocTypeInput = document.getElementById("new-doc-type-input");
     const btnAddDocType = document.getElementById("btn-add-doc-type");
-    const docTypesSummary = document.getElementById("doc-types-summary");
+    const docTypesCountPill = document.getElementById("doc-types-count-pill");
     const docTypesList = document.getElementById("doc-types-list");
+    const docTypesComboWrapper = document.getElementById("doc-types-combo-wrapper");
+    const docTypesComboInput = document.getElementById("doc-types-combo-input");
+    const docTypesComboToggle = document.getElementById("doc-types-combo-toggle");
+    const docTypesComboMenu = document.getElementById("doc-types-combo-menu");
+    let selectedDocTypePreview = "";
+    let isDocTypesMenuOpen = false;
+    let docTypesFilterQuery = "";
+
+    const syncDocTypesMenu = () => {
+      if (docTypesComboMenu) docTypesComboMenu.hidden = !isDocTypesMenuOpen;
+      if (docTypesComboInput) docTypesComboInput.setAttribute("aria-expanded", String(isDocTypesMenuOpen));
+    };
+
+    const syncDocTypeComboLabel = () => {
+      if (!docTypesComboInput) return;
+      if (document.activeElement === docTypesComboInput) return;
+      if (selectedDocTypePreview && GLP_DOC_TYPES.includes(selectedDocTypePreview)) {
+        docTypesComboInput.value = selectedDocTypePreview;
+      } else if (!docTypesFilterQuery) {
+        selectedDocTypePreview = "";
+        docTypesComboInput.value = "";
+      }
+    };
+
+    const formatDocTypesCount = (n) => (n === 1 ? "1 registrado" : `${n} registrados`);
+
+    if (docTypesComboToggle) {
+      docTypesComboToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        isDocTypesMenuOpen = !isDocTypesMenuOpen;
+        if (isDocTypesMenuOpen) {
+          docTypesFilterQuery = "";
+          renderDocTypesCatalog();
+          if (docTypesComboInput) docTypesComboInput.focus();
+        }
+        syncDocTypesMenu();
+      });
+    }
+
+    if (docTypesComboInput) {
+      docTypesComboInput.addEventListener("focus", () => {
+        isDocTypesMenuOpen = true;
+        docTypesFilterQuery = "";
+        renderDocTypesCatalog();
+        syncDocTypesMenu();
+      });
+      docTypesComboInput.addEventListener("input", () => {
+        applyCeremonialInputConversion(docTypesComboInput);
+        docTypesFilterQuery = docTypesComboInput.value;
+        isDocTypesMenuOpen = true;
+        renderDocTypesCatalog();
+        syncDocTypesMenu();
+      });
+      attachCeremonialPasteHandler(docTypesComboInput, () => {
+        docTypesFilterQuery = docTypesComboInput.value;
+        isDocTypesMenuOpen = true;
+        renderDocTypesCatalog();
+        syncDocTypesMenu();
+      });
+      docTypesComboInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCeremonialInputConversion(docTypesComboInput);
+          const raw = docTypesComboInput.value.replace(/\s+/g, " ").trim();
+          if (!raw) return;
+          const key = normalizeDocTypeKey(raw);
+          const existing = ensureDocumentTypes().find((x) => normalizeDocTypeKey(x.name) === key);
+          if (existing) {
+            selectedDocTypePreview = existing.name;
+            docTypesComboInput.value = existing.name;
+            docTypesFilterQuery = "";
+            isDocTypesMenuOpen = false;
+            syncDocTypesMenu();
+            return;
+          }
+          ensureDocumentTypes().push({
+            id: `doctype-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            name: raw,
+          });
+          selectedDocTypePreview = raw;
+          docTypesComboInput.value = raw;
+          docTypesFilterQuery = "";
+          persistAppState();
+          renderDocTypesCatalog();
+          isDocTypesMenuOpen = false;
+          syncDocTypesMenu();
+        } else if (e.key === "Escape") {
+          isDocTypesMenuOpen = false;
+          syncDocTypesMenu();
+        }
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!isDocTypesMenuOpen) return;
+      if (docTypesComboWrapper && docTypesComboWrapper.contains(e.target)) return;
+      isDocTypesMenuOpen = false;
+      docTypesFilterQuery = "";
+      syncDocTypeComboLabel();
+      syncDocTypesMenu();
+    });
 
     const normalizeDocTypeKey = (str) =>
       String(str || "")
@@ -6552,6 +6653,8 @@ export function createUIController(dom) {
           docGlpTipo.value = "";
         }
       }
+
+      syncDocTypeComboLabel();
     };
 
     const renderDispatchSettings = () => {
@@ -6596,12 +6699,16 @@ export function createUIController(dom) {
 
     const renderDocTypesCatalog = () => {
       syncDocumentTypeNames();
-      const list = ensureDocumentTypes().slice().sort((a, b) =>
+      const allSorted = ensureDocumentTypes().slice().sort((a, b) =>
         String(a.name || "").localeCompare(String(b.name || ""), "es", { sensitivity: "base" })
       );
-      if (docTypesSummary) {
-        docTypesSummary.textContent = `Tipos registrados (${list.length})`;
+      if (docTypesCountPill) {
+        docTypesCountPill.textContent = formatDocTypesCount(allSorted.length);
       }
+      const filterKey = normalizeDocTypeKey(docTypesFilterQuery);
+      const list = filterKey
+        ? allSorted.filter((x) => normalizeDocTypeKey(x.name).includes(filterKey))
+        : allSorted;
       if (!docTypesList) return;
       docTypesList.innerHTML = "";
       if (list.length === 0) {
@@ -6683,6 +6790,15 @@ export function createUIController(dom) {
           span.className = "dispatch-doctype-name";
           span.textContent = entry.name;
           span.title = entry.name;
+          span.style.cursor = "pointer";
+          span.addEventListener("click", () => {
+            selectedDocTypePreview = entry.name;
+            docTypesFilterQuery = "";
+            if (docTypesComboInput) docTypesComboInput.value = entry.name;
+            syncDocTypeComboLabel();
+            isDocTypesMenuOpen = false;
+            syncDocTypesMenu();
+          });
 
           const editBtn = document.createElement("button");
           editBtn.type = "button";
@@ -6746,6 +6862,8 @@ export function createUIController(dom) {
         name: val,
       });
       newDocTypeInput.value = "";
+      if (docTypesAddInline) docTypesAddInline.hidden = true;
+      if (btnToggleAddDocType) btnToggleAddDocType.hidden = false;
       persistAppState();
       renderDocTypesCatalog();
     };
