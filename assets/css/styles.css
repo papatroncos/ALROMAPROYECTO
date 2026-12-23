@@ -2180,9 +2180,15 @@ body {
 
 .plancha-number-row {
   display: flex;
+  justify-content: flex-start;
   align-items: center;
-  gap: 12px;
+  gap: 20px;
   flex-wrap: wrap;
+}
+
+.plancha-row-label {
+  margin: 0;
+  white-space: nowrap;
 }
 
 .plancha-sn-label {
@@ -2205,9 +2211,18 @@ body {
 }
 
 .plancha-numero-input {
-  flex: 1 1 200px;
-  max-width: 300px;
+  width: 300px;
+  max-width: 100%;
+  flex: 0 1 300px;
   min-width: 0;
+  margin-left: 0;
+}
+
+@media (max-width: 640px) {
+  .plancha-numero-input {
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
 
 .plancha-numero-input:disabled {

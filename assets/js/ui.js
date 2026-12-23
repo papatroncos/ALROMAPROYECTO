@@ -233,15 +233,6 @@ export function createUIController(dom) {
     sackProCheck,
     sackProAmount,
     conclusionRadios,
-    institutionInput,
-    btnAddInstitution,
-    institutionsEmpty,
-    institutionsList,
-    institutionsDropdown,
-    institutionsDropdownToggle,
-    institutionsDropdownLabel,
-    institutionsDropdownPanel,
-    institutionsSearchInput,
     planchaSinNumero,
     planchaNumero,
     planchaTipoRadios,
@@ -5081,201 +5072,81 @@ export function createUIController(dom) {
     });
   }
 
-  let editingInstitutionId = null;
-  let institutionsDropdownOpen = false;
-  function setInstitutionsDropdownOpen(nextOpen) {
-    institutionsDropdownOpen = Boolean(nextOpen);
-    if (institutionsDropdownPanel) institutionsDropdownPanel.hidden = !institutionsDropdownOpen;
-    if (institutionsDropdownToggle) {
-      institutionsDropdownToggle.setAttribute("aria-expanded", String(institutionsDropdownOpen));
-    }
-  }
-
-  function renderInstitutions() {
-    if (!institutionsList || !institutionsEmpty) return;
-    const allList = (Array.isArray(state.institutions) ? state.institutions : [])
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
-
-    if (institutionsDropdownLabel) {
-      institutionsDropdownLabel.textContent =
-        allList.length === 0
-          ? "No hay instituciones registradas"
-          : `Instituciones registradas (${allList.length})`;
-    }
-    if (institutionsDropdownToggle) {
-      institutionsDropdownToggle.disabled = allList.length === 0;
-    }
-    if (allList.length === 0 && institutionsDropdownOpen) {
-      setInstitutionsDropdownOpen(false);
-    }
-
-    const qNorm = normalizeKey(institutionsSearchInput?.value || "");
-    const list = qNorm
-      ? allList.filter((i) => normalizeKey(i.name).includes(qNorm))
-      : allList;
-
-    institutionsEmpty.hidden = list.length > 0;
-    institutionsList.hidden = list.length === 0;
-    institutionsList.innerHTML = "";
-
-    list.forEach((inst) => {
-      const li = document.createElement("li");
-      li.className = "institution-item";
-
-      if (editingInstitutionId === inst.id) {
-        const editInput = document.createElement("input");
-        editInput.type = "text";
-        editInput.className = "combo-input";
-        editInput.value = inst.name;
-        editInput.setAttribute("aria-label", "Editar institución " + inst.name);
-
-        let committed = false;
-        const cancelEdit = () => {
-          if (committed) return;
-          committed = true;
-          editingInstitutionId = null;
-          renderInstitutions();
-        };
-        const commitEdit = () => {
-          if (committed) return;
-          committed = true;
-          applyCeremonialInputConversion(editInput);
-          const res = updateInstitution(inst.id, editInput.value);
-          if (!res.ok) {
-            showErrorModal("No se pudo actualizar", res.message, editInput);
-            committed = false;
-            return;
-          }
-          editingInstitutionId = null;
-          renderInstitutions();
-          renderPlancha();
-        };
-
-        editInput.addEventListener("input", () => applyCeremonialInputConversion(editInput));
-        attachCeremonialPasteHandler(editInput, () => {});
-        editInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            commitEdit();
-          } else if (e.key === "Escape") {
-            e.preventDefault();
-            cancelEdit();
-          }
-        });
-        editInput.addEventListener("blur", commitEdit);
-
-        li.appendChild(editInput);
-        institutionsList.appendChild(li);
-        requestAnimationFrame(() => {
-          editInput.focus();
-          editInput.select();
-        });
-        return;
-      }
-
-      const nameSpan = document.createElement("span");
-      nameSpan.className = "institution-name";
-      nameSpan.textContent = inst.name;
-      nameSpan.title = inst.name;
-      li.appendChild(nameSpan);
-
-      const actions = document.createElement("div");
-      actions.className = "institution-actions";
-
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "icon-btn icon-btn-sm edit-btn";
-      editBtn.title = "Editar institución";
-      editBtn.setAttribute("aria-label", "Editar " + inst.name);
-      editBtn.appendChild(createSvgIcon("edit"));
-      editBtn.addEventListener("click", () => {
-        editingInstitutionId = inst.id;
-        renderInstitutions();
-      });
-      actions.appendChild(editBtn);
-
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "icon-btn icon-btn-sm delete-btn";
-      delBtn.title = "Eliminar institución";
-      delBtn.setAttribute("aria-label", "Eliminar " + inst.name);
-      delBtn.appendChild(createSvgIcon("trash"));
-      delBtn.addEventListener("click", () => {
-        openConfirmDialog({
-          title: "¿Eliminar institución?",
-          message: `Se eliminará “${inst.name}” del catálogo de instituciones.`,
-          confirmLabel: "Eliminar",
-          confirmVariant: "danger",
-          onConfirm: () => {
-            deleteInstitution(inst.id);
-            renderInstitutions();
-            renderPlancha();
-          },
-        });
-      });
-      actions.appendChild(delBtn);
-
-      li.appendChild(actions);
-      institutionsList.appendChild(li);
-    });
-  }
-
-  if (institutionInput && btnAddInstitution) {
-    const submitInstitution = () => {
-      applyCeremonialInputConversion(institutionInput);
-      const res = addInstitution(institutionInput.value);
-      if (!res.ok) {
-        showErrorModal("No se pudo añadir", res.message, institutionInput);
-        return;
-      }
-      institutionInput.value = "";
-      renderInstitutions();
-      renderPlancha();
-    };
-    institutionInput.addEventListener("input", () => applyCeremonialInputConversion(institutionInput));
-    attachCeremonialPasteHandler(institutionInput, () => {});
-    institutionInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitInstitution();
-      }
-    });
-    btnAddInstitution.addEventListener("click", submitInstitution);
-  }
-
-  if (institutionsDropdownToggle) {
-    institutionsDropdownToggle.addEventListener("click", () => {
-      if (institutionsDropdownToggle.disabled) return;
-      setInstitutionsDropdownOpen(!institutionsDropdownOpen);
-    });
-  }
-
-  if (institutionsSearchInput) {
-    institutionsSearchInput.addEventListener("input", () => {
-      renderInstitutions();
-    });
-    institutionsSearchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        setInstitutionsDropdownOpen(false);
-      }
-    });
-  }
-
-  document.addEventListener("click", (e) => {
-    if (!institutionsDropdownOpen || editingInstitutionId) return;
-    if (institutionsDropdown && !institutionsDropdown.contains(e.target)) {
-      setInstitutionsDropdownOpen(false);
-    }
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && institutionsDropdownOpen && !editingInstitutionId) {
-      setInstitutionsDropdownOpen(false);
-    }
-  });
-
   let planchaDropdownOpen = false;
+  let planchaEditingId = null;
+  let planchaCommitting = false;
+
+  function commitPlanchaNewEntry(rawText) {
+    if (planchaCommitting) return false;
+    const pl = state.tenida?.plancha || {};
+    const cleanText = String(rawText || "").trim().replace(/\s+/g, " ");
+    if (!cleanText || !pl.tipoRemitente) return false;
+    planchaCommitting = true;
+    try {
+      const qNorm = normalizeKey(cleanText);
+      if (pl.tipoRemitente === "mason") {
+        const existing = (state.registered || []).find((p) => p && normalizeKey(p.name) === qNorm);
+        if (existing) {
+          updatePlancha({ remitenteId: existing.id });
+          isCurrentTenidaDirty = true;
+          closePlanchaDropdown();
+          if (planchaRemitenteInput) {
+            planchaRemitenteInput.value = existing.name;
+            planchaRemitenteInput.title = existing.name;
+          }
+          return true;
+        }
+        const res = savePerson(cleanText);
+        if (res && res.ok && res.person) {
+          updatePlancha({ remitenteId: res.person.id });
+          isCurrentTenidaDirty = true;
+          closePlanchaDropdown();
+          renderAll();
+          if (planchaRemitenteInput) {
+            planchaRemitenteInput.value = res.person.name;
+            planchaRemitenteInput.title = res.person.name;
+          }
+          return true;
+        }
+        if (res && res.message) {
+          showErrorModal("No se pudo añadir el usuario", res.message, planchaRemitenteInput);
+        }
+        return false;
+      }
+      if (pl.tipoRemitente === "institucion") {
+        const existing = (state.institutions || []).find((i) => i && normalizeKey(i.name) === qNorm);
+        if (existing) {
+          updatePlancha({ remitenteId: existing.id });
+          isCurrentTenidaDirty = true;
+          closePlanchaDropdown();
+          if (planchaRemitenteInput) {
+            planchaRemitenteInput.value = existing.name;
+            planchaRemitenteInput.title = existing.name;
+          }
+          return true;
+        }
+        const res = addInstitution(cleanText);
+        if (res && res.ok && res.institution) {
+          updatePlancha({ remitenteId: res.institution.id });
+          isCurrentTenidaDirty = true;
+          closePlanchaDropdown();
+          renderPlancha();
+          if (planchaRemitenteInput) {
+            planchaRemitenteInput.value = res.institution.name;
+            planchaRemitenteInput.title = res.institution.name;
+          }
+          return true;
+        }
+        if (res && res.message) {
+          showErrorModal("No se pudo añadir la institución", res.message, planchaRemitenteInput);
+        }
+        return false;
+      }
+      return false;
+    } finally {
+      planchaCommitting = false;
+    }
+  }
   function getPlanchaCatalogItems(query = "") {
     const pl = state.tenida?.plancha || {};
     const qNorm = normalizeKey(query || "");
@@ -5316,8 +5187,8 @@ export function createUIController(dom) {
       emptyLi.className = "combo-empty";
       emptyLi.textContent =
         pl.tipoRemitente === "institucion"
-          ? "No hay instituciones o cuerpos registrados."
-          : "No se encontraron personas.";
+          ? "No hay instituciones registradas. Escribe un nombre y presiona Enter o Tab para añadirla."
+          : "No hay usuarios registrados. Escribe un nombre y presiona Enter o Tab para añadirlo.";
       planchaRemitenteListbox.appendChild(emptyLi);
       return;
     }
@@ -5326,12 +5197,170 @@ export function createUIController(dom) {
       li.className = "combo-option" + (item.id === pl.remitenteId ? " is-current-selection" : "");
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", String(item.id === pl.remitenteId));
+
+      if (planchaEditingId === item.id) {
+        const inlineInput = document.createElement("input");
+        inlineInput.type = "text";
+        inlineInput.className = "combo-inline-input";
+        inlineInput.value = item.name;
+        inlineInput.setAttribute("aria-label", "Editar " + item.name);
+
+        let committed = false;
+        const saveInline = () => {
+          if (committed) return;
+          committed = true;
+          applyCeremonialInputConversion(inlineInput);
+          const nextName = inlineInput.value.trim();
+          if (!nextName) {
+            planchaEditingId = null;
+            renderPlanchaListbox(query);
+            return;
+          }
+          const res =
+            pl.tipoRemitente === "mason"
+              ? updateRegisteredPerson(item.id, nextName)
+              : updateInstitution(item.id, nextName);
+          if (!res.ok) {
+            showErrorModal("No se pudo actualizar", res.message, inlineInput);
+            committed = false;
+            return;
+          }
+          planchaEditingId = null;
+          if (pl.tipoRemitente === "mason") {
+            renderAll();
+          } else {
+            renderPlancha();
+          }
+          openPlanchaDropdown(query);
+        };
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "icon-btn icon-btn-sm check-btn";
+        saveBtn.title = "Guardar";
+        saveBtn.setAttribute("aria-label", "Guardar cambios");
+        saveBtn.appendChild(createSvgIcon("check"));
+        saveBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          saveInline();
+        });
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "icon-btn icon-btn-sm close-btn";
+        cancelBtn.title = "Cancelar";
+        cancelBtn.setAttribute("aria-label", "Cancelar edición");
+        cancelBtn.appendChild(createSvgIcon("close"));
+        cancelBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          committed = true;
+          planchaEditingId = null;
+          renderPlanchaListbox(query);
+        });
+
+        inlineInput.addEventListener("input", () => applyCeremonialInputConversion(inlineInput));
+        attachCeremonialPasteHandler(inlineInput, () => {});
+        inlineInput.addEventListener("mousedown", (ev) => ev.stopPropagation());
+        inlineInput.addEventListener("click", (ev) => ev.stopPropagation());
+        inlineInput.addEventListener("keydown", (ev) => {
+          ev.stopPropagation();
+          if (ev.key === "Enter" || ev.key === "Tab") {
+            ev.preventDefault();
+            saveInline();
+          } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            committed = true;
+            planchaEditingId = null;
+            renderPlanchaListbox(query);
+          }
+        });
+
+        li.classList.add("combo-option-editing");
+        li.appendChild(inlineInput);
+        const editActions = document.createElement("div");
+        editActions.className = "combo-option-actions";
+        editActions.appendChild(saveBtn);
+        editActions.appendChild(cancelBtn);
+        li.appendChild(editActions);
+        planchaRemitenteListbox.appendChild(li);
+        requestAnimationFrame(() => {
+          inlineInput.focus();
+          inlineInput.select();
+        });
+        return;
+      }
+
       const span = document.createElement("span");
       span.className = "combo-option-name";
       span.textContent = item.name;
       span.title = item.name;
       li.appendChild(span);
+
+      const actionsWrap = document.createElement("div");
+      actionsWrap.className = "combo-option-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "icon-btn icon-btn-sm edit-btn";
+      editBtn.title = pl.tipoRemitente === "mason" ? "Editar usuario" : "Editar institución";
+      editBtn.setAttribute("aria-label", "Editar " + item.name);
+      editBtn.appendChild(createSvgIcon("edit"));
+      editBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      editBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        planchaEditingId = item.id;
+        renderPlanchaListbox(query);
+      });
+      actionsWrap.appendChild(editBtn);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "icon-btn icon-btn-sm delete-btn";
+      delBtn.title = pl.tipoRemitente === "mason" ? "Eliminar usuario" : "Eliminar institución";
+      delBtn.setAttribute("aria-label", "Eliminar " + item.name);
+      delBtn.appendChild(createSvgIcon("trash"));
+      delBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      delBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closePlanchaDropdown();
+        const isMason = pl.tipoRemitente === "mason";
+        openConfirmDialog({
+          title: isMason ? "¿Eliminar usuario?" : "¿Eliminar institución?",
+          message: isMason
+            ? `Se eliminará permanentemente a “${item.name}” y se retirará de todos los cargos y listas donde aparezca.`
+            : `Se eliminará “${item.name}” del catálogo de instituciones.`,
+          confirmLabel: isMason ? "Eliminar usuario" : "Eliminar",
+          confirmVariant: "danger",
+          onConfirm: () => {
+            if (isMason) {
+              deletePerson(item.id);
+              if (state.tenida?.plancha?.tipoRemitente === "mason" && state.tenida.plancha.remitenteId === item.id) {
+                updatePlancha({ remitenteId: "" });
+              }
+              renderAll();
+            } else {
+              deleteInstitution(item.id);
+              renderPlancha();
+            }
+          },
+        });
+      });
+      actionsWrap.appendChild(delBtn);
+
+      li.appendChild(actionsWrap);
+
       li.addEventListener("mousedown", (e) => {
+        if (e.target.closest("button") || e.target.closest("input")) return;
         e.preventDefault();
         updatePlancha({ remitenteId: item.id });
         isCurrentTenidaDirty = true;
@@ -5450,6 +5479,7 @@ export function createUIController(dom) {
     attachCeremonialPasteHandler(planchaRemitenteInput, () => openPlanchaDropdown(planchaRemitenteInput.value));
     planchaRemitenteInput.addEventListener("blur", () => {
       setTimeout(() => {
+        if (planchaEditingId) return;
         closePlanchaDropdown();
         const display = resolvePlanchaRemitenteName();
         planchaRemitenteInput.value = display;
@@ -5457,7 +5487,22 @@ export function createUIController(dom) {
       }, 150);
     });
     planchaRemitenteInput.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closePlanchaDropdown();
+      if (e.key === "Escape") {
+        closePlanchaDropdown();
+        return;
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitPlanchaNewEntry(planchaRemitenteInput.value);
+        return;
+      }
+      if (e.key === "Tab" && !e.shiftKey) {
+        const val = planchaRemitenteInput.value.trim();
+        const curDisplay = resolvePlanchaRemitenteName();
+        if (val && val !== curDisplay) {
+          commitPlanchaNewEntry(val);
+        }
+      }
     });
   }
 
@@ -5490,7 +5535,6 @@ export function createUIController(dom) {
     renderSection1();
     renderSackCirculation();
     renderConclusion();
-    renderInstitutions();
     renderPlancha();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";

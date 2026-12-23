@@ -367,10 +367,11 @@
 
       <section class="card" aria-labelledby="plancha-title">
         <div class="card-header">
-          <h3 class="card-title" id="plancha-title">PLANCHA</h3>
+          <h3 class="card-title" id="plancha-title">DESPACHO</h3>
         </div>
         <div class="plancha-grid">
           <div class="plancha-number-row">
+            <span class="field-label plancha-row-label">PLANCHA</span>
             <label class="plancha-sn-label" for="plancha-sin-numero" title="Sin número">
               <input type="checkbox" id="plancha-sin-numero" aria-label="Sin número" />
               <span>S/N</span>
@@ -445,48 +446,6 @@
             Elige una persona desde el menú desplegable del cuadro superior para sumarla a esta lista.
           </div>
           <ul id="s1-selected-list" class="person-list" hidden></ul>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="institutions-title">
-        <div class="card-header">
-          <h3 class="sub-title" id="institutions-title" style="margin: 0;">INSTITUCIONES O CUERPOS</h3>
-        </div>
-        <div class="institutions-add-row">
-          <input
-            type="text"
-            id="institution-input"
-            class="combo-input"
-            autocomplete="off"
-            aria-label="Nombre de la institución o cuerpo"
-            placeholder="Nombre de la institución o cuerpo..."
-          />
-          <button type="button" id="btn-add-institution" class="btn-secondary btn-sm">Añadir</button>
-        </div>
-        <div class="institutions-dropdown" id="institutions-dropdown">
-          <button
-            type="button"
-            id="institutions-dropdown-toggle"
-            class="institutions-dropdown-toggle"
-            aria-expanded="false"
-            aria-controls="institutions-dropdown-panel"
-            disabled
-          >
-            <span id="institutions-dropdown-label">No hay instituciones registradas</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-          </button>
-          <div id="institutions-dropdown-panel" class="institutions-dropdown-panel" hidden>
-            <input
-              type="text"
-              id="institutions-search-input"
-              class="combo-input institutions-search-input"
-              autocomplete="off"
-              placeholder="Buscar institución..."
-              aria-label="Buscar institución o cuerpo"
-            />
-            <div id="institutions-empty" class="empty-state" hidden>No se encontraron instituciones.</div>
-            <ul id="institutions-list" class="institutions-list"></ul>
-          </div>
         </div>
       </section>
 
