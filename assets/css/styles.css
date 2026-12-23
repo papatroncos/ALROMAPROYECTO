@@ -1681,17 +1681,54 @@ input[type="number"].is-error {
 
 @media (min-width: 641px) {
   .trazado-row {
-    grid-template-columns: 210px minmax(300px, 1fr) auto;
-    column-gap: 36px;
+    grid-template-columns: minmax(160px, 210px) minmax(0, 1fr) auto;
+    column-gap: 20px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .trazado-date-group,
+  .trazado-aprobado-group {
+    min-width: 0;
   }
 
   .trazado-aprobado-group {
-    margin-left: 12px;
+    margin-left: 0;
   }
 
   .trazado-radio-options {
     align-items: center;
-    gap: 24px;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+  }
+
+  .trazado-delete-btn {
+    position: static;
+    justify-self: end;
+    align-self: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .trazado-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .trazado-date-group,
+  .trazado-aprobado-group {
+    min-width: 0;
+  }
+
+  .trazado-delete-btn {
+    position: static;
+    min-width: 40px;
+    min-height: 40px;
+    justify-self: end;
+    align-self: end;
   }
 }
 
@@ -1834,5 +1871,199 @@ input[type="number"].is-error {
   .sack-config-grid,
   .sack-circulation-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   Responsive layout pass (320px - 1024px)
+   ========================================================= */
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.app-main,
+.view-panel,
+.card,
+.card-header,
+.combo-wrapper,
+.person-combo-wrapper,
+.attendance-group,
+.sack-option-card,
+.sack-config-field {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.combo-input {
+  text-overflow: ellipsis;
+}
+
+.card-title,
+.sub-title,
+.sack-check-label span {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.combo-listbox {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.modal-card,
+.dialog-card {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .sack-config-grid,
+  .sack-circulation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .app-main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tenida-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .s1-cargo-item {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .s1-cargo-controls {
+    flex: 1 1 200px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .s1-cargo-controls .combo-wrapper,
+  .s1-cargo-controls .cargo-fixed-pill {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .s1-cargo-actions {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .attendance-row,
+  .aa-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .attendance-row .combo-wrapper,
+  .aa-row .combo-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .attendance-row .icon-btn,
+  .aa-row .icon-btn {
+    flex: 0 0 auto;
+  }
+
+  .attendance-header-row,
+  .aa-header-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .trazados-actions {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  #pro-tempore-input {
+    width: 68px;
+    min-width: 68px;
+    max-width: 68px;
+    flex: 0 0 68px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sack-config-grid,
+  .sack-circulation-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sack-amount-wrap {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .bajo-mallete-control {
+    margin-left: 0;
+  }
+
+  .textbox-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .textbox-row .person-combo-wrapper {
+    flex: 1 1 calc(100% - 44px);
+    min-width: 0;
+  }
+
+  .icon-btn {
+    min-width: 38px;
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 12px;
+  }
+
+  .sidebar-nav,
+  .subnav-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .s1-cargo-controls {
+    flex-basis: 100%;
+  }
+
+  .sack-check-label {
+    min-height: 36px;
   }
 }
