@@ -34,6 +34,8 @@ export function saveState() {
         cargoAssignments: state.cargoAssignments,
         masterDesiertoRoles: state.masterDesiertoRoles,
         proTemporeText: state.proTemporeText,
+        sackCirculationTitle: state.sackCirculationTitle,
+        proSackLabel: state.proSackLabel,
         attendanceDistribution: state.attendanceDistribution,
         cargoLabelOverrides: state.cargoLabelOverrides,
         extraTenidaSlots: state.extraTenidaSlots,
@@ -280,6 +282,33 @@ export function loadState() {
 
     state.proTemporeText =
       typeof parsed.proTemporeText === "string" ? parsed.proTemporeText : "";
+    state.sackCirculationTitle =
+      typeof parsed.sackCirculationTitle === "string"
+        ? parsed.sackCirculationTitle
+        : "CIRCULACIÓN DE LOS SACOS";
+    state.proSackLabel =
+      typeof parsed.proSackLabel === "string"
+        ? parsed.proSackLabel
+        : "Logia";
+    const rawSack =
+      parsed.tenida &&
+      typeof parsed.tenida === "object" &&
+      parsed.tenida.sackCirculation &&
+      typeof parsed.tenida.sackCirculation === "object"
+        ? parsed.tenida.sackCirculation
+        : null;
+    state.tenida.sackCirculation = {
+      beneficenciaChecked: Boolean(rawSack?.beneficenciaChecked),
+      beneficenciaAmount:
+        typeof rawSack?.beneficenciaAmount === "string"
+          ? rawSack.beneficenciaAmount
+          : "",
+      proSackChecked: Boolean(rawSack?.proSackChecked),
+      proSackAmount:
+        typeof rawSack?.proSackAmount === "string"
+          ? rawSack.proSackAmount
+          : "",
+    };
 
     const sanitizedOverrides = {};
     if (

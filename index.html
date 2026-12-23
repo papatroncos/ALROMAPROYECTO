@@ -302,6 +302,52 @@
         </div>
         <div id="trazados-list" class="trazados-list"></div>
       </section>
+
+      <section class="card" id="sack-circulation-card" aria-labelledby="sack-circulation-title">
+        <div class="card-header">
+          <h3 class="card-title" id="sack-circulation-title">CIRCULACIÓN DE LOS SACOS</h3>
+        </div>
+        <div class="sack-circulation-grid">
+          <div class="sack-option-card">
+            <label class="sack-check-label" for="sack-beneficencia-check">
+              <input type="checkbox" id="sack-beneficencia-check" />
+              <span>Beneficencia</span>
+            </label>
+            <div class="sack-amount-wrap">
+              <span class="sack-currency-prefix" aria-hidden="true">S/</span>
+              <input
+                type="text"
+                id="sack-beneficencia-amount"
+                class="combo-input sack-amount-input"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                disabled
+                aria-label="Monto en soles de Beneficencia"
+              />
+            </div>
+          </div>
+          <div class="sack-option-card">
+            <label class="sack-check-label" for="sack-pro-check">
+              <input type="checkbox" id="sack-pro-check" />
+              <span id="sack-pro-label-text">Logia</span>
+            </label>
+            <div class="sack-amount-wrap">
+              <span class="sack-currency-prefix" aria-hidden="true">S/</span>
+              <input
+                type="text"
+                id="sack-pro-amount"
+                class="combo-input sack-amount-input"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                disabled
+                aria-label="Monto en soles de Saco Pro"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <div id="view-plantilla" class="view-panel" role="tabpanel" aria-labelledby="tab-plantilla" hidden>
@@ -329,6 +375,31 @@
           autocomplete="off"
           aria-labelledby="pro-tempore-title"
         />
+      </section>
+
+      <section class="card" aria-labelledby="sack-config-title">
+        <div class="sack-config-grid">
+          <div class="sack-config-field">
+            <label class="field-label" for="sack-circulation-title-input" id="sack-config-title">Título de la sección</label>
+            <input
+              type="text"
+              id="sack-circulation-title-input"
+              class="combo-input"
+              autocomplete="off"
+              value="CIRCULACIÓN DE LOS SACOS"
+            />
+          </div>
+          <div class="sack-config-field">
+            <label class="field-label" for="pro-sack-label-input">SACO PRO</label>
+            <input
+              type="text"
+              id="pro-sack-label-input"
+              class="combo-input"
+              autocomplete="off"
+              value="Logia"
+            />
+          </div>
+        </div>
       </section>
     </div>
 

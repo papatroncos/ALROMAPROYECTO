@@ -44,6 +44,8 @@ import {
   getCurrentCargoLabel,
   getExtraSlotCondition,
   getProTemporeLabel,
+  getProSackLabel,
+  getSackCirculationTitle,
   getTemplateRoles,
   removeExtraTenidaSlot,
   removeTemplateRole,
@@ -53,6 +55,9 @@ import {
   updateCurrentCargoLabel,
   updateExtraTenidaSlotLabel,
   updateProTemporeText,
+  updateProSackLabel,
+  updateSackCirculation,
+  updateSackCirculationTitle,
   updateRegisteredPerson,
   updateTrazadoAnterior,
   setBajoMallete,
@@ -214,6 +219,14 @@ export function createUIController(dom) {
     s1SelectedEmpty,
     s1SelectedList,
     proTemporeInput,
+    sackCirculationTitleInput,
+    proSackLabelInput,
+    sackCirculationTitleEl,
+    sackProLabelTextEl,
+    sackBeneficenciaCheck,
+    sackBeneficenciaAmount,
+    sackProCheck,
+    sackProAmount,
     attendanceGroupsContainer,
     btnAddTrazado,
     bajoMalleteControl,
@@ -3532,6 +3545,18 @@ export function createUIController(dom) {
       fecha: acta.fecha || "",
       gradoTrabajo: acta.gradoTrabajo || "",
       apertura: acta.apertura || "",
+      sackCirculation: {
+        beneficenciaChecked: Boolean(acta.sackCirculation?.beneficenciaChecked),
+        beneficenciaAmount:
+          typeof acta.sackCirculation?.beneficenciaAmount === "string"
+            ? acta.sackCirculation.beneficenciaAmount
+            : "",
+        proSackChecked: Boolean(acta.sackCirculation?.proSackChecked),
+        proSackAmount:
+          typeof acta.sackCirculation?.proSackAmount === "string"
+            ? acta.sackCirculation.proSackAmount
+            : "",
+      },
     };
     const peopleByName = new Map(
       state.registered.map((p) => [normalizeKey(p.name), p.id])
@@ -4704,10 +4729,10 @@ export function createUIController(dom) {
 
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
-      deleteBtn.className = "btn-icon btn-icon-danger trazado-delete-btn";
-      deleteBtn.setAttribute("aria-label", `Eliminar trazado anterior ${rowNum}`);
-      deleteBtn.title = "Eliminar";
-      deleteBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+      deleteBtn.className = "icon-btn delete-btn trazado-delete-btn";
+      deleteBtn.setAttribute("aria-label", "Eliminar acta anterior");
+      deleteBtn.title = "Eliminar acta anterior";
+      deleteBtn.appendChild(createSvgIcon("trash"));
 
       deleteBtn.addEventListener("click", () => {
         const hasData = Boolean(item.fecha || item.aprobacion);
@@ -4800,10 +4825,121 @@ export function createUIController(dom) {
     });
   }
 
+  function sanitizeMonetaryInput(raw) {
+    const cleaned = String(raw || "").replace(/[^0-9.]/g, "");
+    const parts = cleaned.split(".");
+    if (parts.length === 1) return parts[0];
+    return parts[0] + "." + parts.slice(1).join("").slice(0, 2);
+  }
+
+  function renderSackCirculation() {
+    if (sackCirculationTitleEl) {
+      sackCirculationTitleEl.textContent = getSackCirculationTitle();
+    }
+    if (sackProLabelTextEl) {
+      sackProLabelTextEl.textContent = getProSackLabel();
+    }
+    if (sackCirculationTitleInput && document.activeElement !== sackCirculationTitleInput) {
+      sackCirculationTitleInput.value = state.sackCirculationTitle ?? "CIRCULACIÓN DE LOS SACOS";
+    }
+    if (proSackLabelInput && document.activeElement !== proSackLabelInput) {
+      proSackLabelInput.value = state.proSackLabel ?? "Logia";
+    }
+    const sc = state.tenida?.sackCirculation || {
+      beneficenciaChecked: false,
+      beneficenciaAmount: "",
+      proSackChecked: false,
+      proSackAmount: "",
+    };
+    if (sackBeneficenciaCheck) {
+      sackBeneficenciaCheck.checked = Boolean(sc.beneficenciaChecked);
+    }
+    if (sackBeneficenciaAmount) {
+      sackBeneficenciaAmount.disabled = !sc.beneficenciaChecked;
+      if (document.activeElement !== sackBeneficenciaAmount) {
+        sackBeneficenciaAmount.value = sc.beneficenciaChecked ? sc.beneficenciaAmount || "" : "";
+      }
+    }
+    if (sackProCheck) {
+      sackProCheck.checked = Boolean(sc.proSackChecked);
+    }
+    if (sackProAmount) {
+      sackProAmount.disabled = !sc.proSackChecked;
+      if (document.activeElement !== sackProAmount) {
+        sackProAmount.value = sc.proSackChecked ? sc.proSackAmount || "" : "";
+      }
+    }
+  }
+
+  if (sackCirculationTitleInput) {
+    sackCirculationTitleInput.addEventListener("input", () => {
+      updateSackCirculationTitle(sackCirculationTitleInput.value);
+      if (sackCirculationTitleEl) {
+        sackCirculationTitleEl.textContent = getSackCirculationTitle();
+      }
+    });
+  }
+
+  if (proSackLabelInput) {
+    proSackLabelInput.addEventListener("input", () => {
+      updateProSackLabel(proSackLabelInput.value);
+      if (sackProLabelTextEl) {
+        sackProLabelTextEl.textContent = getProSackLabel();
+      }
+    });
+  }
+
+  if (sackBeneficenciaCheck) {
+    sackBeneficenciaCheck.addEventListener("change", () => {
+      const checked = sackBeneficenciaCheck.checked;
+      updateSackCirculation({ beneficenciaChecked: checked });
+      isCurrentTenidaDirty = true;
+      renderSackCirculation();
+      if (checked && sackBeneficenciaAmount) {
+        sackBeneficenciaAmount.focus();
+      }
+    });
+  }
+
+  if (sackBeneficenciaAmount) {
+    sackBeneficenciaAmount.addEventListener("input", () => {
+      const sanitized = sanitizeMonetaryInput(sackBeneficenciaAmount.value);
+      if (sackBeneficenciaAmount.value !== sanitized) {
+        sackBeneficenciaAmount.value = sanitized;
+      }
+      updateSackCirculation({ beneficenciaAmount: sanitized });
+      isCurrentTenidaDirty = true;
+    });
+  }
+
+  if (sackProCheck) {
+    sackProCheck.addEventListener("change", () => {
+      const checked = sackProCheck.checked;
+      updateSackCirculation({ proSackChecked: checked });
+      isCurrentTenidaDirty = true;
+      renderSackCirculation();
+      if (checked && sackProAmount) {
+        sackProAmount.focus();
+      }
+    });
+  }
+
+  if (sackProAmount) {
+    sackProAmount.addEventListener("input", () => {
+      const sanitized = sanitizeMonetaryInput(sackProAmount.value);
+      if (sackProAmount.value !== sanitized) {
+        sackProAmount.value = sanitized;
+      }
+      updateSackCirculation({ proSackAmount: sanitized });
+      isCurrentTenidaDirty = true;
+    });
+  }
+
   function renderAll() {
     updateEditingActaUI();
     renderTenida();
     renderSection1();
+    renderSackCirculation();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

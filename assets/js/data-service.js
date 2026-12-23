@@ -1,7 +1,7 @@
 
 
 import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TEMPLATE_SLOTS, MAX_TRAZADOS_ANTERIORES, MIN_TEMPLATE_SLOTS, ROLES, VALID_GRADO_REGEX, VALID_NAME_REGEX } from "./config.js";
-import { createDefaultAttendanceDistribution, createDefaultTenida, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
+import { createDefaultAttendanceDistribution, createDefaultSackCirculation, createDefaultTenida, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
   isValidDateYYYYMMDD,
@@ -561,6 +561,9 @@ export function buildCurrentTenidaSnapshot() {
     fecha: state.tenida.fecha,
     gradoTrabajo: state.tenida.gradoTrabajo,
     apertura: state.tenida.apertura,
+    sackCirculation: {
+      ...(state.tenida.sackCirculation || createDefaultSackCirculation()),
+    },
     asignaciones,
     attendanceDistribution: snapshotDist,
     cargoLabelOverrides: { ...(state.cargoLabelOverrides || {}) },
@@ -920,4 +923,47 @@ export function updateProTemporeText(text) {
   state.proTemporeText = typeof text === "string" ? text : "";
   saveState();
   return { ok: true, proTemporeText: state.proTemporeText };
+}
+
+export function getSackCirculationTitle() {
+  return String(state.sackCirculationTitle || "").trim() || "CIRCULACIÓN DE LOS SACOS";
+}
+
+export function getProSackLabel() {
+  return String(state.proSackLabel || "").trim() || "Logia";
+}
+
+export function updateSackCirculationTitle(text) {
+  state.sackCirculationTitle = typeof text === "string" ? text : "";
+  saveState();
+  return { ok: true, value: getSackCirculationTitle() };
+}
+
+export function updateProSackLabel(text) {
+  state.proSackLabel = typeof text === "string" ? text : "";
+  saveState();
+  return { ok: true, value: getProSackLabel() };
+}
+
+export function updateSackCirculation(changes = {}) {
+  if (!state.tenida.sackCirculation || typeof state.tenida.sackCirculation !== "object") {
+    state.tenida.sackCirculation = createDefaultSackCirculation();
+  }
+  const sc = state.tenida.sackCirculation;
+  if (Object.hasOwn(changes, "beneficenciaChecked")) {
+    sc.beneficenciaChecked = Boolean(changes.beneficenciaChecked);
+    if (!sc.beneficenciaChecked) sc.beneficenciaAmount = "";
+  }
+  if (Object.hasOwn(changes, "beneficenciaAmount")) {
+    sc.beneficenciaAmount = typeof changes.beneficenciaAmount === "string" ? changes.beneficenciaAmount : "";
+  }
+  if (Object.hasOwn(changes, "proSackChecked")) {
+    sc.proSackChecked = Boolean(changes.proSackChecked);
+    if (!sc.proSackChecked) sc.proSackAmount = "";
+  }
+  if (Object.hasOwn(changes, "proSackAmount")) {
+    sc.proSackAmount = typeof changes.proSackAmount === "string" ? changes.proSackAmount : "";
+  }
+  saveState();
+  return { ok: true, sackCirculation: sc };
 }

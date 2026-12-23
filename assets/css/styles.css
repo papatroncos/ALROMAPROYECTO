@@ -1761,3 +1761,78 @@ input[type="number"].is-error {
 .combo-option.is-current-selection {
   background-color: var(--primary-soft, rgba(29, 78, 216, 0.08));
 }
+
+.sack-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.sack-config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sack-circulation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.sack-option-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-subtle, rgba(248, 250, 252, 0.7));
+}
+
+.sack-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+}
+
+.sack-check-label input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--primary, #1d4ed8);
+  cursor: pointer;
+}
+
+.sack-amount-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 150px;
+}
+
+.sack-currency-prefix {
+  font-weight: 600;
+  color: var(--text-muted, #475569);
+  user-select: none;
+}
+
+.sack-amount-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.sack-amount-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .sack-config-grid,
+  .sack-circulation-grid {
+    grid-template-columns: 1fr;
+  }
+}

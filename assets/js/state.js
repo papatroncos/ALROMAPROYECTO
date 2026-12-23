@@ -1,5 +1,14 @@
 import { GRADOS_TRABAJO, ROLES, TENIDA_TIPOS } from "./config.js";
 
+export function createDefaultSackCirculation() {
+  return {
+    beneficenciaChecked: false,
+    beneficenciaAmount: "",
+    proSackChecked: false,
+    proSackAmount: "",
+  };
+}
+
 export function createDefaultTenida() {
   return {
     numeroAsamblea: "",
@@ -7,6 +16,7 @@ export function createDefaultTenida() {
     fecha: "",
     gradoTrabajo: "",
     apertura: "",
+    sackCirculation: createDefaultSackCirculation(),
   };
 }
 
@@ -52,6 +62,8 @@ export function createInitialState() {
     cargoAssignments: {},
     masterDesiertoRoles: [],
     proTemporeText: "",
+    sackCirculationTitle: "CIRCULACIÓN DE LOS SACOS",
+    proSackLabel: "Logia",
     attendanceDistribution: createDefaultAttendanceDistribution(),
     cargoLabelOverrides: {},
     extraTenidaSlots: [],
@@ -82,6 +94,14 @@ export function replaceState(nextState) {
   state.masterDesiertoRoles = nextState.masterDesiertoRoles ?? [];
   state.proTemporeText =
     typeof nextState.proTemporeText === "string" ? nextState.proTemporeText : "";
+  state.sackCirculationTitle =
+    typeof nextState.sackCirculationTitle === "string"
+      ? nextState.sackCirculationTitle
+      : "CIRCULACIÓN DE LOS SACOS";
+  state.proSackLabel =
+    typeof nextState.proSackLabel === "string"
+      ? nextState.proSackLabel
+      : "Logia";
   state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
   state.cargoLabelOverrides =
     nextState.cargoLabelOverrides && typeof nextState.cargoLabelOverrides === "object"
