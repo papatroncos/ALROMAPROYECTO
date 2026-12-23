@@ -578,6 +578,14 @@ export function buildCurrentTenidaSnapshot() {
           ? state.tenida.decretosGlp.descripcion
           : "",
     },
+    documentosGlp: (Array.isArray(state.tenida.documentosGlp) ? state.tenida.documentosGlp : []).map(
+      (doc) => ({
+        id: doc.id,
+        tipo: doc.tipo || "",
+        referencia: doc.referencia || "",
+        asunto: doc.asunto || "",
+      })
+    ),
     plancha: (() => {
       const pl = state.tenida.plancha || createDefaultPlancha();
       let remitenteName = "";

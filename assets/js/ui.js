@@ -3578,6 +3578,14 @@ export function createUIController(dom) {
             ? acta.decretosGlp.descripcion
             : "",
       },
+      documentosGlp: Array.isArray(acta.documentosGlp)
+        ? acta.documentosGlp.map((doc, idx) => ({
+            id: doc.id || `document_${Date.now()}_${idx}`,
+            tipo: typeof doc.tipo === "string" ? doc.tipo : "",
+            referencia: typeof doc.referencia === "string" ? doc.referencia : "",
+            asunto: typeof doc.asunto === "string" ? doc.asunto : "",
+          }))
+        : [],
       plancha: {
         sinNumero: Boolean(acta.plancha?.sinNumero),
         numero: acta.plancha?.sinNumero ? "" : acta.plancha?.numero || "",
@@ -5600,7 +5608,7 @@ export function createUIController(dom) {
       remitenteId: "",
       contenido: "",
     };
-    saveState();
+    persistAppState();
     renderPlancha();
   }
 
@@ -6093,13 +6101,13 @@ export function createUIController(dom) {
         const d = ensureDecretosGlp();
         d[key] = el.value;
         isCurrentTenidaDirty = true;
-        saveState();
+        persistAppState();
       });
       attachCeremonialPasteHandler(el, () => {
         const d = ensureDecretosGlp();
         d[key] = el.value;
         isCurrentTenidaDirty = true;
-        saveState();
+        persistAppState();
       });
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -6108,7 +6116,7 @@ export function createUIController(dom) {
           const d = ensureDecretosGlp();
           d[key] = el.value;
           isCurrentTenidaDirty = true;
-          saveState();
+          persistAppState();
           el.blur();
         }
       });
@@ -6117,6 +6125,360 @@ export function createUIController(dom) {
     bindDecretosGlpInput(decretosGlpRefInput, "referencia");
     bindDecretosGlpInput(decretosGlpDescInput, "descripcion");
     renderDecretosGlp();
+
+    const GLP_DOC_TYPES = [
+      "Decretos",
+      "Resoluciones",
+      "J∴ E∴ A∴",
+      "Circulares",
+      "Gran Tesorería",
+      "Tribunal de Justicia",
+      "Relación de Profanos",
+      "Reg∴ Extra∴",
+      "Afil∴ Extra∴",
+    ];
+    const btnToggleNewDocGlp = document.getElementById("btn-toggle-new-doc-glp");
+    const newDocGlpPanel = document.getElementById("new-doc-glp-panel");
+    const docsGlpList = document.getElementById("documentos-glp-list");
+    const docGlpTipo = document.getElementById("doc-glp-tipo");
+    const docGlpRef = document.getElementById("doc-glp-referencia");
+    const docGlpAsunto = document.getElementById("doc-glp-asunto");
+    const btnSaveDocGlp = document.getElementById("btn-save-doc-glp");
+    const btnCancelDocGlp = document.getElementById("btn-cancel-doc-glp");
+
+    const expandedDocGlpIds = new Set();
+    let editingDocGlpId = null;
+    let editingDocGlpDraft = null;
+    let isNewDocGlpOpen = false;
+    let isSavingDocGlp = false;
+
+    const ensureDocumentosGlp = () => {
+      if (!state.tenida) return [];
+      if (!Array.isArray(state.tenida.documentosGlp)) state.tenida.documentosGlp = [];
+      return state.tenida.documentosGlp;
+    };
+
+    const syncNewDocGlpPanel = () => {
+      if (newDocGlpPanel) newDocGlpPanel.hidden = !isNewDocGlpOpen;
+      if (btnToggleNewDocGlp) {
+        btnToggleNewDocGlp.setAttribute("aria-expanded", String(isNewDocGlpOpen));
+        btnToggleNewDocGlp.textContent = isNewDocGlpOpen
+          ? "− Cancelar"
+          : "+ Añadir Documento";
+      }
+    };
+
+    const clearNewDocGlpForm = () => {
+      if (docGlpTipo) docGlpTipo.value = "";
+      if (docGlpRef) docGlpRef.value = "";
+      if (docGlpAsunto) docGlpAsunto.value = "";
+    };
+
+    const renderDocumentosGlp = () => {
+      if (!docsGlpList) return;
+      const list = ensureDocumentosGlp();
+      docsGlpList.hidden = list.length === 0;
+      docsGlpList.innerHTML = "";
+
+      list.forEach((doc) => {
+        const isEditingThis = editingDocGlpId === doc.id && editingDocGlpDraft;
+        const isExpanded = expandedDocGlpIds.has(doc.id) || isEditingThis;
+        const headerLabel = `${doc.tipo || "Documento"} — ${doc.referencia || "S/N"}`;
+
+        const item = document.createElement("div");
+        item.className = "plancha-accordion-item";
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "plancha-accordion-header-row";
+
+        const headerBtn = document.createElement("button");
+        headerBtn.type = "button";
+        headerBtn.className = "plancha-accordion-header";
+        headerBtn.setAttribute("aria-expanded", String(isExpanded));
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "plancha-accordion-title";
+        titleSpan.textContent = headerLabel;
+        titleSpan.title = headerLabel;
+        headerBtn.appendChild(titleSpan);
+
+        const body = document.createElement("div");
+        body.className = "plancha-accordion-body";
+        body.hidden = !isExpanded;
+
+        const toggleReadView = () => {
+          if (isEditingThis) return;
+          const nextOpen = !expandedDocGlpIds.has(doc.id);
+          if (nextOpen) expandedDocGlpIds.add(doc.id);
+          else expandedDocGlpIds.delete(doc.id);
+          headerBtn.setAttribute("aria-expanded", String(nextOpen));
+          body.hidden = !nextOpen;
+        };
+        headerBtn.addEventListener("click", toggleReadView);
+        headerRow.appendChild(headerBtn);
+
+        const controlsWrap = document.createElement("div");
+        controlsWrap.className = "plancha-header-controls";
+
+        const chevronBtn = document.createElement("button");
+        chevronBtn.type = "button";
+        chevronBtn.className = "icon-btn icon-btn-sm";
+        chevronBtn.title = isExpanded ? "Contraer" : "Ver documento";
+        chevronBtn.setAttribute("aria-label", isExpanded ? "Contraer" : "Ver documento");
+        const chevron = createChevronSvg();
+        chevron.classList.add("plancha-accordion-chevron");
+        chevronBtn.appendChild(chevron);
+        chevronBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleReadView();
+        });
+        controlsWrap.appendChild(chevronBtn);
+
+        if (isEditingThis) {
+          const saveEditBtn = document.createElement("button");
+          saveEditBtn.type = "button";
+          saveEditBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveEditBtn.title = "Guardar cambios";
+          saveEditBtn.setAttribute("aria-label", "Guardar cambios");
+          saveEditBtn.appendChild(createSvgIcon("check"));
+          saveEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const d = editingDocGlpDraft;
+            if (!String(d.tipo || "").trim()) {
+              openAlertDialog({ title: "Documento incompleto", message: "Selecciona el tipo de documento." });
+              return;
+            }
+            if (!String(d.referencia || "").trim()) {
+              openAlertDialog({ title: "Documento incompleto", message: "Ingresa el número o referencia." });
+              return;
+            }
+            if (!String(d.asunto || "").trim()) {
+              openAlertDialog({ title: "Documento incompleto", message: "Ingresa el título, asunto o descripción." });
+              return;
+            }
+            doc.tipo = d.tipo.trim();
+            doc.referencia = d.referencia.trim();
+            doc.asunto = d.asunto.trim();
+            editingDocGlpId = null;
+            editingDocGlpDraft = null;
+            isCurrentTenidaDirty = true;
+            persistAppState();
+            renderDocumentosGlp();
+          });
+          controlsWrap.appendChild(saveEditBtn);
+
+          const cancelEditBtn = document.createElement("button");
+          cancelEditBtn.type = "button";
+          cancelEditBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelEditBtn.title = "Cancelar edición";
+          cancelEditBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelEditBtn.appendChild(createSvgIcon("close"));
+          cancelEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingDocGlpId = null;
+            editingDocGlpDraft = null;
+            renderDocumentosGlp();
+          });
+          controlsWrap.appendChild(cancelEditBtn);
+        } else {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar documento";
+          editBtn.setAttribute("aria-label", `Editar documento ${headerLabel}`);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingDocGlpId = doc.id;
+            editingDocGlpDraft = {
+              tipo: doc.tipo || "",
+              referencia: doc.referencia || "",
+              asunto: doc.asunto || "",
+            };
+            expandedDocGlpIds.add(doc.id);
+            renderDocumentosGlp();
+          });
+          controlsWrap.appendChild(editBtn);
+        }
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "plancha-delete-btn";
+        delBtn.title = "Eliminar documento";
+        delBtn.setAttribute("aria-label", `Eliminar documento ${headerLabel}`);
+        delBtn.appendChild(createSvgIcon("trash"));
+        delBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openConfirmDialog({
+            title: "¿Eliminar documento?",
+            message: `Se eliminará “${headerLabel}”. Esta acción no se puede deshacer.`,
+            confirmLabel: "Eliminar",
+            confirmVariant: "danger",
+            onConfirm: () => {
+              state.tenida.documentosGlp = ensureDocumentosGlp().filter((x) => x.id !== doc.id);
+              if (editingDocGlpId === doc.id) {
+                editingDocGlpId = null;
+                editingDocGlpDraft = null;
+              }
+              expandedDocGlpIds.delete(doc.id);
+              isCurrentTenidaDirty = true;
+              persistAppState();
+              renderDocumentosGlp();
+            },
+          });
+        });
+        controlsWrap.appendChild(delBtn);
+
+        headerRow.appendChild(controlsWrap);
+
+        if (isEditingThis) {
+          const d = editingDocGlpDraft;
+          const row = document.createElement("div");
+          row.className = "doc-glp-form-row";
+
+          const sel = document.createElement("select");
+          sel.className = "combo-input doc-glp-tipo-select";
+          const ph = document.createElement("option");
+          ph.value = "";
+          ph.textContent = "Tipo de documento...";
+          sel.appendChild(ph);
+          GLP_DOC_TYPES.forEach((t) => {
+            const opt = document.createElement("option");
+            opt.value = t;
+            opt.textContent = t;
+            sel.appendChild(opt);
+          });
+          sel.value = d.tipo || "";
+          sel.addEventListener("change", () => {
+            d.tipo = sel.value;
+          });
+
+          const refIn = document.createElement("input");
+          refIn.type = "text";
+          refIn.className = "combo-input doc-glp-ref-input";
+          refIn.value = d.referencia || "";
+          refIn.placeholder = "Número o referencia";
+          refIn.addEventListener("input", () => {
+            applyCeremonialInputConversion(refIn);
+            d.referencia = refIn.value;
+          });
+          attachCeremonialPasteHandler(refIn, () => {
+            d.referencia = refIn.value;
+          });
+
+          const asuntoIn = document.createElement("input");
+          asuntoIn.type = "text";
+          asuntoIn.className = "combo-input doc-glp-asunto-input";
+          asuntoIn.value = d.asunto || "";
+          asuntoIn.placeholder = "Título, asunto o descripción";
+          asuntoIn.addEventListener("input", () => {
+            applyCeremonialInputConversion(asuntoIn);
+            d.asunto = asuntoIn.value;
+          });
+          attachCeremonialPasteHandler(asuntoIn, () => {
+            d.asunto = asuntoIn.value;
+          });
+
+          row.appendChild(sel);
+          row.appendChild(refIn);
+          row.appendChild(asuntoIn);
+          body.appendChild(row);
+        } else {
+          const readView = document.createElement("div");
+          readView.className = "plancha-readonly-view";
+          const addLine = (lbl, val) => {
+            const div = document.createElement("div");
+            div.className = "plancha-readonly-line";
+            const l = document.createElement("strong");
+            l.className = "plancha-readonly-label";
+            l.textContent = lbl;
+            const v = document.createElement("span");
+            v.textContent = val;
+            div.appendChild(l);
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(v);
+            readView.appendChild(div);
+          };
+          addLine("Tipo:", doc.tipo || "—");
+          addLine("Número o referencia:", doc.referencia || "—");
+          addLine("Asunto:", doc.asunto || "—");
+          body.appendChild(readView);
+        }
+
+        item.appendChild(headerRow);
+        item.appendChild(body);
+        docsGlpList.appendChild(item);
+      });
+    };
+
+    if (docGlpRef) {
+      docGlpRef.addEventListener("input", () => applyCeremonialInputConversion(docGlpRef));
+      attachCeremonialPasteHandler(docGlpRef, () => {});
+    }
+    if (docGlpAsunto) {
+      docGlpAsunto.addEventListener("input", () => applyCeremonialInputConversion(docGlpAsunto));
+      attachCeremonialPasteHandler(docGlpAsunto, () => {});
+    }
+
+    if (btnToggleNewDocGlp) {
+      btnToggleNewDocGlp.addEventListener("click", () => {
+        isNewDocGlpOpen = !isNewDocGlpOpen;
+        if (!isNewDocGlpOpen) clearNewDocGlpForm();
+        syncNewDocGlpPanel();
+        if (isNewDocGlpOpen && docGlpTipo) setTimeout(() => docGlpTipo.focus(), 0);
+      });
+    }
+
+    if (btnCancelDocGlp) {
+      btnCancelDocGlp.addEventListener("click", () => {
+        clearNewDocGlpForm();
+        isNewDocGlpOpen = false;
+        syncNewDocGlpPanel();
+      });
+    }
+
+    if (btnSaveDocGlp) {
+      btnSaveDocGlp.addEventListener("click", () => {
+        if (isSavingDocGlp) return;
+        isSavingDocGlp = true;
+        try {
+          const tipo = String(docGlpTipo?.value || "").trim();
+          const referencia = String(docGlpRef?.value || "").trim();
+          const asunto = String(docGlpAsunto?.value || "").trim();
+          if (!tipo) {
+            openAlertDialog({ title: "Documento incompleto", message: "Selecciona el tipo de documento." });
+            return;
+          }
+          if (!referencia) {
+            openAlertDialog({ title: "Documento incompleto", message: "Ingresa el número o referencia." });
+            return;
+          }
+          if (!asunto) {
+            openAlertDialog({ title: "Documento incompleto", message: "Ingresa el título, asunto o descripción." });
+            return;
+          }
+          const list = ensureDocumentosGlp();
+          list.push({
+            id: `document-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            tipo,
+            referencia,
+            asunto,
+          });
+          isCurrentTenidaDirty = true;
+          persistAppState();
+          clearNewDocGlpForm();
+          isNewDocGlpOpen = false;
+          syncNewDocGlpPanel();
+          renderDocumentosGlp();
+        } finally {
+          isSavingDocGlp = false;
+        }
+      });
+    }
+
+    syncNewDocGlpPanel();
+    renderDocumentosGlp();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

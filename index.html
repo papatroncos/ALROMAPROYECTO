@@ -372,22 +372,66 @@
         <div class="despacho-inner-card decretos-glp-card">
           <div class="dispatch-header">
             <h4 class="sub-title" style="margin: 0;">DECRETOS Y RESOLUCIONES DE GLP</h4>
+            <button
+              type="button"
+              id="btn-toggle-new-doc-glp"
+              class="btn-new-plancha-toggle"
+              aria-expanded="false"
+              aria-controls="new-doc-glp-panel"
+            >
+              + Añadir Documento
+            </button>
           </div>
-          <div class="decretos-glp-row">
-            <input
-              type="text"
-              id="decretos-glp-referencia"
-              class="combo-input decretos-glp-ref-input"
-              autocomplete="off"
-              aria-label="Referencia de decreto o resolución de GLP"
-            />
-            <input
-              type="text"
-              id="decretos-glp-descripcion"
-              class="combo-input decretos-glp-desc-input"
-              autocomplete="off"
-              aria-label="Descripción de decreto o resolución de GLP"
-            />
+
+          <div id="documentos-glp-list" class="planchas-accordion-list" hidden></div>
+
+          <div id="new-doc-glp-panel" class="new-plancha-panel" hidden>
+            <div class="doc-glp-form-row">
+              <select
+                id="doc-glp-tipo"
+                class="combo-input doc-glp-tipo-select"
+                aria-label="Tipo de documento"
+              >
+                <option value="">Tipo de documento...</option>
+                <option value="Decretos">Decretos</option>
+                <option value="Resoluciones">Resoluciones</option>
+                <option value="J∴ E∴ A∴">J∴ E∴ A∴</option>
+                <option value="Circulares">Circulares</option>
+                <option value="Gran Tesorería">Gran Tesorería</option>
+                <option value="Tribunal de Justicia">Tribunal de Justicia</option>
+                <option value="Relación de Profanos">Relación de Profanos</option>
+                <option value="Reg∴ Extra∴">Reg∴ Extra∴</option>
+                <option value="Afil∴ Extra∴">Afil∴ Extra∴</option>
+              </select>
+              <input
+                type="text"
+                id="doc-glp-referencia"
+                class="combo-input doc-glp-ref-input"
+                autocomplete="off"
+                placeholder="Número o referencia"
+                aria-label="Número o referencia"
+              />
+              <input
+                type="text"
+                id="doc-glp-asunto"
+                class="combo-input doc-glp-asunto-input"
+                autocomplete="off"
+                placeholder="Título, asunto o descripción"
+                aria-label="Título, asunto o descripción"
+              />
+            </div>
+            <div class="new-plancha-footer">
+              <button type="button" id="btn-cancel-doc-glp" class="btn-secondary btn-sm">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                id="btn-save-doc-glp"
+                class="btn-save-plancha btn-save-plancha-labeled"
+              >
+                Guardar documento
+              </button>
+            </div>
           </div>
         </div>
         <div class="despacho-inner-card">
