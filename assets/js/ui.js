@@ -14,6 +14,10 @@ import {
 import {
   addCustomRole,
   addExtraTenidaSlot,
+  addInstitution,
+  deleteInstitution,
+  updateInstitution,
+  updatePlancha,
   addGradoTrabajo,
   addTemplateRole,
   addTenidaTipo,
@@ -229,6 +233,23 @@ export function createUIController(dom) {
     sackProCheck,
     sackProAmount,
     conclusionRadios,
+    institutionInput,
+    btnAddInstitution,
+    institutionsEmpty,
+    institutionsList,
+    institutionsDropdown,
+    institutionsDropdownToggle,
+    institutionsDropdownLabel,
+    institutionsDropdownPanel,
+    institutionsSearchInput,
+    planchaSinNumero,
+    planchaNumero,
+    planchaTipoRadios,
+    planchaRemitenteWrapper,
+    planchaRemitenteInput,
+    planchaRemitenteToggle,
+    planchaRemitenteListbox,
+    planchaContenido,
     attendanceGroupsContainer,
     btnAddTrazado,
     bajoMalleteControl,
@@ -3551,6 +3572,16 @@ export function createUIController(dom) {
         acta.conclusion === "unanimidad" || acta.conclusion === "mayoria"
           ? acta.conclusion
           : "",
+      plancha: {
+        sinNumero: Boolean(acta.plancha?.sinNumero),
+        numero: acta.plancha?.sinNumero ? "" : acta.plancha?.numero || "",
+        tipoRemitente:
+          acta.plancha?.tipoRemitente === "mason" || acta.plancha?.tipoRemitente === "institucion"
+            ? acta.plancha.tipoRemitente
+            : "",
+        remitenteId: typeof acta.plancha?.remitenteId === "string" ? acta.plancha.remitenteId : "",
+        contenido: typeof acta.plancha?.contenido === "string" ? acta.plancha.contenido : "",
+      },
       sackCirculation: {
         beneficenciaChecked: Boolean(acta.sackCirculation?.beneficenciaChecked),
         beneficenciaAmount:
@@ -5050,12 +5081,417 @@ export function createUIController(dom) {
     });
   }
 
+  let editingInstitutionId = null;
+  let institutionsDropdownOpen = false;
+  function setInstitutionsDropdownOpen(nextOpen) {
+    institutionsDropdownOpen = Boolean(nextOpen);
+    if (institutionsDropdownPanel) institutionsDropdownPanel.hidden = !institutionsDropdownOpen;
+    if (institutionsDropdownToggle) {
+      institutionsDropdownToggle.setAttribute("aria-expanded", String(institutionsDropdownOpen));
+    }
+  }
+
+  function renderInstitutions() {
+    if (!institutionsList || !institutionsEmpty) return;
+    const allList = (Array.isArray(state.institutions) ? state.institutions : [])
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
+
+    if (institutionsDropdownLabel) {
+      institutionsDropdownLabel.textContent =
+        allList.length === 0
+          ? "No hay instituciones registradas"
+          : `Instituciones registradas (${allList.length})`;
+    }
+    if (institutionsDropdownToggle) {
+      institutionsDropdownToggle.disabled = allList.length === 0;
+    }
+    if (allList.length === 0 && institutionsDropdownOpen) {
+      setInstitutionsDropdownOpen(false);
+    }
+
+    const qNorm = normalizeKey(institutionsSearchInput?.value || "");
+    const list = qNorm
+      ? allList.filter((i) => normalizeKey(i.name).includes(qNorm))
+      : allList;
+
+    institutionsEmpty.hidden = list.length > 0;
+    institutionsList.hidden = list.length === 0;
+    institutionsList.innerHTML = "";
+
+    list.forEach((inst) => {
+      const li = document.createElement("li");
+      li.className = "institution-item";
+
+      if (editingInstitutionId === inst.id) {
+        const editInput = document.createElement("input");
+        editInput.type = "text";
+        editInput.className = "combo-input";
+        editInput.value = inst.name;
+        editInput.setAttribute("aria-label", "Editar institución " + inst.name);
+
+        let committed = false;
+        const cancelEdit = () => {
+          if (committed) return;
+          committed = true;
+          editingInstitutionId = null;
+          renderInstitutions();
+        };
+        const commitEdit = () => {
+          if (committed) return;
+          committed = true;
+          applyCeremonialInputConversion(editInput);
+          const res = updateInstitution(inst.id, editInput.value);
+          if (!res.ok) {
+            showErrorModal("No se pudo actualizar", res.message, editInput);
+            committed = false;
+            return;
+          }
+          editingInstitutionId = null;
+          renderInstitutions();
+          renderPlancha();
+        };
+
+        editInput.addEventListener("input", () => applyCeremonialInputConversion(editInput));
+        attachCeremonialPasteHandler(editInput, () => {});
+        editInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commitEdit();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            cancelEdit();
+          }
+        });
+        editInput.addEventListener("blur", commitEdit);
+
+        li.appendChild(editInput);
+        institutionsList.appendChild(li);
+        requestAnimationFrame(() => {
+          editInput.focus();
+          editInput.select();
+        });
+        return;
+      }
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "institution-name";
+      nameSpan.textContent = inst.name;
+      nameSpan.title = inst.name;
+      li.appendChild(nameSpan);
+
+      const actions = document.createElement("div");
+      actions.className = "institution-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "icon-btn icon-btn-sm edit-btn";
+      editBtn.title = "Editar institución";
+      editBtn.setAttribute("aria-label", "Editar " + inst.name);
+      editBtn.appendChild(createSvgIcon("edit"));
+      editBtn.addEventListener("click", () => {
+        editingInstitutionId = inst.id;
+        renderInstitutions();
+      });
+      actions.appendChild(editBtn);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "icon-btn icon-btn-sm delete-btn";
+      delBtn.title = "Eliminar institución";
+      delBtn.setAttribute("aria-label", "Eliminar " + inst.name);
+      delBtn.appendChild(createSvgIcon("trash"));
+      delBtn.addEventListener("click", () => {
+        openConfirmDialog({
+          title: "¿Eliminar institución?",
+          message: `Se eliminará “${inst.name}” del catálogo de instituciones.`,
+          confirmLabel: "Eliminar",
+          confirmVariant: "danger",
+          onConfirm: () => {
+            deleteInstitution(inst.id);
+            renderInstitutions();
+            renderPlancha();
+          },
+        });
+      });
+      actions.appendChild(delBtn);
+
+      li.appendChild(actions);
+      institutionsList.appendChild(li);
+    });
+  }
+
+  if (institutionInput && btnAddInstitution) {
+    const submitInstitution = () => {
+      applyCeremonialInputConversion(institutionInput);
+      const res = addInstitution(institutionInput.value);
+      if (!res.ok) {
+        showErrorModal("No se pudo añadir", res.message, institutionInput);
+        return;
+      }
+      institutionInput.value = "";
+      renderInstitutions();
+      renderPlancha();
+    };
+    institutionInput.addEventListener("input", () => applyCeremonialInputConversion(institutionInput));
+    attachCeremonialPasteHandler(institutionInput, () => {});
+    institutionInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitInstitution();
+      }
+    });
+    btnAddInstitution.addEventListener("click", submitInstitution);
+  }
+
+  if (institutionsDropdownToggle) {
+    institutionsDropdownToggle.addEventListener("click", () => {
+      if (institutionsDropdownToggle.disabled) return;
+      setInstitutionsDropdownOpen(!institutionsDropdownOpen);
+    });
+  }
+
+  if (institutionsSearchInput) {
+    institutionsSearchInput.addEventListener("input", () => {
+      renderInstitutions();
+    });
+    institutionsSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        setInstitutionsDropdownOpen(false);
+      }
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!institutionsDropdownOpen || editingInstitutionId) return;
+    if (institutionsDropdown && !institutionsDropdown.contains(e.target)) {
+      setInstitutionsDropdownOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && institutionsDropdownOpen && !editingInstitutionId) {
+      setInstitutionsDropdownOpen(false);
+    }
+  });
+
+  let planchaDropdownOpen = false;
+  function getPlanchaCatalogItems(query = "") {
+    const pl = state.tenida?.plancha || {};
+    const qNorm = normalizeKey(query || "");
+    if (pl.tipoRemitente === "mason") {
+      return (Array.isArray(state.registered) ? state.registered : [])
+        .filter((p) => p && p.id && p.name)
+        .filter((p) => !qNorm || normalizeKey(p.name).includes(qNorm))
+        .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
+    }
+    if (pl.tipoRemitente === "institucion") {
+      return (Array.isArray(state.institutions) ? state.institutions : [])
+        .filter((i) => i && i.id && i.name)
+        .filter((i) => !qNorm || normalizeKey(i.name).includes(qNorm))
+        .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
+    }
+    return [];
+  }
+
+  function resolvePlanchaRemitenteName() {
+    const pl = state.tenida?.plancha || {};
+    if (!pl.remitenteId) return "";
+    if (pl.tipoRemitente === "mason") {
+      return (state.registered || []).find((p) => p.id === pl.remitenteId)?.name || "";
+    }
+    if (pl.tipoRemitente === "institucion") {
+      return (state.institutions || []).find((i) => i.id === pl.remitenteId)?.name || "";
+    }
+    return "";
+  }
+
+  function renderPlanchaListbox(query = "") {
+    if (!planchaRemitenteListbox) return;
+    const pl = state.tenida?.plancha || {};
+    planchaRemitenteListbox.innerHTML = "";
+    const items = getPlanchaCatalogItems(query);
+    if (items.length === 0) {
+      const emptyLi = document.createElement("li");
+      emptyLi.className = "combo-empty";
+      emptyLi.textContent =
+        pl.tipoRemitente === "institucion"
+          ? "No hay instituciones o cuerpos registrados."
+          : "No se encontraron personas.";
+      planchaRemitenteListbox.appendChild(emptyLi);
+      return;
+    }
+    items.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = "combo-option" + (item.id === pl.remitenteId ? " is-current-selection" : "");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", String(item.id === pl.remitenteId));
+      const span = document.createElement("span");
+      span.className = "combo-option-name";
+      span.textContent = item.name;
+      span.title = item.name;
+      li.appendChild(span);
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        updatePlancha({ remitenteId: item.id });
+        isCurrentTenidaDirty = true;
+        closePlanchaDropdown();
+        if (planchaRemitenteInput) {
+          planchaRemitenteInput.value = item.name;
+          planchaRemitenteInput.title = item.name;
+        }
+      });
+      planchaRemitenteListbox.appendChild(li);
+    });
+  }
+
+  function openPlanchaDropdown(query = "") {
+    if (!planchaRemitenteListbox || !planchaRemitenteInput || planchaRemitenteInput.disabled) return;
+    planchaDropdownOpen = true;
+    planchaRemitenteListbox.hidden = false;
+    planchaRemitenteInput.setAttribute("aria-expanded", "true");
+    planchaRemitenteWrapper?.classList.add("open");
+    renderPlanchaListbox(query);
+  }
+
+  function closePlanchaDropdown() {
+    if (!planchaRemitenteListbox || !planchaRemitenteInput) return;
+    planchaDropdownOpen = false;
+    planchaRemitenteListbox.hidden = true;
+    planchaRemitenteInput.setAttribute("aria-expanded", "false");
+    planchaRemitenteWrapper?.classList.remove("open");
+  }
+
+  function renderPlancha() {
+    const pl = state.tenida?.plancha || {
+      sinNumero: false,
+      numero: "",
+      tipoRemitente: "",
+      remitenteId: "",
+      contenido: "",
+    };
+    if (planchaSinNumero) planchaSinNumero.checked = Boolean(pl.sinNumero);
+    if (planchaNumero) {
+      planchaNumero.disabled = Boolean(pl.sinNumero);
+      if (document.activeElement !== planchaNumero) {
+        planchaNumero.value = pl.sinNumero ? "" : pl.numero || "";
+      }
+    }
+    if (Array.isArray(planchaTipoRadios)) {
+      planchaTipoRadios.forEach((r) => {
+        r.checked = r.value === pl.tipoRemitente;
+      });
+    }
+    const hasTipo = pl.tipoRemitente === "mason" || pl.tipoRemitente === "institucion";
+    if (planchaRemitenteInput) {
+      planchaRemitenteInput.disabled = !hasTipo;
+      planchaRemitenteInput.placeholder =
+        pl.tipoRemitente === "mason"
+          ? "Buscar H∴ Masón..."
+          : pl.tipoRemitente === "institucion"
+            ? "Buscar institución o cuerpo..."
+            : "Selecciona primero una opción...";
+      if (document.activeElement !== planchaRemitenteInput) {
+        const display = resolvePlanchaRemitenteName();
+        planchaRemitenteInput.value = display;
+        planchaRemitenteInput.title = display;
+      }
+    }
+    if (planchaRemitenteToggle) planchaRemitenteToggle.disabled = !hasTipo;
+    if (!hasTipo) closePlanchaDropdown();
+    if (planchaContenido && document.activeElement !== planchaContenido) {
+      planchaContenido.value = pl.contenido || "";
+    }
+  }
+
+  if (planchaSinNumero) {
+    planchaSinNumero.addEventListener("change", () => {
+      updatePlancha({ sinNumero: planchaSinNumero.checked });
+      isCurrentTenidaDirty = true;
+      renderPlancha();
+    });
+  }
+
+  if (planchaNumero) {
+    planchaNumero.addEventListener("input", () => {
+      updatePlancha({ numero: planchaNumero.value.trim() });
+      isCurrentTenidaDirty = true;
+    });
+    planchaNumero.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        planchaNumero.value = planchaNumero.value.trim();
+        updatePlancha({ numero: planchaNumero.value });
+        planchaNumero.blur();
+      }
+    });
+  }
+
+  if (Array.isArray(planchaTipoRadios)) {
+    planchaTipoRadios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (radio.checked) {
+          updatePlancha({ tipoRemitente: radio.value });
+          isCurrentTenidaDirty = true;
+          closePlanchaDropdown();
+          if (planchaRemitenteInput) planchaRemitenteInput.value = "";
+          renderPlancha();
+        }
+      });
+    });
+  }
+
+  if (planchaRemitenteInput) {
+    planchaRemitenteInput.addEventListener("focus", () => openPlanchaDropdown(""));
+    planchaRemitenteInput.addEventListener("input", () => {
+      applyCeremonialInputConversion(planchaRemitenteInput);
+      openPlanchaDropdown(planchaRemitenteInput.value);
+    });
+    attachCeremonialPasteHandler(planchaRemitenteInput, () => openPlanchaDropdown(planchaRemitenteInput.value));
+    planchaRemitenteInput.addEventListener("blur", () => {
+      setTimeout(() => {
+        closePlanchaDropdown();
+        const display = resolvePlanchaRemitenteName();
+        planchaRemitenteInput.value = display;
+        planchaRemitenteInput.title = display;
+      }, 150);
+    });
+    planchaRemitenteInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePlanchaDropdown();
+    });
+  }
+
+  if (planchaRemitenteToggle) {
+    planchaRemitenteToggle.addEventListener("mousedown", (e) => e.preventDefault());
+    planchaRemitenteToggle.addEventListener("click", () => {
+      if (planchaDropdownOpen) closePlanchaDropdown();
+      else {
+        planchaRemitenteInput?.focus();
+        openPlanchaDropdown("");
+      }
+    });
+  }
+
+  if (planchaContenido) {
+    const syncContenido = () => {
+      updatePlancha({ contenido: planchaContenido.value });
+      isCurrentTenidaDirty = true;
+    };
+    planchaContenido.addEventListener("input", () => {
+      applyCeremonialInputConversion(planchaContenido);
+      syncContenido();
+    });
+    attachCeremonialPasteHandler(planchaContenido, syncContenido);
+  }
+
   function renderAll() {
     updateEditingActaUI();
     renderTenida();
     renderSection1();
     renderSackCirculation();
     renderConclusion();
+    renderInstitutions();
+    renderPlancha();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

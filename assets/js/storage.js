@@ -36,6 +36,7 @@ export function saveState() {
         proTemporeText: state.proTemporeText,
         sackCirculationTitle: state.sackCirculationTitle,
         proSackLabel: state.proSackLabel,
+        institutions: state.institutions,
         attendanceDistribution: state.attendanceDistribution,
         cargoLabelOverrides: state.cargoLabelOverrides,
         extraTenidaSlots: state.extraTenidaSlots,
@@ -317,6 +318,34 @@ export function loadState() {
       rawConclusion === "unanimidad" || rawConclusion === "mayoria"
         ? rawConclusion
         : "";
+    state.institutions = Array.isArray(parsed.institutions)
+      ? parsed.institutions
+          .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+          .map((item) => ({
+            id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `institution-${createId()}`,
+            name: item.name.trim(),
+          }))
+      : [];
+    const rawPlancha =
+      parsed.tenida &&
+      typeof parsed.tenida === "object" &&
+      parsed.tenida.plancha &&
+      typeof parsed.tenida.plancha === "object"
+        ? parsed.tenida.plancha
+        : null;
+    const rawTipo = typeof rawPlancha?.tipoRemitente === "string" ? rawPlancha.tipoRemitente.trim() : "";
+    const validTipo = rawTipo === "mason" || rawTipo === "institucion" ? rawTipo : "";
+    state.tenida.plancha = {
+      sinNumero: Boolean(rawPlancha?.sinNumero),
+      numero: Boolean(rawPlancha?.sinNumero)
+        ? ""
+        : typeof rawPlancha?.numero === "string"
+          ? rawPlancha.numero
+          : "",
+      tipoRemitente: validTipo,
+      remitenteId: validTipo && typeof rawPlancha?.remitenteId === "string" ? rawPlancha.remitenteId : "",
+      contenido: typeof rawPlancha?.contenido === "string" ? rawPlancha.contenido : "",
+    };
 
     const sanitizedOverrides = {};
     if (

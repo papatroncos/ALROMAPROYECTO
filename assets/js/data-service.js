@@ -1,7 +1,7 @@
 
 
 import { ATTENDANCE_GROUPS, DESIERTO_ID, DESIERTO_LABEL, MAX_TEMPLATE_SLOTS, MAX_TRAZADOS_ANTERIORES, MIN_TEMPLATE_SLOTS, ROLES, VALID_GRADO_REGEX, VALID_NAME_REGEX } from "./config.js";
-import { createDefaultAttendanceDistribution, createDefaultSackCirculation, createDefaultTenida, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
+import { createDefaultAttendanceDistribution, createDefaultPlancha, createDefaultSackCirculation, createDefaultTenida, createDefaultTrazadosAnteriores, createId, state } from "./state.js";
 import { loadState, saveState } from "./storage.js";
 import {
   isValidDateYYYYMMDD,
@@ -568,6 +568,24 @@ export function buildCurrentTenidaSnapshot() {
     sackCirculation: {
       ...(state.tenida.sackCirculation || createDefaultSackCirculation()),
     },
+    plancha: (() => {
+      const pl = state.tenida.plancha || createDefaultPlancha();
+      let remitenteName = "";
+      if (pl.tipoRemitente === "mason" && pl.remitenteId) {
+        remitenteName = personById.get(pl.remitenteId)?.name || "";
+      } else if (pl.tipoRemitente === "institucion" && pl.remitenteId) {
+        const inst = (state.institutions || []).find((i) => i.id === pl.remitenteId);
+        remitenteName = inst ? inst.name : "";
+      }
+      return {
+        sinNumero: Boolean(pl.sinNumero),
+        numero: pl.sinNumero ? "" : pl.numero || "",
+        tipoRemitente: pl.tipoRemitente || "",
+        remitenteId: pl.remitenteId || "",
+        remitenteName,
+        contenido: pl.contenido || "",
+      };
+    })(),
     asignaciones,
     attendanceDistribution: snapshotDist,
     cargoLabelOverrides: { ...(state.cargoLabelOverrides || {}) },
@@ -977,4 +995,94 @@ export function updateConclusion(value) {
   state.tenida.conclusion = v === "unanimidad" || v === "mayoria" ? v : "";
   saveState();
   return { ok: true, conclusion: state.tenida.conclusion };
+}
+
+export function addInstitution(rawName) {
+  if (!Array.isArray(state.institutions)) {
+    state.institutions = [];
+  }
+  const cleanName = String(rawName || "").trim().replace(/\s+/g, " ");
+  if (!cleanName) {
+    return { ok: false, message: "Ingresa el nombre de la institución o cuerpo." };
+  }
+  const key = normalizeKey(cleanName);
+  if (state.institutions.some((i) => normalizeKey(i.name) === key)) {
+    return { ok: false, message: "Esa institución o cuerpo ya está registrada." };
+  }
+  const inst = {
+    id: `institution-${createId()}`,
+    name: cleanName,
+  };
+  state.institutions.push(inst);
+  saveState();
+  return { ok: true, institution: inst };
+}
+
+export function updateInstitution(id, rawName) {
+  const list = Array.isArray(state.institutions) ? state.institutions : [];
+  const target = list.find((i) => i.id === id);
+  if (!target) {
+    return { ok: false, message: "No se encontró la institución." };
+  }
+  const cleanName = String(rawName || "").trim().replace(/\s+/g, " ");
+  if (!cleanName) {
+    return { ok: false, message: "El nombre no puede quedar vacío." };
+  }
+  const key = normalizeKey(cleanName);
+  if (list.some((i) => i.id !== id && normalizeKey(i.name) === key)) {
+    return { ok: false, message: "Ya existe otra institución con ese nombre." };
+  }
+  target.name = cleanName;
+  saveState();
+  return { ok: true, institution: target };
+}
+
+export function deleteInstitution(id) {
+  if (!Array.isArray(state.institutions)) {
+    return { ok: false, message: "No se encontró la institución." };
+  }
+  const idx = state.institutions.findIndex((i) => i.id === id);
+  if (idx === -1) {
+    return { ok: false, message: "No se encontró la institución." };
+  }
+  state.institutions.splice(idx, 1);
+  if (
+    state.tenida.plancha &&
+    state.tenida.plancha.tipoRemitente === "institucion" &&
+    state.tenida.plancha.remitenteId === id
+  ) {
+    state.tenida.plancha.remitenteId = "";
+  }
+  saveState();
+  return { ok: true };
+}
+
+export function updatePlancha(changes = {}) {
+  if (!state.tenida.plancha || typeof state.tenida.plancha !== "object") {
+    state.tenida.plancha = createDefaultPlancha();
+  }
+  const pl = state.tenida.plancha;
+  if (Object.hasOwn(changes, "sinNumero")) {
+    pl.sinNumero = Boolean(changes.sinNumero);
+    if (pl.sinNumero) pl.numero = "";
+  }
+  if (Object.hasOwn(changes, "numero")) {
+    pl.numero = pl.sinNumero ? "" : String(changes.numero || "");
+  }
+  if (Object.hasOwn(changes, "tipoRemitente")) {
+    const nextTipo = changes.tipoRemitente;
+    const validTipo = nextTipo === "mason" || nextTipo === "institucion" ? nextTipo : "";
+    if (pl.tipoRemitente !== validTipo) {
+      pl.tipoRemitente = validTipo;
+      pl.remitenteId = "";
+    }
+  }
+  if (Object.hasOwn(changes, "remitenteId")) {
+    pl.remitenteId = typeof changes.remitenteId === "string" ? changes.remitenteId : "";
+  }
+  if (Object.hasOwn(changes, "contenido")) {
+    pl.contenido = typeof changes.contenido === "string" ? changes.contenido : "";
+  }
+  saveState();
+  return { ok: true, plancha: pl };
 }

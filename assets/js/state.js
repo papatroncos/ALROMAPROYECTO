@@ -9,6 +9,16 @@ export function createDefaultSackCirculation() {
   };
 }
 
+export function createDefaultPlancha() {
+  return {
+    sinNumero: false,
+    numero: "",
+    tipoRemitente: "",
+    remitenteId: "",
+    contenido: "",
+  };
+}
+
 export function createDefaultTenida() {
   return {
     numeroAsamblea: "",
@@ -18,6 +28,7 @@ export function createDefaultTenida() {
     apertura: "",
     conclusion: "",
     sackCirculation: createDefaultSackCirculation(),
+    plancha: createDefaultPlancha(),
   };
 }
 
@@ -65,6 +76,7 @@ export function createInitialState() {
     proTemporeText: "",
     sackCirculationTitle: "CIRCULACIÓN DE LOS SACOS",
     proSackLabel: "Logia",
+    institutions: [],
     attendanceDistribution: createDefaultAttendanceDistribution(),
     cargoLabelOverrides: {},
     extraTenidaSlots: [],
@@ -103,6 +115,9 @@ export function replaceState(nextState) {
     typeof nextState.proSackLabel === "string"
       ? nextState.proSackLabel
       : "Logia";
+  state.institutions = Array.isArray(nextState.institutions)
+    ? nextState.institutions
+    : [];
   state.attendanceDistribution = nextState.attendanceDistribution ?? createDefaultAttendanceDistribution();
   state.cargoLabelOverrides =
     nextState.cargoLabelOverrides && typeof nextState.cargoLabelOverrides === "object"

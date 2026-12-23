@@ -2120,3 +2120,205 @@ body {
   padding-left: 0;
   padding-right: 0;
 }
+
+/* Instituciones o cuerpos (Plantilla maestra) */
+.institutions-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.institutions-add-row .combo-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.institutions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.institution-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-subtle, rgba(248, 250, 252, 0.7));
+}
+
+.institution-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  color: var(--text, #0f172a);
+}
+
+.institution-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+/* Plancha (Creación de acta) */
+.plancha-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.plancha-number-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.plancha-sn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  user-select: none;
+}
+
+.plancha-sn-label input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--primary, #1d4ed8);
+  cursor: pointer;
+}
+
+.plancha-numero-input {
+  flex: 1 1 200px;
+  max-width: 300px;
+  min-width: 0;
+}
+
+.plancha-numero-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.plancha-de-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plancha-de-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+}
+
+.plancha-remitente-wrapper {
+  width: 100%;
+  max-width: 100%;
+}
+
+.plancha-content-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plancha-contenido-textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: var(--radius-sm, 8px);
+  font: inherit;
+  color: var(--text, #0f172a);
+  background: var(--surface, #ffffff);
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .institutions-add-row {
+    flex-wrap: wrap;
+  }
+
+  .institutions-add-row .btn-secondary {
+    width: 100%;
+  }
+
+  .plancha-numero-input {
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+}
+
+.institutions-dropdown {
+  width: 100%;
+}
+
+.institutions-dropdown-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface, #ffffff);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.institutions-dropdown-toggle:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.institutions-dropdown-toggle svg {
+  flex: 0 0 auto;
+  transition: transform 0.15s ease;
+}
+
+.institutions-dropdown-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.institutions-dropdown-panel {
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface, #ffffff);
+  box-sizing: border-box;
+}
+
+.institutions-search-input {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.institutions-dropdown-panel .institutions-list {
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
