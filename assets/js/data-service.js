@@ -561,6 +561,10 @@ export function buildCurrentTenidaSnapshot() {
     fecha: state.tenida.fecha,
     gradoTrabajo: state.tenida.gradoTrabajo,
     apertura: state.tenida.apertura,
+    conclusion:
+      state.tenida.conclusion === "unanimidad" || state.tenida.conclusion === "mayoria"
+        ? state.tenida.conclusion
+        : "",
     sackCirculation: {
       ...(state.tenida.sackCirculation || createDefaultSackCirculation()),
     },
@@ -966,4 +970,11 @@ export function updateSackCirculation(changes = {}) {
   }
   saveState();
   return { ok: true, sackCirculation: sc };
+}
+
+export function updateConclusion(value) {
+  const v = typeof value === "string" ? value.trim() : "";
+  state.tenida.conclusion = v === "unanimidad" || v === "mayoria" ? v : "";
+  saveState();
+  return { ok: true, conclusion: state.tenida.conclusion };
 }

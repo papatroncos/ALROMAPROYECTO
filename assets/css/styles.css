@@ -2067,3 +2067,56 @@ body {
     min-height: 36px;
   }
 }
+
+/* Widen cargo label boxes for longer names like G∴ T∴ E∴ */
+.slot-role-label,
+.slot-role-label-editable,
+.slot-role-label-input {
+  width: 156px;
+  min-width: 156px;
+  max-width: 170px;
+  flex: 0 0 156px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .slot-role-label,
+  .slot-role-label-editable,
+  .slot-role-label-input {
+    width: 124px;
+    min-width: 124px;
+    max-width: 140px;
+    flex: 0 0 124px;
+  }
+}
+
+#pro-tempore-input {
+  width: 68px;
+  min-width: 68px;
+  max-width: 68px;
+  flex: 0 0 68px;
+}
+
+.conclusiones-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-top: 4px;
+}
+
+.app-main,
+.view-panel,
+.view-header,
+.view-title,
+.view-subtitle {
+  width: 100%;
+  max-width: 100%;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.view-header {
+  padding-left: 0;
+  padding-right: 0;
+}

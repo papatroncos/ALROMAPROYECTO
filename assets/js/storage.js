@@ -309,6 +309,14 @@ export function loadState() {
           ? rawSack.proSackAmount
           : "",
     };
+    const rawConclusion =
+      parsed.tenida && typeof parsed.tenida.conclusion === "string"
+        ? parsed.tenida.conclusion.trim()
+        : "";
+    state.tenida.conclusion =
+      rawConclusion === "unanimidad" || rawConclusion === "mayoria"
+        ? rawConclusion
+        : "";
 
     const sanitizedOverrides = {};
     if (

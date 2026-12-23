@@ -58,6 +58,7 @@ import {
   updateProSackLabel,
   updateSackCirculation,
   updateSackCirculationTitle,
+  updateConclusion,
   updateRegisteredPerson,
   updateTrazadoAnterior,
   setBajoMallete,
@@ -227,6 +228,7 @@ export function createUIController(dom) {
     sackBeneficenciaAmount,
     sackProCheck,
     sackProAmount,
+    conclusionRadios,
     attendanceGroupsContainer,
     btnAddTrazado,
     bajoMalleteControl,
@@ -3545,6 +3547,10 @@ export function createUIController(dom) {
       fecha: acta.fecha || "",
       gradoTrabajo: acta.gradoTrabajo || "",
       apertura: acta.apertura || "",
+      conclusion:
+        acta.conclusion === "unanimidad" || acta.conclusion === "mayoria"
+          ? acta.conclusion
+          : "",
       sackCirculation: {
         beneficenciaChecked: Boolean(acta.sackCirculation?.beneficenciaChecked),
         beneficenciaAmount:
@@ -5025,11 +5031,31 @@ export function createUIController(dom) {
     attachMonetaryCommitHandlers(sackProAmount, "proSackAmount");
   }
 
+  if (Array.isArray(conclusionRadios)) {
+    conclusionRadios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (radio.checked) {
+          updateConclusion(radio.value);
+          isCurrentTenidaDirty = true;
+        }
+      });
+    });
+  }
+
+  function renderConclusion() {
+    if (!Array.isArray(conclusionRadios)) return;
+    const val = state.tenida?.conclusion || "";
+    conclusionRadios.forEach((radio) => {
+      radio.checked = radio.value === val;
+    });
+  }
+
   function renderAll() {
     updateEditingActaUI();
     renderTenida();
     renderSection1();
     renderSackCirculation();
+    renderConclusion();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

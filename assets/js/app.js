@@ -47,6 +47,7 @@ const dom = {
   sackBeneficenciaAmount: document.getElementById("sack-beneficencia-amount"),
   sackProCheck: document.getElementById("sack-pro-check"),
   sackProAmount: document.getElementById("sack-pro-amount"),
+  conclusionRadios: Array.from(document.querySelectorAll('input[name="tenida-conclusion"]')),
   attendanceGroupsContainer: document.getElementById("attendance-groups-container"),
   btnAddTrazado: document.getElementById("btn-add-trazado"),
   bajoMalleteControl: document.getElementById("bajo-mallete-control"),
