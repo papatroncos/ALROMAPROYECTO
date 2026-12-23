@@ -2666,8 +2666,17 @@ body {
 }
 
 .doc-glp-tipo-select {
-  flex: 0 0 190px;
-  min-width: 0;
+  flex: 0 0 280px;
+  width: 280px;
+  min-width: 240px;
+}
+
+.doc-glp-tipo-select:has(option[value=""]:checked) {
+  color: var(--text-muted, #94a3b8);
+}
+
+.doc-glp-tipo-select option {
+  color: var(--text, #0f172a);
 }
 
 .doc-glp-ref-input {

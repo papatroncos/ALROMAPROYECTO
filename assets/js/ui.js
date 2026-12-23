@@ -6341,7 +6341,7 @@ export function createUIController(dom) {
           sel.className = "combo-input doc-glp-tipo-select";
           const ph = document.createElement("option");
           ph.value = "";
-          ph.textContent = "Tipo de documento...";
+          ph.textContent = "Selecciona el tipo de documento...";
           ph.disabled = true;
           ph.hidden = true;
           sel.appendChild(ph);
