@@ -2609,7 +2609,8 @@ body {
 }
 
 .plancha-readonly-view {
-  padding-inline: 4px;
+  padding-inline: 12px;
+  box-sizing: border-box;
 }
 
 .plancha-de-block,
