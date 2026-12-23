@@ -5947,7 +5947,9 @@ export function createUIController(dom) {
           d.remitenteId = remSelect.value;
         });
         deBlock.appendChild(remSelect);
-        body.appendChild(deBlock);
+        const secondaryFields = document.createElement("div");
+        secondaryFields.className = "plancha-secondary-fields";
+        secondaryFields.appendChild(deBlock);
 
         const contentBlock = document.createElement("div");
         contentBlock.className = "plancha-content-block";
@@ -5967,19 +5969,24 @@ export function createUIController(dom) {
         });
         contentBlock.appendChild(contentLabel);
         contentBlock.appendChild(contentTextarea);
-        body.appendChild(contentBlock);
+        secondaryFields.appendChild(contentBlock);
+        body.appendChild(secondaryFields);
       } else {
         const readView = document.createElement("div");
         readView.className = "plancha-readonly-view";
 
-        const addLine = (lbl, val, isContent = false) => {
+        const addLine = (lbl, val, extraClass = "") => {
           const div = document.createElement("div");
-          div.className = "plancha-readonly-line";
+          div.className = extraClass
+            ? `plancha-readonly-line ${extraClass}`
+            : "plancha-readonly-line";
           const l = document.createElement("strong");
           l.className = "plancha-readonly-label";
           l.textContent = lbl;
           const v = document.createElement("span");
-          if (isContent) v.className = "plancha-readonly-content";
+          if (extraClass === "plancha-readonly-content-row") {
+            v.className = "plancha-readonly-content";
+          }
           v.textContent = val;
           div.appendChild(l);
           div.appendChild(document.createTextNode(" "));
@@ -5993,8 +6000,8 @@ export function createUIController(dom) {
           "No disponible";
 
         addLine("Número:", pl.sinNumero ? "S/N" : pl.numero || "S/N");
-        addLine("De:", remitenteDisplay);
-        addLine("Contenido:", pl.contenido || "—", true);
+        addLine("De:", remitenteDisplay, "plancha-readonly-line-de");
+        addLine("Contenido:", pl.contenido || "—", "plancha-readonly-content-row");
 
         body.appendChild(readView);
       }

@@ -2590,3 +2590,36 @@ body {
   justify-content: flex-end;
   gap: 10px;
 }
+
+.plancha-save-in-row {
+  margin-left: auto;
+}
+
+.new-plancha-panel {
+  box-sizing: border-box;
+}
+
+.plancha-secondary-fields {
+  width: 100%;
+  padding-inline: 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plancha-readonly-view {
+  padding-inline: 4px;
+}
+
+.plancha-de-block,
+.plancha-readonly-line-de {
+  padding-left: 0;
+  margin-left: 0;
+}
+
+@media (max-width: 640px) {
+  .plancha-secondary-fields {
+    padding-inline: 8px;
+  }
+}
