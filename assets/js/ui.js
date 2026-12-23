@@ -5550,7 +5550,20 @@ export function createUIController(dom) {
   }
 
   const expandedPlanchaIds = new Set();
+  let editingPlanchaId = null;
+  let editingPlanchaDraft = null;
   let isSavingPlancha = false;
+
+  function resolvePlanchaRemitenteNameFor(tipo, remId, fallbackName = "") {
+    if (!remId) return "";
+    if (tipo === "mason") {
+      return (state.registered || []).find((p) => p && p.id === remId)?.name || fallbackName;
+    }
+    if (tipo === "institucion") {
+      return (state.institutions || []).find((i) => i && i.id === remId)?.name || fallbackName;
+    }
+    return fallbackName;
+  }
 
   function renderPlanchasAccordion() {
     if (!planchasList) return;
@@ -5558,14 +5571,16 @@ export function createUIController(dom) {
     planchasList.hidden = list.length === 0;
     planchasList.innerHTML = "";
 
-    list.forEach((pl, idx) => {
-      const ordenNum = typeof pl.orden === "number" && pl.orden > 0 ? pl.orden : idx + 1;
-      const isExpanded = expandedPlanchaIds.has(pl.id);
-      const secondary = pl.sinNumero ? "S/N" : pl.numero || "";
-      const headerLabel = secondary ? `Plancha ${ordenNum} — ${secondary}` : `Plancha ${ordenNum}`;
+    list.forEach((pl) => {
+      const isEditingThis = editingPlanchaId === pl.id && editingPlanchaDraft;
+      const isExpanded = expandedPlanchaIds.has(pl.id) || isEditingThis;
+      const headerLabel = pl.sinNumero ? "S/N" : pl.numero || "S/N";
 
       const item = document.createElement("div");
       item.className = "plancha-accordion-item";
+
+      const headerRow = document.createElement("div");
+      headerRow.className = "plancha-accordion-header-row";
 
       const headerBtn = document.createElement("button");
       headerBtn.type = "button";
@@ -5578,209 +5593,143 @@ export function createUIController(dom) {
       titleSpan.title = headerLabel;
       headerBtn.appendChild(titleSpan);
 
+      const controlsWrap = document.createElement("div");
+      controlsWrap.className = "plancha-header-controls";
+
       const chevron = createChevronSvg();
       chevron.classList.add("plancha-accordion-chevron");
-      headerBtn.appendChild(chevron);
 
       const body = document.createElement("div");
       body.className = "plancha-accordion-body";
       body.hidden = !isExpanded;
 
-      headerBtn.addEventListener("click", () => {
+      const toggleReadView = () => {
+        if (isEditingThis) return;
         const nextOpen = !expandedPlanchaIds.has(pl.id);
         if (nextOpen) expandedPlanchaIds.add(pl.id);
         else expandedPlanchaIds.delete(pl.id);
         headerBtn.setAttribute("aria-expanded", String(nextOpen));
         body.hidden = !nextOpen;
-      });
-
-      const numRow = document.createElement("div");
-      numRow.className = "plancha-number-row";
-
-      const rowLabel = document.createElement("span");
-      rowLabel.className = "field-label plancha-row-label";
-      rowLabel.textContent = "PLANCHA";
-      numRow.appendChild(rowLabel);
-
-      const snLabel = document.createElement("label");
-      snLabel.className = "plancha-sn-label";
-      snLabel.title = "Sin número";
-      const snCheck = document.createElement("input");
-      snCheck.type = "checkbox";
-      snCheck.checked = Boolean(pl.sinNumero);
-      snCheck.setAttribute("aria-label", `Sin número en Plancha ${ordenNum}`);
-      const snText = document.createElement("span");
-      snText.textContent = "S/N";
-      snLabel.appendChild(snCheck);
-      snLabel.appendChild(snText);
-      numRow.appendChild(snLabel);
-
-      const numInput = document.createElement("input");
-      numInput.type = "text";
-      numInput.className = "combo-input plancha-numero-input";
-      numInput.autocomplete = "off";
-      numInput.disabled = Boolean(pl.sinNumero);
-      numInput.value = pl.sinNumero ? "" : pl.numero || "";
-      numInput.setAttribute("aria-label", `Número de Plancha ${ordenNum}`);
-      numRow.appendChild(numInput);
-
-      const refreshHeader = () => {
-        const sec = pl.sinNumero ? "S/N" : pl.numero || "";
-        const txt = sec ? `Plancha ${ordenNum} — ${sec}` : `Plancha ${ordenNum}`;
-        titleSpan.textContent = txt;
-        titleSpan.title = txt;
       };
 
-      snCheck.addEventListener("change", () => {
-        updateSavedPlancha(pl.id, { sinNumero: snCheck.checked });
-        numInput.disabled = snCheck.checked;
-        if (snCheck.checked) numInput.value = "";
-        isCurrentTenidaDirty = true;
-        refreshHeader();
-      });
-
-      numInput.addEventListener("input", () => {
-        updateSavedPlancha(pl.id, { numero: numInput.value.trim() });
-        isCurrentTenidaDirty = true;
-        refreshHeader();
-      });
-
-      numInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          numInput.value = numInput.value.trim();
-          updateSavedPlancha(pl.id, { numero: numInput.value });
-          refreshHeader();
-          numInput.blur();
-        }
-      });
-
-      body.appendChild(numRow);
-
-      const deBlock = document.createElement("div");
-      deBlock.className = "plancha-de-block";
-      const deLabel = document.createElement("span");
-      deLabel.className = "field-label";
-      deLabel.textContent = "DE:";
-      deBlock.appendChild(deLabel);
-
-      const deOpts = document.createElement("div");
-      deOpts.className = "plancha-de-options";
-      const radioName = `saved-plancha-tipo-${pl.id}`;
-
-      const remSelect = document.createElement("select");
-      remSelect.className = "combo-input";
-      remSelect.setAttribute("aria-label", `Remitente de Plancha ${ordenNum}`);
-
-      const fillRemSelect = () => {
-        remSelect.innerHTML = "";
-        const hasTipo = pl.tipoRemitente === "mason" || pl.tipoRemitente === "institucion";
-        remSelect.disabled = !hasTipo;
-        const placeholderOpt = document.createElement("option");
-        placeholderOpt.value = "";
-        placeholderOpt.textContent =
-          pl.tipoRemitente === "mason"
-            ? "Seleccionar H∴ Masón..."
-            : pl.tipoRemitente === "institucion"
-              ? "Seleccionar institución o cuerpo..."
-              : "Selecciona primero una opción...";
-        remSelect.appendChild(placeholderOpt);
-        const source =
-          pl.tipoRemitente === "mason"
-            ? (state.registered || []).slice()
-            : pl.tipoRemitente === "institucion"
-              ? (state.institutions || []).slice()
-              : [];
-        source
-          .filter((x) => x && x.id && x.name)
-          .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }))
-          .forEach((x) => {
-            const opt = document.createElement("option");
-            opt.value = x.id;
-            opt.textContent = x.name;
-            remSelect.appendChild(opt);
-          });
-        remSelect.value = pl.remitenteId || "";
-      };
-
-      const makeDeRadio = (value, text) => {
-        const lbl = document.createElement("label");
-        lbl.className = "trazado-radio-label";
-        const r = document.createElement("input");
-        r.type = "radio";
-        r.name = radioName;
-        r.value = value;
-        r.checked = pl.tipoRemitente === value;
-        r.addEventListener("change", () => {
-          if (r.checked) {
-            updateSavedPlancha(pl.id, { tipoRemitente: value });
-            isCurrentTenidaDirty = true;
-            fillRemSelect();
-          }
-        });
-        const sp = document.createElement("span");
-        sp.textContent = text;
-        lbl.appendChild(r);
-        lbl.appendChild(sp);
-        return lbl;
-      };
-
-      deOpts.appendChild(makeDeRadio("mason", "H∴ Masón"));
-      deOpts.appendChild(makeDeRadio("institucion", "Cuerpo o Autoridad"));
-      deBlock.appendChild(deOpts);
-
-      fillRemSelect();
-      remSelect.addEventListener("change", () => {
-        updateSavedPlancha(pl.id, { remitenteId: remSelect.value });
-        isCurrentTenidaDirty = true;
-      });
-      deBlock.appendChild(remSelect);
-      body.appendChild(deBlock);
-
-      const contentBlock = document.createElement("div");
-      contentBlock.className = "plancha-content-block";
-      const contentLabel = document.createElement("label");
-      contentLabel.className = "field-label";
-      contentLabel.textContent = "CONTENIDO";
-      const contentTextarea = document.createElement("textarea");
-      contentTextarea.className = "plancha-contenido-textarea";
-      contentTextarea.rows = 4;
-      contentTextarea.value = pl.contenido || "";
-      contentTextarea.setAttribute("aria-label", `Contenido de Plancha ${ordenNum}`);
-
-      const syncSavedContent = () => {
-        updateSavedPlancha(pl.id, { contenido: contentTextarea.value });
-        isCurrentTenidaDirty = true;
-      };
-      contentTextarea.addEventListener("input", () => {
-        applyCeremonialInputConversion(contentTextarea);
-        syncSavedContent();
-      });
-      attachCeremonialPasteHandler(contentTextarea, syncSavedContent);
-
-      contentBlock.appendChild(contentLabel);
-      contentBlock.appendChild(contentTextarea);
-      body.appendChild(contentBlock);
-
-      const headerRow = document.createElement("div");
-      headerRow.className = "plancha-accordion-header-row";
+      headerBtn.addEventListener("click", toggleReadView);
       headerRow.appendChild(headerBtn);
+
+      const chevronBtn = document.createElement("button");
+      chevronBtn.type = "button";
+      chevronBtn.className = "icon-btn icon-btn-sm";
+      chevronBtn.title = isExpanded ? "Contraer" : "Ver plancha";
+      chevronBtn.setAttribute("aria-label", isExpanded ? "Contraer" : "Ver plancha");
+      chevronBtn.setAttribute("aria-expanded", String(isExpanded));
+      chevronBtn.appendChild(chevron);
+      chevronBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleReadView();
+      });
+      controlsWrap.appendChild(chevronBtn);
+
+      if (isEditingThis) {
+        const saveEditBtn = document.createElement("button");
+        saveEditBtn.type = "button";
+        saveEditBtn.className = "icon-btn icon-btn-sm check-btn";
+        saveEditBtn.title = "Guardar cambios";
+        saveEditBtn.setAttribute("aria-label", "Guardar cambios");
+        saveEditBtn.appendChild(createSvgIcon("check"));
+        saveEditBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const d = editingPlanchaDraft;
+          if (!d.sinNumero && !String(d.numero || "").trim()) {
+            openAlertDialog({ title: "Plancha incompleta", message: "Ingresa el número de plancha o marca S/N." });
+            return;
+          }
+          if (!d.tipoRemitente) {
+            openAlertDialog({ title: "Plancha incompleta", message: "Selecciona H∴ Masón o Cuerpo o Autoridad." });
+            return;
+          }
+          if (!d.remitenteId) {
+            openAlertDialog({ title: "Plancha incompleta", message: "Selecciona el remitente de la plancha." });
+            return;
+          }
+          if (!String(d.contenido || "").trim()) {
+            openAlertDialog({ title: "Plancha incompleta", message: "Ingresa el contenido de la plancha." });
+            return;
+          }
+          updateSavedPlancha(pl.id, {
+            sinNumero: Boolean(d.sinNumero),
+            numero: d.sinNumero ? "" : String(d.numero || "").trim(),
+            tipoRemitente: d.tipoRemitente,
+            remitenteId: d.remitenteId,
+            contenido: d.contenido,
+          });
+          editingPlanchaId = null;
+          editingPlanchaDraft = null;
+          isCurrentTenidaDirty = true;
+          renderPlanchasAccordion();
+        });
+        controlsWrap.appendChild(saveEditBtn);
+
+        const cancelEditBtn = document.createElement("button");
+        cancelEditBtn.type = "button";
+        cancelEditBtn.className = "icon-btn icon-btn-sm close-btn";
+        cancelEditBtn.title = "Cancelar edición";
+        cancelEditBtn.setAttribute("aria-label", "Cancelar edición");
+        cancelEditBtn.appendChild(createSvgIcon("close"));
+        cancelEditBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          editingPlanchaId = null;
+          editingPlanchaDraft = null;
+          renderPlanchasAccordion();
+        });
+        controlsWrap.appendChild(cancelEditBtn);
+      } else {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "icon-btn icon-btn-sm edit-btn";
+        editBtn.title = "Editar plancha";
+        editBtn.setAttribute("aria-label", `Editar plancha ${headerLabel}`);
+        editBtn.appendChild(createSvgIcon("edit"));
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (editingPlanchaId && editingPlanchaId !== pl.id) {
+            openAlertDialog({
+              title: "Edición en curso",
+              message: "Guarda o cancela la plancha que estás editando antes de editar otra.",
+            });
+            return;
+          }
+          editingPlanchaId = pl.id;
+          editingPlanchaDraft = {
+            sinNumero: Boolean(pl.sinNumero),
+            numero: pl.sinNumero ? "" : pl.numero || "",
+            tipoRemitente: pl.tipoRemitente || "",
+            remitenteId: pl.remitenteId || "",
+            contenido: pl.contenido || "",
+          };
+          expandedPlanchaIds.add(pl.id);
+          renderPlanchasAccordion();
+        });
+        controlsWrap.appendChild(editBtn);
+      }
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "plancha-delete-btn";
       delBtn.title = "Eliminar plancha";
-      delBtn.setAttribute("aria-label", `Eliminar Plancha ${ordenNum}`);
+      delBtn.setAttribute("aria-label", `Eliminar plancha ${headerLabel}`);
       delBtn.appendChild(createSvgIcon("trash"));
       delBtn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
         openConfirmDialog({
           title: "¿Eliminar plancha?",
-          message: `Se eliminará la Plancha ${ordenNum} y toda su información. Esta acción no se puede deshacer.`,
+          message: `Se eliminará la plancha “${headerLabel}” y toda su información. Esta acción no se puede deshacer.`,
           confirmLabel: "Eliminar",
           confirmVariant: "danger",
           onConfirm: () => {
+            if (editingPlanchaId === pl.id) {
+              editingPlanchaId = null;
+              editingPlanchaDraft = null;
+            }
             expandedPlanchaIds.delete(pl.id);
             deleteSavedPlancha(pl.id);
             isCurrentTenidaDirty = true;
@@ -5788,7 +5737,190 @@ export function createUIController(dom) {
           },
         });
       });
-      headerRow.appendChild(delBtn);
+      controlsWrap.appendChild(delBtn);
+
+      headerRow.appendChild(controlsWrap);
+
+      if (isEditingThis) {
+        const d = editingPlanchaDraft;
+
+        const numRow = document.createElement("div");
+        numRow.className = "plancha-number-row";
+        const numInput = document.createElement("input");
+        numInput.type = "text";
+        numInput.className = "combo-input plancha-numero-input";
+        numInput.autocomplete = "off";
+        numInput.disabled = Boolean(d.sinNumero);
+        numInput.value = d.sinNumero ? "" : d.numero || "";
+        numInput.setAttribute("aria-label", "Número de plancha");
+        numRow.appendChild(numInput);
+
+        const snLabel = document.createElement("label");
+        snLabel.className = "plancha-sn-label";
+        snLabel.title = "Sin número";
+        const snCheck = document.createElement("input");
+        snCheck.type = "checkbox";
+        snCheck.checked = Boolean(d.sinNumero);
+        const snText = document.createElement("span");
+        snText.textContent = "S/N";
+        snLabel.appendChild(snCheck);
+        snLabel.appendChild(snText);
+        numRow.appendChild(snLabel);
+
+        snCheck.addEventListener("change", () => {
+          d.sinNumero = snCheck.checked;
+          if (d.sinNumero) d.numero = "";
+          numInput.disabled = d.sinNumero;
+          if (d.sinNumero) numInput.value = "";
+        });
+        numInput.addEventListener("input", () => {
+          d.numero = numInput.value.trim();
+        });
+        body.appendChild(numRow);
+
+        const deBlock = document.createElement("div");
+        deBlock.className = "plancha-de-block";
+        const deRow = document.createElement("div");
+        deRow.className = "plancha-de-row";
+        const deLabel = document.createElement("span");
+        deLabel.className = "field-label";
+        deLabel.style.margin = "0";
+        deLabel.textContent = "DE:";
+        deRow.appendChild(deLabel);
+
+        const deOpts = document.createElement("div");
+        deOpts.className = "plancha-de-options";
+        const radioName = `edit-plancha-tipo-${pl.id}`;
+
+        const remSelect = document.createElement("select");
+        remSelect.className = "combo-input";
+        const fillRemSelect = () => {
+          remSelect.innerHTML = "";
+          const hasTipo = d.tipoRemitente === "mason" || d.tipoRemitente === "institucion";
+          remSelect.disabled = !hasTipo;
+          const ph = document.createElement("option");
+          ph.value = "";
+          ph.textContent =
+            d.tipoRemitente === "mason"
+              ? "Seleccionar H∴ Masón..."
+              : d.tipoRemitente === "institucion"
+                ? "Seleccionar institución o cuerpo..."
+                : "Selecciona primero una opción...";
+          remSelect.appendChild(ph);
+          const source =
+            d.tipoRemitente === "mason"
+              ? (state.registered || []).slice()
+              : d.tipoRemitente === "institucion"
+                ? (state.institutions || []).slice()
+                : [];
+          source
+            .filter((x) => x && x.id && x.name)
+            .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }))
+            .forEach((x) => {
+              const opt = document.createElement("option");
+              opt.value = x.id;
+              opt.textContent = x.name;
+              remSelect.appendChild(opt);
+            });
+          remSelect.value = d.remitenteId || "";
+        };
+
+        const makeDeRadio = (value, text) => {
+          const lbl = document.createElement("label");
+          lbl.className = "trazado-radio-label";
+          const r = document.createElement("input");
+          r.type = "radio";
+          r.name = radioName;
+          r.value = value;
+          r.checked = d.tipoRemitente === value;
+          r.addEventListener("change", () => {
+            if (r.checked) {
+              d.tipoRemitente = value;
+              d.remitenteId = "";
+              fillRemSelect();
+            }
+          });
+          const sp = document.createElement("span");
+          sp.textContent = text;
+          lbl.appendChild(r);
+          lbl.appendChild(sp);
+          return lbl;
+        };
+
+        deOpts.appendChild(makeDeRadio("mason", "H∴ Masón"));
+        deOpts.appendChild(makeDeRadio("institucion", "Cuerpo o Autoridad"));
+        deRow.appendChild(deOpts);
+        deBlock.appendChild(deRow);
+
+        fillRemSelect();
+        remSelect.addEventListener("change", () => {
+          d.remitenteId = remSelect.value;
+        });
+        deBlock.appendChild(remSelect);
+        body.appendChild(deBlock);
+
+        const contentBlock = document.createElement("div");
+        contentBlock.className = "plancha-content-block";
+        const contentLabel = document.createElement("label");
+        contentLabel.className = "field-label";
+        contentLabel.textContent = "CONTENIDO";
+        const contentTextarea = document.createElement("textarea");
+        contentTextarea.className = "plancha-contenido-textarea";
+        contentTextarea.rows = 4;
+        contentTextarea.value = d.contenido || "";
+        contentTextarea.addEventListener("input", () => {
+          applyCeremonialInputConversion(contentTextarea);
+          d.contenido = contentTextarea.value;
+        });
+        attachCeremonialPasteHandler(contentTextarea, () => {
+          d.contenido = contentTextarea.value;
+        });
+        contentBlock.appendChild(contentLabel);
+        contentBlock.appendChild(contentTextarea);
+        body.appendChild(contentBlock);
+      } else {
+        const readView = document.createElement("div");
+        readView.className = "plancha-readonly-view";
+
+        const addLine = (lbl, val) => {
+          const div = document.createElement("div");
+          div.className = "plancha-readonly-line";
+          const l = document.createElement("span");
+          l.className = "plancha-readonly-label";
+          l.textContent = lbl;
+          const v = document.createElement("span");
+          v.textContent = val;
+          div.appendChild(l);
+          div.appendChild(v);
+          readView.appendChild(div);
+        };
+
+        addLine("Número:", pl.sinNumero ? "S/N" : pl.numero || "—");
+        addLine("Sin número:", pl.sinNumero ? "Sí" : "No");
+        addLine(
+          "De:",
+          pl.tipoRemitente === "mason"
+            ? "H∴ Masón"
+            : pl.tipoRemitente === "institucion"
+              ? "Cuerpo o Autoridad"
+              : "—"
+        );
+        addLine(
+          "Remitente:",
+          resolvePlanchaRemitenteNameFor(pl.tipoRemitente, pl.remitenteId, pl.remitenteNombre) || "—"
+        );
+
+        const cLabel = document.createElement("div");
+        cLabel.className = "plancha-readonly-label";
+        cLabel.textContent = "Contenido:";
+        const cBody = document.createElement("div");
+        cBody.className = "plancha-readonly-content";
+        cBody.textContent = pl.contenido || "—";
+        readView.appendChild(cLabel);
+        readView.appendChild(cBody);
+
+        body.appendChild(readView);
+      }
 
       item.appendChild(headerRow);
       item.appendChild(body);
