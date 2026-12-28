@@ -5874,6 +5874,29 @@ export function createUIController(dom) {
             deleteSavedPlancha(pl.id);
             isCurrentTenidaDirty = true;
             renderPlanchasAccordion();
+            {
+              const toggleEl = document.getElementById("toggle-despacho-desierto");
+              const btnDoc = document.getElementById("btn-toggle-new-doc-glp");
+              const btnPlan = document.getElementById("btn-toggle-new-plancha");
+              const hasDocs =
+                Array.isArray(state.tenida?.documentosGlp) && state.tenida.documentosGlp.length > 0;
+              const hasPlans =
+                Array.isArray(state.tenida?.planchas) && state.tenida.planchas.length > 0;
+              const hasDispatchRecords = hasDocs || hasPlans;
+              if (hasDispatchRecords && state.tenida?.despachoDesierto) {
+                state.tenida.despachoDesierto = false;
+                persistAppState();
+              }
+              const isDesierto = !hasDispatchRecords && Boolean(state.tenida?.despachoDesierto);
+              if (toggleEl) {
+                toggleEl.checked = isDesierto;
+                toggleEl.disabled = hasDispatchRecords;
+                const lbl = toggleEl.closest(".despacho-desierto-label");
+                if (lbl) lbl.classList.toggle("is-disabled", hasDispatchRecords);
+              }
+              if (btnDoc) btnDoc.disabled = isDesierto;
+              if (btnPlan) btnPlan.disabled = isDesierto;
+            }
           },
         });
       });
@@ -6089,6 +6112,29 @@ export function createUIController(dom) {
         renderPlancha();
         renderPlanchasAccordion();
         syncNewPlanchaPanel();
+        {
+          const toggleEl = document.getElementById("toggle-despacho-desierto");
+          const btnDoc = document.getElementById("btn-toggle-new-doc-glp");
+          const btnPlan = document.getElementById("btn-toggle-new-plancha");
+          const hasDocs =
+            Array.isArray(state.tenida?.documentosGlp) && state.tenida.documentosGlp.length > 0;
+          const hasPlans =
+            Array.isArray(state.tenida?.planchas) && state.tenida.planchas.length > 0;
+          const hasDispatchRecords = hasDocs || hasPlans;
+          if (hasDispatchRecords && state.tenida?.despachoDesierto) {
+            state.tenida.despachoDesierto = false;
+            persistAppState();
+          }
+          const isDesierto = !hasDispatchRecords && Boolean(state.tenida?.despachoDesierto);
+          if (toggleEl) {
+            toggleEl.checked = isDesierto;
+            toggleEl.disabled = hasDispatchRecords;
+            const lbl = toggleEl.closest(".despacho-desierto-label");
+            if (lbl) lbl.classList.toggle("is-disabled", hasDispatchRecords);
+          }
+          if (btnDoc) btnDoc.disabled = isDesierto;
+          if (btnPlan) btnPlan.disabled = isDesierto;
+        }
       } finally {
         isSavingPlancha = false;
       }
