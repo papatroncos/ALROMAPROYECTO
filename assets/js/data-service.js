@@ -630,6 +630,11 @@ export function buildCurrentTenidaSnapshot() {
       };
     }),
     bajoMallete: Boolean(state.bajoMallete),
+    sackCirculationTitle: state.sackCirculationTitle || "CIRCULACIÓN DE LOS SACOS",
+    proSackLabel: state.proSackLabel || "Logia",
+    dispatchSettings: state.dispatchSettings
+      ? { ...state.dispatchSettings }
+      : { documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP", plansTitle: "PLANCHAS" },
     trazadosAnteriores: (state.trazadosAnteriores || []).map((item) => ({
       id: item.id,
       fecha: item.fecha,

@@ -286,8 +286,8 @@ export function buildWordDocument(docx, snapshot, buffers) {
     );
   });
 
-  const trazadosList = Array.isArray(data.trazadosAnteriores)
-    ? data.trazadosAnteriores.filter(
+  const trazadosList = Array.isArray(snapshot?.trazadosAnteriores)
+    ? snapshot.trazadosAnteriores.filter(
         (item) =>
           item &&
           typeof item.fecha === "string" &&
@@ -324,7 +324,7 @@ export function buildWordDocument(docx, snapshot, buffers) {
     );
   });
 
-  if (data.bajoMallete) {
+  if (snapshot?.bajoMallete) {
     children.push(
       new Paragraph({
         spacing: { before: trazadosList.length === 0 ? 160 : 40, after: 40 },
@@ -338,6 +338,227 @@ export function buildWordDocument(docx, snapshot, buffers) {
           }),
           new TextRun({
             text: " Bajo Mallete.",
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+  }
+
+  // --- DOCUMENTOS GLP ---
+  const documentosGlpList = Array.isArray(snapshot?.documentosGlp)
+    ? snapshot.documentosGlp.filter(
+        (doc) => doc && (doc.tipo || doc.referencia || doc.asunto)
+      )
+    : [];
+
+  if (documentosGlpList.length > 0) {
+    const docsTitle =
+      String(snapshot?.dispatchSettings?.documentsTitle || "").trim() ||
+      "DECRETOS Y RESOLUCIONES DE GLP";
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 60 },
+        children: [
+          new TextRun({
+            text: `${docsTitle}:`,
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+    documentosGlpList.forEach((doc) => {
+      const headerParts = [doc.tipo, doc.referencia].filter(Boolean).join(" — ");
+      if (headerParts) {
+        children.push(
+          new Paragraph({
+            indent: { left: 240 },
+            spacing: { before: 40, after: 10 },
+            children: [
+              new TextRun({
+                text: headerParts,
+                bold: true,
+                size: 22,
+                font: fontName,
+              }),
+            ],
+          })
+        );
+      }
+      if (doc.asunto) {
+        children.push(
+          new Paragraph({
+            indent: { left: 240 },
+            spacing: { before: 0, after: 60 },
+            children: [
+              new TextRun({
+                text: `Asunto: `,
+                bold: true,
+                size: 22,
+                font: fontName,
+              }),
+              new TextRun({
+                text: String(doc.asunto),
+                size: 22,
+                font: fontName,
+              }),
+            ],
+          })
+        );
+      }
+    });
+  }
+
+  // --- PLANCHAS ---
+  const planchasList = Array.isArray(snapshot?.planchas)
+    ? snapshot.planchas.filter(
+        (pl) => pl && (pl.sinNumero || pl.numero || pl.remitenteNombre || pl.contenido)
+      )
+    : [];
+
+  if (planchasList.length > 0) {
+    const plansTitle =
+      String(snapshot?.dispatchSettings?.plansTitle || "").trim() || "PLANCHAS";
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 60 },
+        children: [
+          new TextRun({
+            text: `${plansTitle}:`,
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+    planchasList.forEach((pl) => {
+      const numLabel = pl.sinNumero ? "S/N" : String(pl.numero || "").trim() || "S/N";
+      children.push(
+        new Paragraph({
+          indent: { left: 240 },
+          spacing: { before: 40, after: 10 },
+          children: [
+            new TextRun({ text: "Número: ", bold: true, size: 22, font: fontName }),
+            new TextRun({ text: numLabel, size: 22, font: fontName }),
+          ],
+        })
+      );
+      if (pl.remitenteNombre) {
+        children.push(
+          new Paragraph({
+            indent: { left: 240 },
+            spacing: { before: 0, after: 10 },
+            children: [
+              new TextRun({ text: "De: ", bold: true, size: 22, font: fontName }),
+              new TextRun({ text: String(pl.remitenteNombre), size: 22, font: fontName }),
+            ],
+          })
+        );
+      }
+      if (pl.contenido) {
+        const lines = String(pl.contenido).split(/\r?\n/);
+        lines.forEach((line, i) => {
+          children.push(
+            new Paragraph({
+              indent: { left: 240 },
+              spacing: { before: 0, after: i === lines.length - 1 ? 60 : 0 },
+              children: i === 0
+                ? [
+                    new TextRun({ text: "Contenido: ", bold: true, size: 22, font: fontName }),
+                    new TextRun({ text: line, size: 22, font: fontName }),
+                  ]
+                : [new TextRun({ text: line, size: 22, font: fontName })],
+            })
+          );
+        });
+      }
+    });
+  }
+
+  // --- CIRCULACIÓN DE LOS SACOS ---
+  const sc = snapshot?.sackCirculation;
+  const formatAmount = (val) => {
+    const num = Number(String(val ?? "").replace(",", "."));
+    return Number.isFinite(num) ? `S/ ${num.toFixed(2)}` : "";
+  };
+  if (sc && (sc.beneficenciaChecked || sc.proSackChecked)) {
+    const scTitle =
+      String(snapshot?.sackCirculationTitle || "").trim() ||
+      "CIRCULACIÓN DE LOS SACOS";
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 60 },
+        children: [
+          new TextRun({
+            text: `${scTitle}:`,
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+    if (sc.beneficenciaChecked) {
+      const amt = formatAmount(sc.beneficenciaAmount);
+      children.push(
+        new Paragraph({
+          indent: { left: 240 },
+          spacing: { before: 20, after: 20 },
+          children: [
+            new TextRun({
+              text: amt ? `Beneficencia: ${amt}` : "Beneficencia",
+              size: 22,
+              font: fontName,
+            }),
+          ],
+        })
+      );
+    }
+    if (sc.proSackChecked) {
+      const proLabel = String(snapshot?.proSackLabel || "").trim() || "Logia";
+      const amt = formatAmount(sc.proSackAmount);
+      children.push(
+        new Paragraph({
+          indent: { left: 240 },
+          spacing: { before: 20, after: 40 },
+          children: [
+            new TextRun({
+              text: amt ? `${proLabel}: ${amt}` : proLabel,
+              size: 22,
+              font: fontName,
+            }),
+          ],
+        })
+      );
+    }
+  }
+
+  // --- CONCLUSIONES ---
+  if (snapshot?.conclusion === "unanimidad" || snapshot?.conclusion === "mayoria") {
+    const conclText =
+      snapshot.conclusion === "unanimidad"
+        ? " Por Unanimidad."
+        : " Por Mayoría.";
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 40 },
+        children: [
+          new TextRun({
+            text: "CONCLUSIONES:",
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+          new TextRun({
+            text: conclText,
             size: 22,
             font: fontName,
           }),

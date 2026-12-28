@@ -43,10 +43,12 @@ export function saveState() {
         trazadosAnteriores: state.trazadosAnteriores,
         bajoMallete: state.bajoMallete,
         selectedIds: state.selectedIds,
+        dispatchSettings: state.dispatchSettings,
+        documentTypes: state.documentTypes,
       })
     );
-  } catch (_) {
-
+  } catch (err) {
+    console.error("Error guardando estado en localStorage:", err);
   }
 }
 
@@ -366,6 +368,65 @@ export function loadState() {
           contenido: typeof item.contenido === "string" ? item.contenido : "",
         };
       });
+
+    state.tenida.decretosGlp =
+      parsed.tenida && parsed.tenida.decretosGlp && typeof parsed.tenida.decretosGlp === "object"
+        ? {
+            referencia:
+              typeof parsed.tenida.decretosGlp.referencia === "string"
+                ? parsed.tenida.decretosGlp.referencia
+                : "",
+            descripcion:
+              typeof parsed.tenida.decretosGlp.descripcion === "string"
+                ? parsed.tenida.decretosGlp.descripcion
+                : "",
+          }
+        : { referencia: "", descripcion: "" };
+
+    const rawDocsGlp =
+      parsed.tenida && typeof parsed.tenida === "object" && Array.isArray(parsed.tenida.documentosGlp)
+        ? parsed.tenida.documentosGlp
+        : [];
+    state.tenida.documentosGlp = rawDocsGlp
+      .filter((item) => item && typeof item === "object")
+      .map((item, idx) => ({
+        id:
+          typeof item.id === "string" && item.id.trim()
+            ? item.id.trim()
+            : `document-${createId()}-${idx}`,
+        tipo: typeof item.tipo === "string" ? item.tipo : "",
+        referencia: typeof item.referencia === "string" ? item.referencia : "",
+        asunto: typeof item.asunto === "string" ? item.asunto : "",
+      }));
+
+    state.dispatchSettings =
+      parsed.dispatchSettings && typeof parsed.dispatchSettings === "object"
+        ? {
+            documentsTitle:
+              typeof parsed.dispatchSettings.documentsTitle === "string"
+                ? parsed.dispatchSettings.documentsTitle
+                : "DECRETOS Y RESOLUCIONES DE GLP",
+            plansTitle:
+              typeof parsed.dispatchSettings.plansTitle === "string"
+                ? parsed.dispatchSettings.plansTitle
+                : "PLANCHAS",
+          }
+        : {
+            documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
+            plansTitle: "PLANCHAS",
+          };
+
+    if (Array.isArray(parsed.documentTypes)) {
+      state.documentTypes = parsed.documentTypes
+        .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+        .map((item, idx) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim()
+              : `doctype-${idx}`,
+          name: item.name.trim(),
+        }));
+    }
 
     const sanitizedOverrides = {};
     if (

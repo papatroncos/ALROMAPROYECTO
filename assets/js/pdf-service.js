@@ -34,13 +34,6 @@ export function validateTenidaForPdf(appState = getAppState()) {
       message: "Selecciona el Grado de los trabajos.",
     };
   }
-  if (!t.apertura || !t.apertura.trim()) {
-    return {
-      ok: false,
-      field: "apertura",
-      message: "Escribe el texto de Apertura.",
-    };
-  }
   return { ok: true };
 }
 

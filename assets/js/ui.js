@@ -4700,11 +4700,11 @@ export function createUIController(dom) {
         }
         const iso = parseDisplayDateToIso(raw);
         if (!iso) {
-          showErrorModal(
-            "Fecha inválida",
-            "Ingresa una fecha válida en formato dd/mm/aaaa (ejemplo: 20/10/2026).",
-            dateInput
-          );
+          openAlertDialog({
+            title: "Fecha inválida",
+            message: "Ingresa una fecha válida en formato dd/mm/aaaa (ejemplo: 20/10/2026).",
+          });
+          if (dateInput) setTimeout(() => dateInput.focus(), 0);
           return;
         }
         const res = updateTrazadoAnterior(item.id, { fecha: iso });
@@ -4713,7 +4713,11 @@ export function createUIController(dom) {
           dateInput.value = isoToDisplayDate(iso);
           isCurrentTenidaDirty = true;
         } else {
-          showErrorModal("No se pudo actualizar el trazado", res.message || "Error al guardar la fecha.", dateInput);
+          openAlertDialog({
+            title: "No se pudo actualizar el trazado",
+            message: res.message || "Error al guardar la fecha.",
+          });
+          if (dateInput) setTimeout(() => dateInput.focus(), 0);
         }
       };
 
@@ -4763,7 +4767,11 @@ export function createUIController(dom) {
               isCurrentTenidaDirty = true;
               syncTrazadosAddButtonState();
             } else {
-              showErrorModal("No se pudo actualizar el trazado", res.message || "Error al guardar la aprobación.", radio);
+              openAlertDialog({
+                title: "No se pudo actualizar el trazado",
+                message: res.message || "Error al guardar la aprobación.",
+              });
+              if (radio) setTimeout(() => radio.focus(), 0);
             }
           }
         });
@@ -4812,7 +4820,11 @@ export function createUIController(dom) {
             isCurrentTenidaDirty = true;
             renderTrazadosAnteriores();
           } else {
-            showErrorModal("No se pudo eliminar el trazado", res.message || "Error al eliminar el trazado.", deleteBtn);
+            openAlertDialog({
+              title: "No se pudo eliminar el trazado",
+              message: res.message || "Error al eliminar el trazado.",
+            });
+            if (deleteBtn) setTimeout(() => deleteBtn.focus(), 0);
           }
         };
         if (!hasData) {
@@ -4852,7 +4864,11 @@ export function createUIController(dom) {
     btnAddTrazado.addEventListener("click", () => {
       const result = addTrazadoAnterior();
       if (!result.ok) {
-        showErrorModal("No se pudo añadir el trazado", result.message || "Error al añadir el trazado.", btnAddTrazado);
+        openAlertDialog({
+          title: "No se pudo añadir el trazado",
+          message: result.message || "Error al añadir el trazado.",
+        });
+        if (btnAddTrazado) setTimeout(() => btnAddTrazado.focus(), 0);
         return;
       }
       isCurrentTenidaDirty = true;
@@ -5151,7 +5167,11 @@ export function createUIController(dom) {
           return true;
         }
         if (res && res.message) {
-          showErrorModal("No se pudo añadir el usuario", res.message, planchaRemitenteInput);
+          openAlertDialog({
+            title: "No se pudo añadir el usuario",
+            message: res.message,
+          });
+          if (planchaRemitenteInput) setTimeout(() => planchaRemitenteInput.focus(), 0);
         }
         return false;
       }
@@ -5180,7 +5200,11 @@ export function createUIController(dom) {
           return true;
         }
         if (res && res.message) {
-          showErrorModal("No se pudo añadir la institución", res.message, planchaRemitenteInput);
+          openAlertDialog({
+            title: "No se pudo añadir la institución",
+            message: res.message,
+          });
+          if (planchaRemitenteInput) setTimeout(() => planchaRemitenteInput.focus(), 0);
         }
         return false;
       }
@@ -5263,7 +5287,11 @@ export function createUIController(dom) {
               ? updateRegisteredPerson(item.id, nextName)
               : updateInstitution(item.id, nextName);
           if (!res.ok) {
-            showErrorModal("No se pudo actualizar", res.message, inlineInput);
+            openAlertDialog({
+              title: "No se pudo actualizar",
+              message: res.message,
+            });
+            if (inlineInput) setTimeout(() => inlineInput.focus(), 0);
             committed = false;
             return;
           }
@@ -6427,7 +6455,8 @@ export function createUIController(dom) {
       attachCeremonialPasteHandler(docGlpAsunto, () => {});
     }
 
-    if (btnToggleNewDocGlp) {
+    if (btnToggleNewDocGlp && !btnToggleNewDocGlp.dataset.docGlpBound) {
+      btnToggleNewDocGlp.dataset.docGlpBound = "1";
       btnToggleNewDocGlp.addEventListener("click", () => {
         isNewDocGlpOpen = !isNewDocGlpOpen;
         if (!isNewDocGlpOpen) clearNewDocGlpForm();
@@ -6444,7 +6473,8 @@ export function createUIController(dom) {
       });
     }
 
-    if (btnSaveDocGlp) {
+    if (btnSaveDocGlp && !btnSaveDocGlp.dataset.docGlpBound) {
+      btnSaveDocGlp.dataset.docGlpBound = "1";
       btnSaveDocGlp.addEventListener("click", () => {
         if (isSavingDocGlp) return;
         isSavingDocGlp = true;
