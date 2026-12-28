@@ -614,6 +614,8 @@ export function buildCurrentTenidaSnapshot() {
       personaId: item.personaId || "",
       personaNombre: item.personaNombre || "",
       gradoDestino: item.gradoDestino || "",
+      actividad: typeof item.actividad === "string" ? item.actividad : "",
+      tema: typeof item.tema === "string" ? item.tema : "",
       estado:
         item.estado === "aceptado" || item.estado === "posponer"
           ? item.estado

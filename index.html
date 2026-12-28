@@ -581,7 +581,7 @@
                 <button type="button" class="informes-add-menu-item" role="menuitem" data-informes-action="pasar-grado-superior">
                   Pasar a grado superior
                 </button>
-                <button type="button" class="informes-add-menu-item" role="menuitem" disabled title="Próximamente">
+                <button type="button" class="informes-add-menu-item" role="menuitem" data-informes-action="lectura-tema">
                   Lectura de un tema
                 </button>
                 <button type="button" class="informes-add-menu-item" role="menuitem" disabled title="Próximamente">
@@ -649,6 +649,74 @@
               Guardar
             </button>
             <button type="button" id="btn-cancel-informes-grado" class="btn-secondary btn-sm">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <div id="informes-tema-panel" class="new-plancha-panel" hidden>
+          <div class="informes-grado-row">
+            <div class="combo-wrapper" id="tema-persona-wrapper">
+              <input
+                type="text"
+                id="tema-persona-input"
+                class="combo-input"
+                role="combobox"
+                autocomplete="off"
+                aria-expanded="false"
+                aria-autocomplete="list"
+                aria-controls="tema-persona-listbox"
+                aria-label="Selecciona un miembro"
+                placeholder="Selecciona un miembro..."
+              />
+              <button
+                type="button"
+                id="tema-persona-toggle"
+                class="combo-toggle"
+                aria-label="Abrir lista de miembros"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <ul id="tema-persona-listbox" class="combo-listbox" role="listbox" hidden></ul>
+            </div>
+            <select
+              id="tema-actividad"
+              class="combo-input informes-grado-select"
+              aria-label="Actividad"
+            >
+              <option value="" disabled selected hidden>Actividad</option>
+              <option value="Trazado">Trazado</option>
+              <option value="Trabajo 1">Trabajo 1</option>
+              <option value="Trabajo 2">Trabajo 2</option>
+            </select>
+            <input
+              type="text"
+              id="tema-texto"
+              class="combo-input"
+              style="flex: 0 1 260px; min-width: 180px; max-width: 320px;"
+              autocomplete="off"
+              placeholder="TEMA"
+              aria-label="TEMA"
+            />
+            <label class="trazado-radio-label">
+              <input type="radio" name="tema-estado" id="tema-estado-aceptado" value="aceptado" />
+              <span>Pasa a Orden del Día.</span>
+            </label>
+            <label class="trazado-radio-label informe-status-postpone">
+              <input type="radio" name="tema-estado" id="tema-estado-posponer" value="posponer" />
+              <span>Se posterga hasta el:</span>
+              <input
+                type="date"
+                id="tema-fecha-posposicion"
+                class="combo-input informes-fecha-input"
+                aria-label="Fecha de posposición"
+                hidden
+              />
+            </label>
+            <button type="button" id="btn-save-tema" class="btn-save-plancha btn-save-plancha-labeled" style="margin-left: auto;">
+              Guardar
+            </button>
+            <button type="button" id="btn-cancel-tema" class="btn-secondary btn-sm">
               Cancelar
             </button>
           </div>

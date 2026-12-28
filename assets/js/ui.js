@@ -3569,6 +3569,8 @@ export function createUIController(dom) {
               item.gradoDestino === "Compañero" || item.gradoDestino === "Maestro"
                 ? item.gradoDestino
                 : "",
+            actividad: typeof item.actividad === "string" ? item.actividad : "",
+            tema: typeof item.tema === "string" ? item.tema : "",
             estado:
               item.estado === "aceptado" || item.estado === "posponer"
                 ? item.estado
@@ -8461,8 +8463,9 @@ export function createUIController(dom) {
       const list = ensureInformesPedidos();
       informesListEl.hidden = list.length === 0;
       informesListEl.innerHTML = "";
-      list.forEach((item) => {
+      list.forEach((item, idx) => {
         const isEditing = editingInformeId === item.id;
+        const isTema = item.tipo === "lectura-tema";
         const row = document.createElement("div");
         row.className = "plancha-accordion-item";
         const headerRow = document.createElement("div");
@@ -8474,19 +8477,46 @@ export function createUIController(dom) {
           editRow.className = "informes-grado-row";
           const pSel = document.createElement("select");
           pSel.className = "combo-input";
-          pSel.style.flex = "0 1 360px";
-          pSel.style.minWidth = "220px";
-          pSel.style.maxWidth = "360px";
+          pSel.style.flex = "0 1 280px";
+          pSel.style.minWidth = "200px";
+          pSel.style.maxWidth = "320px";
           fillPersonaOptions(pSel, item.personaId);
-          const gSel = document.createElement("select");
-          gSel.className = "combo-input informes-grado-select";
-          ["Compañero", "Maestro"].forEach((g) => {
-            const opt = document.createElement("option");
-            opt.value = g;
-            opt.textContent = g;
-            gSel.appendChild(opt);
-          });
-          gSel.value = item.gradoDestino || "Compañero";
+
+          let gSel = null;
+          let aSel = null;
+          let tIn = null;
+          if (isTema) {
+            aSel = document.createElement("select");
+            aSel.className = "combo-input informes-grado-select";
+            ["Trazado", "Trabajo 1", "Trabajo 2"].forEach((act) => {
+              const opt = document.createElement("option");
+              opt.value = act;
+              opt.textContent = act;
+              aSel.appendChild(opt);
+            });
+            aSel.value = item.actividad || "Trazado";
+
+            tIn = document.createElement("input");
+            tIn.type = "text";
+            tIn.className = "combo-input";
+            tIn.style.flex = "1 1 200px";
+            tIn.style.minWidth = "160px";
+            tIn.style.maxWidth = "320px";
+            tIn.placeholder = "TEMA";
+            tIn.value = item.tema || "";
+            tIn.addEventListener("input", () => applyCeremonialInputConversion(tIn));
+            attachCeremonialPasteHandler(tIn, () => {});
+          } else {
+            gSel = document.createElement("select");
+            gSel.className = "combo-input informes-grado-select";
+            ["Compañero", "Maestro"].forEach((g) => {
+              const opt = document.createElement("option");
+              opt.value = g;
+              opt.textContent = g;
+              gSel.appendChild(opt);
+            });
+            gSel.value = item.gradoDestino || "Compañero";
+          }
 
           const rName = `edit-informe-estado-${item.id}`;
           const rAc = document.createElement("input");
@@ -8514,19 +8544,28 @@ export function createUIController(dom) {
           saveBtn.appendChild(createSvgIcon("check"));
           saveBtn.addEventListener("click", () => {
             const pid = String(pSel.value || "").trim();
-            const g = String(gSel.value || "").trim();
             if (!pid) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
-            if (!g) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona Compañero o Maestro." }); return; }
             const nextEstado = rAc.checked ? "aceptado" : rPo.checked ? "posponer" : "";
             const nextFecha = nextEstado === "posponer" ? String(fIn.value || "").trim() : "";
             if (nextEstado === "posponer" && !nextFecha) {
               openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
               return;
             }
+            if (isTema) {
+              const act = String(aSel?.value || "").trim();
+              const tm = String(tIn?.value || "").trim();
+              if (!act) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una actividad." }); return; }
+              if (!tm) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
+              item.actividad = act;
+              item.tema = tm;
+            } else {
+              const g = String(gSel?.value || "").trim();
+              if (!g) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona Compañero o Maestro." }); return; }
+              item.gradoDestino = g;
+            }
             const pObj = (state.registered || []).find((p) => p && p.id === pid);
             item.personaId = pid;
             item.personaNombre = pObj ? pObj.name : item.personaNombre;
-            item.gradoDestino = g;
             item.estado = nextEstado;
             item.fechaPosposicion = nextFecha;
             editingInformeId = null;
@@ -8544,7 +8583,12 @@ export function createUIController(dom) {
             renderInformesList();
           });
           editRow.appendChild(pSel);
-          editRow.appendChild(gSel);
+          if (isTema) {
+            editRow.appendChild(aSel);
+            editRow.appendChild(tIn);
+          } else {
+            editRow.appendChild(gSel);
+          }
           editRow.appendChild(lAc);
           editRow.appendChild(lPo);
           editRow.appendChild(saveBtn);
@@ -8556,13 +8600,22 @@ export function createUIController(dom) {
           info.style.minWidth = "0";
           const top = document.createElement("div");
           top.style.fontWeight = "600";
-          top.textContent = "Pasar a grado superior";
+          top.textContent = `${idx + 1}. ${isTema ? "Lectura de un tema" : "Pasar a grado superior"}`;
           const sub = document.createElement("div");
           sub.style.fontSize = "0.9rem";
           sub.style.color = "var(--text-muted, #475569)";
-          sub.textContent = `${item.personaNombre || "—"} — ${item.gradoDestino || "—"}`;
+          sub.textContent = isTema
+            ? `${item.personaNombre || "—"} — ${item.actividad || "—"}`
+            : `${item.personaNombre || "—"} — ${item.gradoDestino || "—"}`;
           info.appendChild(top);
           info.appendChild(sub);
+          if (isTema && item.tema) {
+            const tLine = document.createElement("div");
+            tLine.style.fontSize = "0.88rem";
+            tLine.style.marginTop = "2px";
+            tLine.textContent = `TEMA: ${item.tema}`;
+            info.appendChild(tLine);
+          }
           headerRow.appendChild(info);
 
           const controls = document.createElement("div");
@@ -8728,6 +8781,186 @@ export function createUIController(dom) {
 
     syncInformesSilencioUI();
     renderInformesList();
+
+    // --- Lectura de un tema ---
+    const informesTemaPanel = document.getElementById("informes-tema-panel");
+    const temaPersonaWrapper = document.getElementById("tema-persona-wrapper");
+    const temaPersonaInput = document.getElementById("tema-persona-input");
+    const temaPersonaToggle = document.getElementById("tema-persona-toggle");
+    const temaPersonaListbox = document.getElementById("tema-persona-listbox");
+    const temaActividadEl = document.getElementById("tema-actividad");
+    const temaTextoEl = document.getElementById("tema-texto");
+    const temaEstadoAceptado = document.getElementById("tema-estado-aceptado");
+    const temaEstadoPosponer = document.getElementById("tema-estado-posponer");
+    const temaFechaPosposicion = document.getElementById("tema-fecha-posposicion");
+    const btnSaveTema = document.getElementById("btn-save-tema");
+    const btnCancelTema = document.getElementById("btn-cancel-tema");
+    let selectedTemaPersonaId = "";
+
+    const renderTemaPersonaListbox = (query = "") => {
+      if (!temaPersonaListbox) return;
+      temaPersonaListbox.innerHTML = "";
+      const qKey = normalizeDocTypeKey(query);
+      const seen = new Set();
+      const people = (Array.isArray(state.registered) ? state.registered : [])
+        .filter((p) => p && p.id && p.name && !seen.has(p.id) && (seen.add(p.id), true))
+        .filter((p) => !qKey || normalizeDocTypeKey(p.name).includes(qKey))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), "es", { sensitivity: "base" }));
+      if (people.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "combo-empty";
+        empty.textContent = "No se encontraron miembros.";
+        temaPersonaListbox.appendChild(empty);
+        return;
+      }
+      people.forEach((p) => {
+        const li = document.createElement("li");
+        li.className = "informes-persona-option";
+        li.setAttribute("role", "option");
+        const av = document.createElement("span");
+        av.className = "informes-persona-avatar";
+        av.textContent = getPersonInitials(p.name);
+        const nm = document.createElement("span");
+        nm.textContent = p.name;
+        li.appendChild(av);
+        li.appendChild(nm);
+        li.addEventListener("click", () => {
+          selectedTemaPersonaId = p.id;
+          if (temaPersonaInput) temaPersonaInput.value = p.name;
+          temaPersonaListbox.hidden = true;
+          if (temaPersonaInput) temaPersonaInput.setAttribute("aria-expanded", "false");
+        });
+        temaPersonaListbox.appendChild(li);
+      });
+    };
+
+    const syncTemaEstadoUI = () => {
+      const isPos = Boolean(temaEstadoPosponer?.checked);
+      if (temaFechaPosposicion) {
+        temaFechaPosposicion.hidden = !isPos;
+        if (!isPos) temaFechaPosposicion.value = "";
+      }
+    };
+
+    if (temaEstadoAceptado && !temaEstadoAceptado.dataset.temaBound) {
+      temaEstadoAceptado.dataset.temaBound = "1";
+      temaEstadoAceptado.addEventListener("change", syncTemaEstadoUI);
+    }
+    if (temaEstadoPosponer && !temaEstadoPosponer.dataset.temaBound) {
+      temaEstadoPosponer.dataset.temaBound = "1";
+      temaEstadoPosponer.addEventListener("change", syncTemaEstadoUI);
+    }
+    if (temaTextoEl && !temaTextoEl.dataset.temaBound) {
+      temaTextoEl.dataset.temaBound = "1";
+      temaTextoEl.addEventListener("input", () => applyCeremonialInputConversion(temaTextoEl));
+      attachCeremonialPasteHandler(temaTextoEl, () => {});
+    }
+    if (temaPersonaToggle && !temaPersonaToggle.dataset.temaBound) {
+      temaPersonaToggle.dataset.temaBound = "1";
+      temaPersonaToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!temaPersonaListbox) return;
+        const open = temaPersonaListbox.hidden;
+        temaPersonaListbox.hidden = !open;
+        if (temaPersonaInput) temaPersonaInput.setAttribute("aria-expanded", String(open));
+        if (open) renderTemaPersonaListbox("");
+      });
+    }
+    if (temaPersonaInput && !temaPersonaInput.dataset.temaBound) {
+      temaPersonaInput.dataset.temaBound = "1";
+      temaPersonaInput.addEventListener("focus", () => {
+        if (temaPersonaListbox) temaPersonaListbox.hidden = false;
+        temaPersonaInput.setAttribute("aria-expanded", "true");
+        renderTemaPersonaListbox("");
+      });
+      temaPersonaInput.addEventListener("input", () => {
+        selectedTemaPersonaId = "";
+        if (temaPersonaListbox) temaPersonaListbox.hidden = false;
+        renderTemaPersonaListbox(temaPersonaInput.value);
+      });
+    }
+    if (temaPersonaWrapper && !temaPersonaWrapper.dataset.temaDocBound) {
+      temaPersonaWrapper.dataset.temaDocBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!temaPersonaListbox || temaPersonaListbox.hidden) return;
+        if (temaPersonaWrapper.contains(e.target)) return;
+        temaPersonaListbox.hidden = true;
+        if (temaPersonaInput) temaPersonaInput.setAttribute("aria-expanded", "false");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && temaPersonaListbox && !temaPersonaListbox.hidden) {
+          temaPersonaListbox.hidden = true;
+          if (temaPersonaInput) temaPersonaInput.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    if (informesAddMenu && !informesAddMenu.dataset.temaMenuBound) {
+      informesAddMenu.dataset.temaMenuBound = "1";
+      informesAddMenu.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-informes-action]");
+        if (!btn || btn.dataset.informesAction !== "lectura-tema") return;
+        if (informesGradoPanel) informesGradoPanel.hidden = true;
+        selectedTemaPersonaId = "";
+        if (temaPersonaInput) temaPersonaInput.value = "";
+        if (temaPersonaListbox) temaPersonaListbox.hidden = true;
+        if (temaActividadEl) temaActividadEl.value = "";
+        if (temaTextoEl) temaTextoEl.value = "";
+        if (temaEstadoAceptado) temaEstadoAceptado.checked = false;
+        if (temaEstadoPosponer) temaEstadoPosponer.checked = false;
+        if (temaFechaPosposicion) { temaFechaPosposicion.value = ""; temaFechaPosposicion.hidden = true; }
+        if (informesTemaPanel) informesTemaPanel.hidden = false;
+        if (temaPersonaInput) setTimeout(() => temaPersonaInput.focus(), 0);
+      });
+    }
+    if (btnCancelTema && !btnCancelTema.dataset.temaBound) {
+      btnCancelTema.dataset.temaBound = "1";
+      btnCancelTema.addEventListener("click", () => {
+        if (informesTemaPanel) informesTemaPanel.hidden = true;
+      });
+    }
+    if (btnSaveTema && !btnSaveTema.dataset.temaBound) {
+      btnSaveTema.dataset.temaBound = "1";
+      btnSaveTema.addEventListener("click", () => {
+        const personaId = String(selectedTemaPersonaId || "").trim();
+        const actividad = String(temaActividadEl?.value || "").trim();
+        const tema = String(temaTextoEl?.value || "").trim();
+        if (!personaId) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
+        if (!actividad) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una actividad." }); return; }
+        if (!tema) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
+        const estado = temaEstadoAceptado?.checked ? "aceptado" : temaEstadoPosponer?.checked ? "posponer" : "";
+        const fechaPosposicion = estado === "posponer" ? String(temaFechaPosposicion?.value || "").trim() : "";
+        if (estado === "posponer" && !fechaPosposicion) {
+          openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
+          return;
+        }
+        const pObj = (state.registered || []).find((p) => p && p.id === personaId);
+        const list = ensureInformesPedidos();
+        list.push({
+          id: `tema-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          tipo: "lectura-tema",
+          personaId,
+          personaNombre: pObj ? pObj.name : "",
+          gradoDestino: "",
+          actividad,
+          tema,
+          estado,
+          fechaPosposicion,
+          orden: list.length + 1,
+        });
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        selectedTemaPersonaId = "";
+        if (temaPersonaInput) temaPersonaInput.value = "";
+        if (temaActividadEl) temaActividadEl.value = "";
+        if (temaTextoEl) temaTextoEl.value = "";
+        if (temaEstadoAceptado) temaEstadoAceptado.checked = false;
+        if (temaEstadoPosponer) temaEstadoPosponer.checked = false;
+        if (temaFechaPosposicion) { temaFechaPosposicion.value = ""; temaFechaPosposicion.hidden = true; }
+        if (informesTemaPanel) informesTemaPanel.hidden = true;
+        renderInformesList();
+        syncInformesSilencioUI();
+      });
+    }
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

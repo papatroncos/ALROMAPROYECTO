@@ -486,6 +486,8 @@ export function loadState() {
           item.gradoDestino === "Compañero" || item.gradoDestino === "Maestro"
             ? item.gradoDestino
             : "",
+        actividad: typeof item.actividad === "string" ? item.actividad : "",
+        tema: typeof item.tema === "string" ? item.tema : "",
         estado:
           item.estado === "aceptado" || item.estado === "posponer"
             ? item.estado
