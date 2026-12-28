@@ -3594,6 +3594,14 @@ export function createUIController(dom) {
             asunto: typeof doc.asunto === "string" ? doc.asunto : "",
           }))
         : [],
+      documentosAutorizaciones: Array.isArray(acta.documentosAutorizaciones)
+        ? acta.documentosAutorizaciones.map((doc, idx) => ({
+            id: doc.id || `autorizacion_${Date.now()}_${idx}`,
+            tipo: typeof doc.tipo === "string" ? doc.tipo : "",
+            referencia: typeof doc.referencia === "string" ? doc.referencia : "",
+            asunto: typeof doc.asunto === "string" ? doc.asunto : "",
+          }))
+        : [],
       despachoDesierto: Boolean(acta.despachoDesierto),
       plancha: {
         sinNumero: Boolean(acta.plancha?.sinNumero),
@@ -7060,7 +7068,10 @@ export function createUIController(dom) {
       const hasNormativa =
         Array.isArray(state.tenida?.documentosNormativa) &&
         state.tenida.documentosNormativa.length > 0;
-      const hasRecords = hasDocuments || hasPlans || hasNormativa;
+      const hasAuth =
+        Array.isArray(state.tenida?.documentosAutorizaciones) &&
+        state.tenida.documentosAutorizaciones.length > 0;
+      const hasRecords = hasDocuments || hasPlans || hasNormativa || hasAuth;
 
       if (hasRecords && state.tenida?.despachoDesierto) {
         state.tenida.despachoDesierto = false;
@@ -7096,6 +7107,16 @@ export function createUIController(dom) {
           panelNorm.hidden = true;
           btnNormToggle.setAttribute("aria-expanded", "false");
           btnNormToggle.textContent = "+ Añadir Documento";
+        }
+      }
+      const btnAuthToggle = document.getElementById("btn-toggle-new-autorizaciones");
+      const panelAuth = document.getElementById("new-autorizaciones-panel");
+      if (btnAuthToggle) {
+        btnAuthToggle.disabled = isDesierto;
+        if (isDesierto && panelAuth) {
+          panelAuth.hidden = true;
+          btnAuthToggle.setAttribute("aria-expanded", "false");
+          btnAuthToggle.textContent = "+ Añadir Documento";
         }
       }
     };
@@ -7628,6 +7649,420 @@ export function createUIController(dom) {
 
     renderNormativaTypesCatalog();
     renderNormativaList();
+
+    // --- Visibilidad de las 3 secciones de documentos (botón de ojo) ---
+    const EYE_OPEN_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+    const EYE_OFF_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+
+    const bindSectionVisibilityToggle = (btnId, cardId, settingsKey) => {
+      const btn = document.getElementById(btnId);
+      const card = document.getElementById(cardId);
+      const sync = () => {
+        const s = ensureDispatchSettings();
+        const visible = s[settingsKey] !== false;
+        if (card) card.hidden = !visible;
+        if (btn) {
+          btn.setAttribute("aria-pressed", String(visible));
+          btn.title = visible ? "Ocultar sección" : "Mostrar sección";
+          btn.innerHTML = visible ? EYE_OPEN_SVG : EYE_OFF_SVG;
+          btn.style.opacity = visible ? "1" : "0.5";
+        }
+      };
+      if (btn && !btn.dataset.visBound) {
+        btn.dataset.visBound = "1";
+        btn.addEventListener("click", () => {
+          const s = ensureDispatchSettings();
+          s[settingsKey] = s[settingsKey] === false;
+          persistAppState();
+          sync();
+        });
+      }
+      sync();
+    };
+
+    bindSectionVisibilityToggle("btn-vis-docs", "docs-glp-card", "documentsVisible");
+    bindSectionVisibilityToggle("btn-vis-normativa", "normativa-card", "normativaVisible");
+    bindSectionVisibilityToggle("btn-vis-autorizaciones", "autorizaciones-card", "autorizacionesVisible");
+
+    // --- Autorizaciones, Ceses y Quites ---
+    const closeAllDispatchTypeMenus = (exceptMenuId = "") => {
+      [
+        ["doc-types-combo-menu", "doc-types-combo-input"],
+        ["normativa-types-combo-menu", "normativa-types-combo-input"],
+        ["autorizaciones-types-combo-menu", "autorizaciones-types-combo-input"],
+      ].forEach(([menuId, inputId]) => {
+        if (menuId === exceptMenuId) return;
+        const m = document.getElementById(menuId);
+        const inp = document.getElementById(inputId);
+        if (m) m.hidden = true;
+        if (inp) inp.setAttribute("aria-expanded", "false");
+      });
+    };
+    if (!document.body.dataset.dispatchMenusGuard) {
+      document.body.dataset.dispatchMenusGuard = "1";
+      document.addEventListener(
+        "click",
+        (e) => {
+          const t = e.target;
+          if (!t || typeof t.closest !== "function") return;
+          if (t.closest("#doc-types-combo-wrapper")) {
+            closeAllDispatchTypeMenus("doc-types-combo-menu");
+          } else if (t.closest("#normativa-types-combo-wrapper")) {
+            closeAllDispatchTypeMenus("normativa-types-combo-menu");
+          } else if (t.closest("#autorizaciones-types-combo-wrapper")) {
+            closeAllDispatchTypeMenus("autorizaciones-types-combo-menu");
+          } else {
+            closeAllDispatchTypeMenus("");
+          }
+        },
+        true
+      );
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeAllDispatchTypeMenus("");
+      });
+    }
+    const DEFAULT_AUTH_TITLE = "Autorizaciones, Ceses y Quites";
+    const DEFAULT_AUTH_TYPES = ["Iniciación", "Adelanto", "Exaltación", "Cese", "Quite"];
+    const authSectionTitleEl = document.getElementById("autorizaciones-section-title");
+    const dispatchAuthTitleInput = document.getElementById("dispatch-autorizaciones-title-input");
+    const btnToggleNewAuth = document.getElementById("btn-toggle-new-autorizaciones");
+    const newAuthPanel = document.getElementById("new-autorizaciones-panel");
+    const authListEl = document.getElementById("documentos-autorizaciones-list");
+    const authTipoEl = document.getElementById("autorizaciones-tipo");
+    const authRefEl = document.getElementById("autorizaciones-referencia");
+    const authAsuntoEl = document.getElementById("autorizaciones-asunto");
+    const btnSaveAuth = document.getElementById("btn-save-autorizaciones");
+    const authTypesCountPill = document.getElementById("autorizaciones-types-count-pill");
+    const authTypesListEl = document.getElementById("autorizaciones-types-list");
+    const authTypesComboWrapper = document.getElementById("autorizaciones-types-combo-wrapper");
+    const authTypesComboInput = document.getElementById("autorizaciones-types-combo-input");
+    const authTypesComboToggle = document.getElementById("autorizaciones-types-combo-toggle");
+    const authTypesComboMenu = document.getElementById("autorizaciones-types-combo-menu");
+
+    const ensureAuthDocs = () => {
+      if (!state.tenida) return [];
+      if (!Array.isArray(state.tenida.documentosAutorizaciones)) {
+        state.tenida.documentosAutorizaciones = [];
+      }
+      return state.tenida.documentosAutorizaciones;
+    };
+
+    const ensureAuthTypes = () => {
+      if (!Array.isArray(state.autorizacionesTypes)) {
+        state.autorizacionesTypes = DEFAULT_AUTH_TYPES.map((name, idx) => ({
+          id: `authtype-${idx}`,
+          name,
+        }));
+      }
+      return state.autorizacionesTypes;
+    };
+
+    const syncAuthTitleUI = () => {
+      const s = ensureDispatchSettings();
+      const title = String(s.autorizacionesTitle || "").trim() || DEFAULT_AUTH_TITLE;
+      if (authSectionTitleEl) authSectionTitleEl.textContent = title;
+      if (dispatchAuthTitleInput && document.activeElement !== dispatchAuthTitleInput) {
+        dispatchAuthTitleInput.value = s.autorizacionesTitle ?? DEFAULT_AUTH_TITLE;
+      }
+    };
+
+    if (dispatchAuthTitleInput && !dispatchAuthTitleInput.dataset.authTitleBound) {
+      dispatchAuthTitleInput.dataset.authTitleBound = "1";
+      const applyAuthTitle = () => {
+        const s = ensureDispatchSettings();
+        s.autorizacionesTitle = dispatchAuthTitleInput.value;
+        persistAppState();
+        syncAuthTitleUI();
+      };
+      dispatchAuthTitleInput.addEventListener("input", () => {
+        applyCeremonialInputConversion(dispatchAuthTitleInput);
+        applyAuthTitle();
+      });
+      attachCeremonialPasteHandler(dispatchAuthTitleInput, applyAuthTitle);
+      dispatchAuthTitleInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCeremonialInputConversion(dispatchAuthTitleInput);
+          if (!dispatchAuthTitleInput.value.trim()) dispatchAuthTitleInput.value = DEFAULT_AUTH_TITLE;
+          applyAuthTitle();
+          dispatchAuthTitleInput.blur();
+        }
+      });
+    }
+    syncAuthTitleUI();
+
+    const syncAuthTypeSelect = () => {
+      const ordered = ensureAuthTypes().map((t) => String(t?.name || "").trim()).filter(Boolean);
+      if (authTipoEl) {
+        const prev = authTipoEl.value;
+        authTipoEl.innerHTML = "";
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = "Selecciona el tipo de documento...";
+        ph.disabled = true;
+        ph.hidden = true;
+        authTipoEl.appendChild(ph);
+        ordered.forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          opt.title = name;
+          authTipoEl.appendChild(opt);
+        });
+        authTipoEl.value = prev && ordered.includes(prev) ? prev : "";
+      }
+      if (authTypesCountPill) {
+        const count = ensureAuthTypes().length;
+        authTypesCountPill.textContent = count === 1 ? "1 registrado" : `${count} registrados`;
+      }
+    };
+
+    const renderAuthTypesCatalog = () => {
+      syncAuthTypeSelect();
+      if (!authTypesListEl) return;
+      const filterKey = normalizeDocTypeKey(authTypesComboInput?.value || "");
+      const all = ensureAuthTypes();
+      const list = filterKey ? all.filter((x) => normalizeDocTypeKey(x.name).includes(filterKey)) : all;
+      authTypesListEl.innerHTML = "";
+      list.forEach((entry) => {
+        const li = document.createElement("li");
+        li.className = "dispatch-doctype-item";
+        li.draggable = true;
+        li.addEventListener("dragstart", (e) => {
+          li.classList.add("is-dragging");
+          if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", entry.id); }
+        });
+        li.addEventListener("dragend", () => {
+          li.classList.remove("is-dragging");
+          authTypesListEl.querySelectorAll(".is-drag-over").forEach((el) => el.classList.remove("is-drag-over"));
+        });
+        li.addEventListener("dragover", (e) => { e.preventDefault(); li.classList.add("is-drag-over"); });
+        li.addEventListener("dragleave", () => li.classList.remove("is-drag-over"));
+        li.addEventListener("drop", (e) => {
+          e.preventDefault(); e.stopPropagation(); li.classList.remove("is-drag-over");
+          const draggedId = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+          if (!draggedId || draggedId === entry.id) return;
+          const arr = ensureAuthTypes();
+          const fromIdx = arr.findIndex((x) => x.id === draggedId);
+          const toIdx = arr.findIndex((x) => x.id === entry.id);
+          if (fromIdx === -1 || toIdx === -1) return;
+          const [moved] = arr.splice(fromIdx, 1);
+          arr.splice(toIdx, 0, moved);
+          persistAppState();
+          renderAuthTypesCatalog();
+        });
+        const handle = document.createElement("span");
+        handle.className = "dispatch-doctype-drag-handle";
+        handle.textContent = "⋮⋮";
+        li.appendChild(handle);
+        const span = document.createElement("span");
+        span.className = "dispatch-doctype-name";
+        span.textContent = entry.name;
+        span.style.cursor = "pointer";
+        span.addEventListener("click", () => {
+          if (authTypesComboInput) authTypesComboInput.value = entry.name;
+          if (authTypesComboMenu) authTypesComboMenu.hidden = true;
+        });
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "icon-btn icon-btn-sm delete-btn";
+        delBtn.appendChild(createSvgIcon("trash"));
+        delBtn.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          openConfirmDialog({
+            title: "¿Eliminar tipo?",
+            message: `Se eliminará “${entry.name}” del catálogo.`,
+            confirmLabel: "Eliminar",
+            confirmVariant: "danger",
+            onConfirm: () => {
+              state.autorizacionesTypes = ensureAuthTypes().filter((x) => x.id !== entry.id);
+              persistAppState();
+              renderAuthTypesCatalog();
+            },
+          });
+        });
+        const actions = document.createElement("div");
+        actions.className = "dispatch-doctype-actions";
+        actions.appendChild(delBtn);
+        li.appendChild(span);
+        li.appendChild(actions);
+        authTypesListEl.appendChild(li);
+      });
+    };
+
+    if (authTypesComboToggle && !authTypesComboToggle.dataset.authComboBound) {
+      authTypesComboToggle.dataset.authComboBound = "1";
+      authTypesComboToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!authTypesComboMenu) return;
+        const open = authTypesComboMenu.hidden;
+        authTypesComboMenu.hidden = !open;
+        if (open) renderAuthTypesCatalog();
+      });
+    }
+    if (authTypesComboInput && !authTypesComboInput.dataset.authComboBound) {
+      authTypesComboInput.dataset.authComboBound = "1";
+      authTypesComboInput.addEventListener("focus", () => {
+        if (authTypesComboMenu) authTypesComboMenu.hidden = false;
+        renderAuthTypesCatalog();
+      });
+      authTypesComboInput.addEventListener("input", () => {
+        applyCeremonialInputConversion(authTypesComboInput);
+        if (authTypesComboMenu) authTypesComboMenu.hidden = false;
+        renderAuthTypesCatalog();
+      });
+      authTypesComboInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCeremonialInputConversion(authTypesComboInput);
+          const raw = authTypesComboInput.value.replace(/\s+/g, " ").trim();
+          if (!raw) return;
+          const key = normalizeDocTypeKey(raw);
+          const existing = ensureAuthTypes().find((x) => normalizeDocTypeKey(x.name) === key);
+          if (existing) {
+            authTypesComboInput.value = existing.name;
+          } else {
+            ensureAuthTypes().push({ id: `authtype-${Date.now()}`, name: raw });
+            persistAppState();
+            renderAuthTypesCatalog();
+          }
+          if (authTypesComboMenu) authTypesComboMenu.hidden = true;
+        }
+      });
+    }
+    if (authTypesComboWrapper && !authTypesComboWrapper.dataset.authDocClickBound) {
+      authTypesComboWrapper.dataset.authDocClickBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!authTypesComboMenu || authTypesComboMenu.hidden) return;
+        if (authTypesComboWrapper.contains(e.target)) return;
+        authTypesComboMenu.hidden = true;
+      });
+    }
+
+    const renderAuthList = () => {
+      if (!authListEl) return;
+      const list = ensureAuthDocs();
+      authListEl.hidden = list.length === 0;
+      authListEl.innerHTML = "";
+      list.forEach((doc) => {
+        const headerLabel = `${doc.tipo || "Documento"} — ${doc.referencia || "S/N"}`;
+        const item = document.createElement("div");
+        item.className = "plancha-accordion-item";
+        const headerRow = document.createElement("div");
+        headerRow.className = "plancha-accordion-header-row";
+        const headerBtn = document.createElement("button");
+        headerBtn.type = "button";
+        headerBtn.className = "plancha-accordion-header";
+        headerBtn.setAttribute("aria-expanded", "false");
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "plancha-accordion-title";
+        titleSpan.textContent = headerLabel;
+        headerBtn.appendChild(titleSpan);
+        const body = document.createElement("div");
+        body.className = "plancha-accordion-body";
+        body.hidden = true;
+        const toggleRead = () => {
+          const open = body.hidden;
+          body.hidden = !open;
+          headerBtn.setAttribute("aria-expanded", String(open));
+        };
+        headerBtn.addEventListener("click", toggleRead);
+        headerRow.appendChild(headerBtn);
+        const controls = document.createElement("div");
+        controls.className = "plancha-header-controls";
+        const chevBtn = document.createElement("button");
+        chevBtn.type = "button";
+        chevBtn.className = "icon-btn icon-btn-sm";
+        chevBtn.appendChild(createChevronSvg());
+        chevBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleRead(); });
+        controls.appendChild(chevBtn);
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "plancha-delete-btn";
+        delBtn.appendChild(createSvgIcon("trash"));
+        delBtn.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          openConfirmDialog({
+            title: "¿Eliminar documento?",
+            message: `Se eliminará “${headerLabel}”.`,
+            confirmLabel: "Eliminar",
+            confirmVariant: "danger",
+            onConfirm: () => {
+              state.tenida.documentosAutorizaciones = ensureAuthDocs().filter((x) => x.id !== doc.id);
+              isCurrentTenidaDirty = true;
+              persistAppState();
+              renderAuthList();
+              syncDespachoDesiertoUI();
+            },
+          });
+        });
+        controls.appendChild(delBtn);
+        headerRow.appendChild(controls);
+        const readView = document.createElement("div");
+        readView.className = "plancha-readonly-view";
+        [["Tipo:", doc.tipo || "—"], ["Número o referencia:", doc.referencia || "—"], ["Asunto:", doc.asunto || "—"]].forEach(([l, v]) => {
+          const div = document.createElement("div");
+          div.className = "plancha-readonly-line";
+          const st = document.createElement("strong");
+          st.className = "plancha-readonly-label";
+          st.textContent = l;
+          const sp = document.createElement("span");
+          sp.textContent = v;
+          div.appendChild(st); div.appendChild(document.createTextNode(" ")); div.appendChild(sp);
+          readView.appendChild(div);
+        });
+        body.appendChild(readView);
+        item.appendChild(headerRow);
+        item.appendChild(body);
+        authListEl.appendChild(item);
+      });
+    };
+
+    if (btnToggleNewAuth && !btnToggleNewAuth.dataset.authBound) {
+      btnToggleNewAuth.dataset.authBound = "1";
+      btnToggleNewAuth.addEventListener("click", () => {
+        if (!newAuthPanel) return;
+        const open = newAuthPanel.hidden;
+        newAuthPanel.hidden = !open;
+        btnToggleNewAuth.setAttribute("aria-expanded", String(open));
+        btnToggleNewAuth.textContent = open ? "− Cancelar" : "+ Añadir Documento";
+        if (open && authTipoEl) setTimeout(() => authTipoEl.focus(), 0);
+      });
+    }
+    if (authRefEl && !authRefEl.dataset.authBound) {
+      authRefEl.dataset.authBound = "1";
+      authRefEl.addEventListener("input", () => applyCeremonialInputConversion(authRefEl));
+      attachCeremonialPasteHandler(authRefEl, () => {});
+    }
+    if (authAsuntoEl && !authAsuntoEl.dataset.authBound) {
+      authAsuntoEl.dataset.authBound = "1";
+      authAsuntoEl.addEventListener("input", () => applyCeremonialInputConversion(authAsuntoEl));
+      attachCeremonialPasteHandler(authAsuntoEl, () => {});
+    }
+    if (btnSaveAuth && !btnSaveAuth.dataset.authBound) {
+      btnSaveAuth.dataset.authBound = "1";
+      btnSaveAuth.addEventListener("click", () => {
+        const tipo = String(authTipoEl?.value || "").trim();
+        const referencia = String(authRefEl?.value || "").trim();
+        const asunto = String(authAsuntoEl?.value || "").trim();
+        if (!tipo) { openAlertDialog({ title: "Documento incompleto", message: "Selecciona el tipo de documento." }); return; }
+        if (!referencia) { openAlertDialog({ title: "Documento incompleto", message: "Ingresa el número o referencia." }); return; }
+        if (!asunto) { openAlertDialog({ title: "Documento incompleto", message: "Ingresa el título, asunto o descripción." }); return; }
+        ensureAuthDocs().push({ id: `autorizacion-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, tipo, referencia, asunto });
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        if (authTipoEl) authTipoEl.value = "";
+        if (authRefEl) authRefEl.value = "";
+        if (authAsuntoEl) authAsuntoEl.value = "";
+        if (newAuthPanel) newAuthPanel.hidden = true;
+        if (btnToggleNewAuth) { btnToggleNewAuth.setAttribute("aria-expanded", "false"); btnToggleNewAuth.textContent = "+ Añadir Documento"; }
+        renderAuthList();
+        syncDespachoDesiertoUI();
+      });
+    }
+
+    renderAuthTypesCatalog();
+    renderAuthList();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

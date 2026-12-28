@@ -376,7 +376,7 @@ export function buildWordDocument(docx, snapshot, buffers) {
       )
     : [];
 
-  if (documentosGlpList.length > 0) {
+  if (documentosGlpList.length > 0 && snapshot?.dispatchSettings?.documentsVisible !== false) {
     const docsTitle =
       String(snapshot?.dispatchSettings?.documentsTitle || "").trim() ||
       "DECRETOS Y RESOLUCIONES DE GLP";
@@ -443,7 +443,7 @@ export function buildWordDocument(docx, snapshot, buffers) {
       )
     : [];
 
-  if (normativaList.length > 0) {
+  if (normativaList.length > 0 && snapshot?.dispatchSettings?.normativaVisible !== false) {
     const normTitle =
       String(snapshot?.dispatchSettings?.normativaTitle || "").trim() ||
       "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴";
@@ -462,6 +462,76 @@ export function buildWordDocument(docx, snapshot, buffers) {
       })
     );
     normativaList.forEach((doc) => {
+      const headerParts = [doc.tipo, doc.referencia].filter(Boolean).join(" — ");
+      if (headerParts) {
+        children.push(
+          new Paragraph({
+            indent: { left: 240 },
+            spacing: { before: 40, after: 10 },
+            children: [
+              new TextRun({
+                text: headerParts,
+                bold: true,
+                size: 22,
+                font: fontName,
+              }),
+            ],
+          })
+        );
+      }
+      if (doc.asunto) {
+        children.push(
+          new Paragraph({
+            indent: { left: 240 },
+            spacing: { before: 0, after: 60 },
+            children: [
+              new TextRun({
+                text: "Asunto: ",
+                bold: true,
+                size: 22,
+                font: fontName,
+              }),
+              new TextRun({
+                text: String(doc.asunto),
+                size: 22,
+                font: fontName,
+              }),
+            ],
+          })
+        );
+      }
+    });
+  }
+
+  // --- AUTORIZACIONES, CESES Y QUITES ---
+  const autorizacionesList = Array.isArray(snapshot?.documentosAutorizaciones)
+    ? snapshot.documentosAutorizaciones.filter(
+        (doc) => doc && (doc.tipo || doc.referencia || doc.asunto)
+      )
+    : [];
+
+  if (
+    autorizacionesList.length > 0 &&
+    snapshot?.dispatchSettings?.autorizacionesVisible !== false
+  ) {
+    const authTitle =
+      String(snapshot?.dispatchSettings?.autorizacionesTitle || "").trim() ||
+      "Autorizaciones, Ceses y Quites";
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 60 },
+        children: [
+          new TextRun({
+            text: `${authTitle}:`,
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+    autorizacionesList.forEach((doc) => {
       const headerParts = [doc.tipo, doc.referencia].filter(Boolean).join(" — ");
       if (headerParts) {
         children.push(

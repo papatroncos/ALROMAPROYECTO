@@ -311,7 +311,7 @@
             <span>Desierto</span>
           </label>
         </div>
-        <div class="despacho-inner-card decretos-glp-card">
+        <div id="docs-glp-card" class="despacho-inner-card decretos-glp-card">
           <div class="dispatch-header">
             <h4 class="sub-title" id="docs-glp-section-title" style="margin: 0;">DECRETOS Y RESOLUCIONES DE GLP</h4>
             <button
@@ -366,7 +366,7 @@
 
           <div id="documentos-glp-list" class="planchas-accordion-list" hidden></div>
         </div>
-        <div class="despacho-inner-card decretos-glp-card">
+        <div id="normativa-card" class="despacho-inner-card decretos-glp-card">
           <div class="dispatch-header">
             <h4 class="sub-title" id="normativa-section-title" style="margin: 0;">Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴</h4>
             <button
@@ -425,6 +425,64 @@
           </div>
 
           <div id="documentos-normativa-list" class="planchas-accordion-list" hidden></div>
+        </div>
+        <div id="autorizaciones-card" class="despacho-inner-card decretos-glp-card">
+          <div class="dispatch-header">
+            <h4 class="sub-title" id="autorizaciones-section-title" style="margin: 0;">Autorizaciones, Ceses y Quites</h4>
+            <button
+              type="button"
+              id="btn-toggle-new-autorizaciones"
+              class="btn-new-plancha-toggle"
+              aria-expanded="false"
+              aria-controls="new-autorizaciones-panel"
+            >
+              + Añadir Documento
+            </button>
+          </div>
+
+          <div id="new-autorizaciones-panel" class="new-plancha-panel" hidden>
+            <div class="doc-glp-form-row">
+              <select
+                id="autorizaciones-tipo"
+                class="combo-input doc-glp-tipo-select"
+                aria-label="Tipo de autorización, cese o quite"
+              >
+                <option value="" disabled selected hidden>Selecciona el tipo de documento...</option>
+                <option value="Iniciación">Iniciación</option>
+                <option value="Adelanto">Adelanto</option>
+                <option value="Exaltación">Exaltación</option>
+                <option value="Cese">Cese</option>
+                <option value="Quite">Quite</option>
+              </select>
+              <input
+                type="text"
+                id="autorizaciones-referencia"
+                class="combo-input doc-glp-ref-input"
+                autocomplete="off"
+                placeholder="Número o referencia"
+                aria-label="Número o referencia"
+              />
+              <input
+                type="text"
+                id="autorizaciones-asunto"
+                class="combo-input doc-glp-asunto-input"
+                autocomplete="off"
+                placeholder="Título, asunto o descripción"
+                aria-label="Título, asunto o descripción"
+              />
+              <button
+                type="button"
+                id="btn-save-autorizaciones"
+                class="btn-save-plancha btn-save-plancha-labeled"
+                aria-label="Guardar documento"
+                title="Guardar documento"
+              >
+                Guardar documento
+              </button>
+            </div>
+          </div>
+
+          <div id="documentos-autorizaciones-list" class="planchas-accordion-list" hidden></div>
         </div>
         <div class="despacho-inner-card">
           <div class="dispatch-header">
@@ -661,6 +719,7 @@
                 </div>
               </div>
               <span id="doc-types-count-pill" class="counter-pill dispatch-doctypes-counter">2 registrados</span>
+              <button type="button" id="btn-vis-docs" class="icon-btn icon-btn-sm" title="Mostrar u ocultar sección" aria-label="Mostrar u ocultar Decretos y Resoluciones" aria-pressed="true"></button>
             </div>
           </div>
 
@@ -703,6 +762,50 @@
                 </div>
               </div>
               <span id="normativa-types-count-pill" class="counter-pill dispatch-doctypes-counter">7 registrados</span>
+              <button type="button" id="btn-vis-normativa" class="icon-btn icon-btn-sm" title="Mostrar u ocultar sección" aria-label="Mostrar u ocultar Normativa" aria-pressed="true"></button>
+            </div>
+          </div>
+
+          <div class="sack-config-field">
+            <input
+              type="text"
+              id="dispatch-autorizaciones-title-input"
+              class="combo-input"
+              autocomplete="off"
+              aria-label="Título de Autorizaciones, Ceses y Quites"
+              value="Autorizaciones, Ceses y Quites"
+            />
+          </div>
+
+          <div class="dispatch-doctypes-center">
+            <div class="dispatch-doctypes-combo-row">
+              <div class="dispatch-doctypes-combo combo-wrapper" id="autorizaciones-types-combo-wrapper">
+                <input
+                  type="text"
+                  id="autorizaciones-types-combo-input"
+                  class="combo-input"
+                  role="combobox"
+                  autocomplete="off"
+                  aria-expanded="false"
+                  aria-autocomplete="list"
+                  aria-controls="autorizaciones-types-combo-menu"
+                  aria-label="Tipos de autorizaciones, ceses y quites"
+                  placeholder="Selecciona un tipo de documento..."
+                />
+                <button
+                  type="button"
+                  id="autorizaciones-types-combo-toggle"
+                  class="combo-toggle"
+                  aria-label="Abrir lista de tipos de autorizaciones"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="autorizaciones-types-combo-menu" class="dispatch-doctypes-menu" hidden>
+                  <ul id="autorizaciones-types-list" class="dispatch-doctypes-list" role="listbox"></ul>
+                </div>
+              </div>
+              <span id="autorizaciones-types-count-pill" class="counter-pill dispatch-doctypes-counter">5 registrados</span>
+              <button type="button" id="btn-vis-autorizaciones" class="icon-btn icon-btn-sm" title="Mostrar u ocultar sección" aria-label="Mostrar u ocultar Autorizaciones" aria-pressed="true"></button>
             </div>
           </div>
 

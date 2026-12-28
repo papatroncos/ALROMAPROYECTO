@@ -46,6 +46,7 @@ export function saveState() {
         dispatchSettings: state.dispatchSettings,
         documentTypes: state.documentTypes,
         normativaTypes: state.normativaTypes,
+        autorizacionesTypes: state.autorizacionesTypes,
       })
     );
   } catch (err) {
@@ -449,6 +450,22 @@ export function loadState() {
     });
     state.tenida.documentosGlp = keptGlp;
 
+    const rawDocsAutorizaciones =
+      parsed.tenida && typeof parsed.tenida === "object" && Array.isArray(parsed.tenida.documentosAutorizaciones)
+        ? parsed.tenida.documentosAutorizaciones
+        : [];
+    state.tenida.documentosAutorizaciones = rawDocsAutorizaciones
+      .filter((item) => item && typeof item === "object")
+      .map((item, idx) => ({
+        id:
+          typeof item.id === "string" && item.id.trim()
+            ? item.id.trim()
+            : `autorizacion-${createId()}-${idx}`,
+        tipo: typeof item.tipo === "string" ? item.tipo : "",
+        referencia: typeof item.referencia === "string" ? item.referencia : "",
+        asunto: typeof item.asunto === "string" ? item.asunto : "",
+      }));
+
     state.tenida.despachoDesierto = Boolean(parsed.tenida?.despachoDesierto);
 
     state.dispatchSettings =
@@ -462,15 +479,26 @@ export function loadState() {
               typeof parsed.dispatchSettings.normativaTitle === "string"
                 ? parsed.dispatchSettings.normativaTitle
                 : "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+            autorizacionesTitle:
+              typeof parsed.dispatchSettings.autorizacionesTitle === "string"
+                ? parsed.dispatchSettings.autorizacionesTitle
+                : "Autorizaciones, Ceses y Quites",
             plansTitle:
               typeof parsed.dispatchSettings.plansTitle === "string"
                 ? parsed.dispatchSettings.plansTitle
                 : "PLANCHAS",
+            documentsVisible: parsed.dispatchSettings.documentsVisible !== false,
+            normativaVisible: parsed.dispatchSettings.normativaVisible !== false,
+            autorizacionesVisible: parsed.dispatchSettings.autorizacionesVisible !== false,
           }
         : {
             documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
             normativaTitle: "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+            autorizacionesTitle: "Autorizaciones, Ceses y Quites",
             plansTitle: "PLANCHAS",
+            documentsVisible: true,
+            normativaVisible: true,
+            autorizacionesVisible: true,
           };
 
     if (Array.isArray(parsed.documentTypes)) {
@@ -494,6 +522,18 @@ export function loadState() {
             typeof item.id === "string" && item.id.trim()
               ? item.id.trim()
               : `normtype-${idx}`,
+          name: item.name.trim(),
+        }));
+    }
+
+    if (Array.isArray(parsed.autorizacionesTypes)) {
+      state.autorizacionesTypes = parsed.autorizacionesTypes
+        .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+        .map((item, idx) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim()
+              : `authtype-${idx}`,
           name: item.name.trim(),
         }));
     }

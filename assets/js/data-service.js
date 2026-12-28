@@ -595,6 +595,15 @@ export function buildCurrentTenidaSnapshot() {
       referencia: doc.referencia || "",
       asunto: doc.asunto || "",
     })),
+    documentosAutorizaciones: (Array.isArray(state.tenida.documentosAutorizaciones)
+      ? state.tenida.documentosAutorizaciones
+      : []
+    ).map((doc) => ({
+      id: doc.id,
+      tipo: doc.tipo || "",
+      referencia: doc.referencia || "",
+      asunto: doc.asunto || "",
+    })),
     despachoDesierto: Boolean(state.tenida?.despachoDesierto),
     plancha: (() => {
       const pl = state.tenida.plancha || createDefaultPlancha();
@@ -649,12 +658,21 @@ export function buildCurrentTenidaSnapshot() {
           normativaTitle:
             state.dispatchSettings.normativaTitle ||
             "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+          autorizacionesTitle:
+            state.dispatchSettings.autorizacionesTitle || "Autorizaciones, Ceses y Quites",
           plansTitle: state.dispatchSettings.plansTitle || "PLANCHAS",
+          documentsVisible: state.dispatchSettings.documentsVisible !== false,
+          normativaVisible: state.dispatchSettings.normativaVisible !== false,
+          autorizacionesVisible: state.dispatchSettings.autorizacionesVisible !== false,
         }
       : {
           documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
           normativaTitle: "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+          autorizacionesTitle: "Autorizaciones, Ceses y Quites",
           plansTitle: "PLANCHAS",
+          documentsVisible: true,
+          normativaVisible: true,
+          autorizacionesVisible: true,
         },
     trazadosAnteriores: (state.trazadosAnteriores || []).map((item) => ({
       id: item.id,

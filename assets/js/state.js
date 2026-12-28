@@ -38,6 +38,7 @@ export function createDefaultTenida() {
     decretosGlp: createDefaultDecretosGlp(),
     documentosGlp: [],
     documentosNormativa: [],
+    documentosAutorizaciones: [],
     despachoDesierto: false,
     plancha: createDefaultPlancha(),
     planchas: [],
@@ -149,17 +150,44 @@ export function replaceState(nextState) {
   state.historialTenidas = nextState.historialTenidas ?? [];
   state.dispatchSettings =
     nextState.dispatchSettings && typeof nextState.dispatchSettings === "object"
-      ? { ...nextState.dispatchSettings }
+      ? {
+          documentsTitle:
+            typeof nextState.dispatchSettings.documentsTitle === "string"
+              ? nextState.dispatchSettings.documentsTitle
+              : "DECRETOS Y RESOLUCIONES DE GLP",
+          normativaTitle:
+            typeof nextState.dispatchSettings.normativaTitle === "string"
+              ? nextState.dispatchSettings.normativaTitle
+              : "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+          autorizacionesTitle:
+            typeof nextState.dispatchSettings.autorizacionesTitle === "string"
+              ? nextState.dispatchSettings.autorizacionesTitle
+              : "Autorizaciones, Ceses y Quites",
+          plansTitle:
+            typeof nextState.dispatchSettings.plansTitle === "string"
+              ? nextState.dispatchSettings.plansTitle
+              : "PLANCHAS",
+          documentsVisible: nextState.dispatchSettings.documentsVisible !== false,
+          normativaVisible: nextState.dispatchSettings.normativaVisible !== false,
+          autorizacionesVisible: nextState.dispatchSettings.autorizacionesVisible !== false,
+        }
       : {
           documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
           normativaTitle: "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+          autorizacionesTitle: "Autorizaciones, Ceses y Quites",
           plansTitle: "PLANCHAS",
+          documentsVisible: true,
+          normativaVisible: true,
+          autorizacionesVisible: true,
         };
   state.documentTypes = Array.isArray(nextState.documentTypes)
     ? nextState.documentTypes
     : undefined;
   state.normativaTypes = Array.isArray(nextState.normativaTypes)
     ? nextState.normativaTypes
+    : undefined;
+  state.autorizacionesTypes = Array.isArray(nextState.autorizacionesTypes)
+    ? nextState.autorizacionesTypes
     : undefined;
 }
 
