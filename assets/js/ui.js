@@ -3586,6 +3586,15 @@ export function createUIController(dom) {
             asunto: typeof doc.asunto === "string" ? doc.asunto : "",
           }))
         : [],
+      documentosNormativa: Array.isArray(acta.documentosNormativa)
+        ? acta.documentosNormativa.map((doc, idx) => ({
+            id: doc.id || `normativa_${Date.now()}_${idx}`,
+            tipo: typeof doc.tipo === "string" ? doc.tipo : "",
+            referencia: typeof doc.referencia === "string" ? doc.referencia : "",
+            asunto: typeof doc.asunto === "string" ? doc.asunto : "",
+          }))
+        : [],
+      despachoDesierto: Boolean(acta.despachoDesierto),
       plancha: {
         sinNumero: Boolean(acta.plancha?.sinNumero),
         numero: acta.plancha?.sinNumero ? "" : acta.plancha?.numero || "",
@@ -5877,12 +5886,16 @@ export function createUIController(dom) {
             {
               const toggleEl = document.getElementById("toggle-despacho-desierto");
               const btnDoc = document.getElementById("btn-toggle-new-doc-glp");
+              const btnNorm = document.getElementById("btn-toggle-new-normativa");
               const btnPlan = document.getElementById("btn-toggle-new-plancha");
               const hasDocs =
                 Array.isArray(state.tenida?.documentosGlp) && state.tenida.documentosGlp.length > 0;
+              const hasNorm =
+                Array.isArray(state.tenida?.documentosNormativa) &&
+                state.tenida.documentosNormativa.length > 0;
               const hasPlans =
                 Array.isArray(state.tenida?.planchas) && state.tenida.planchas.length > 0;
-              const hasDispatchRecords = hasDocs || hasPlans;
+              const hasDispatchRecords = hasDocs || hasNorm || hasPlans;
               if (hasDispatchRecords && state.tenida?.despachoDesierto) {
                 state.tenida.despachoDesierto = false;
                 persistAppState();
@@ -5895,6 +5908,7 @@ export function createUIController(dom) {
                 if (lbl) lbl.classList.toggle("is-disabled", hasDispatchRecords);
               }
               if (btnDoc) btnDoc.disabled = isDesierto;
+              if (btnNorm) btnNorm.disabled = isDesierto;
               if (btnPlan) btnPlan.disabled = isDesierto;
             }
           },
@@ -6115,12 +6129,16 @@ export function createUIController(dom) {
         {
           const toggleEl = document.getElementById("toggle-despacho-desierto");
           const btnDoc = document.getElementById("btn-toggle-new-doc-glp");
+          const btnNorm = document.getElementById("btn-toggle-new-normativa");
           const btnPlan = document.getElementById("btn-toggle-new-plancha");
           const hasDocs =
             Array.isArray(state.tenida?.documentosGlp) && state.tenida.documentosGlp.length > 0;
+          const hasNorm =
+            Array.isArray(state.tenida?.documentosNormativa) &&
+            state.tenida.documentosNormativa.length > 0;
           const hasPlans =
             Array.isArray(state.tenida?.planchas) && state.tenida.planchas.length > 0;
-          const hasDispatchRecords = hasDocs || hasPlans;
+          const hasDispatchRecords = hasDocs || hasNorm || hasPlans;
           if (hasDispatchRecords && state.tenida?.despachoDesierto) {
             state.tenida.despachoDesierto = false;
             persistAppState();
@@ -6133,6 +6151,7 @@ export function createUIController(dom) {
             if (lbl) lbl.classList.toggle("is-disabled", hasDispatchRecords);
           }
           if (btnDoc) btnDoc.disabled = isDesierto;
+          if (btnNorm) btnNorm.disabled = isDesierto;
           if (btnPlan) btnPlan.disabled = isDesierto;
         }
       } finally {
@@ -6709,19 +6728,7 @@ export function createUIController(dom) {
       return state.documentTypes;
     };
 
-    const sortDocTypesFixedOrder = (items) => {
-      const orderMap = new Map(
-        DEFAULT_GLP_DOC_TYPES.map((name, idx) => [normalizeDocTypeKey(name), idx])
-      );
-      return items.slice().sort((a, b) => {
-        const keyA = normalizeDocTypeKey(typeof a === "string" ? a : a?.name);
-        const keyB = normalizeDocTypeKey(typeof b === "string" ? b : b?.name);
-        const idxA = orderMap.has(keyA) ? orderMap.get(keyA) : Number.MAX_SAFE_INTEGER;
-        const idxB = orderMap.has(keyB) ? orderMap.get(keyB) : Number.MAX_SAFE_INTEGER;
-        if (idxA !== idxB) return idxA - idxB;
-        return 0;
-      });
-    };
+    const sortDocTypesFixedOrder = (items) => items.slice();
 
     const syncDocumentTypeNames = () => {
       const ordered = sortDocTypesFixedOrder(ensureDocumentTypes())
@@ -6887,6 +6894,50 @@ export function createUIController(dom) {
           li.appendChild(actions);
           setTimeout(() => inp.focus(), 0);
         } else {
+          li.draggable = true;
+          li.dataset.entryId = entry.id;
+          li.addEventListener("dragstart", (e) => {
+            li.classList.add("is-dragging");
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", entry.id);
+            }
+          });
+          li.addEventListener("dragend", () => {
+            li.classList.remove("is-dragging");
+            docTypesList.querySelectorAll(".is-drag-over").forEach((el) => el.classList.remove("is-drag-over"));
+          });
+          li.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+            li.classList.add("is-drag-over");
+          });
+          li.addEventListener("dragleave", () => {
+            li.classList.remove("is-drag-over");
+          });
+          li.addEventListener("drop", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            li.classList.remove("is-drag-over");
+            const draggedId = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+            if (!draggedId || draggedId === entry.id) return;
+            const arr = ensureDocumentTypes();
+            const fromIdx = arr.findIndex((x) => x.id === draggedId);
+            const toIdx = arr.findIndex((x) => x.id === entry.id);
+            if (fromIdx === -1 || toIdx === -1) return;
+            const [moved] = arr.splice(fromIdx, 1);
+            arr.splice(toIdx, 0, moved);
+            persistAppState();
+            renderDocTypesCatalog();
+          });
+
+          const dragHandle = document.createElement("span");
+          dragHandle.className = "dispatch-doctype-drag-handle";
+          dragHandle.textContent = "⋮⋮";
+          dragHandle.title = "Arrastrar para reordenar";
+          dragHandle.setAttribute("aria-hidden", "true");
+          li.appendChild(dragHandle);
+
           const span = document.createElement("span");
           span.className = "dispatch-doctype-name";
           span.textContent = entry.name;
@@ -7105,19 +7156,7 @@ export function createUIController(dom) {
       return state.normativaTypes;
     };
 
-    const sortNormTypesFixedOrder = (items) => {
-      const orderMap = new Map(
-        DEFAULT_NORMATIVA_TYPES.map((name, idx) => [normalizeDocTypeKey(name), idx])
-      );
-      return items.slice().sort((a, b) => {
-        const keyA = normalizeDocTypeKey(typeof a === "string" ? a : a?.name);
-        const keyB = normalizeDocTypeKey(typeof b === "string" ? b : b?.name);
-        const idxA = orderMap.has(keyA) ? orderMap.get(keyA) : Number.MAX_SAFE_INTEGER;
-        const idxB = orderMap.has(keyB) ? orderMap.get(keyB) : Number.MAX_SAFE_INTEGER;
-        if (idxA !== idxB) return idxA - idxB;
-        return 0;
-      });
-    };
+    const sortNormTypesFixedOrder = (items) => items.slice();
 
     const syncNormativaTitleUI = () => {
       const s = ensureDispatchSettings();
@@ -7185,6 +7224,8 @@ export function createUIController(dom) {
       }
     };
 
+    let editingNormTypeId = null;
+
     const renderNormativaTypesCatalog = () => {
       syncNormativaTypeSelect();
       if (!normTypesListEl) return;
@@ -7197,42 +7238,175 @@ export function createUIController(dom) {
       list.forEach((entry) => {
         const li = document.createElement("li");
         li.className = "dispatch-doctype-item";
-        const span = document.createElement("span");
-        span.className = "dispatch-doctype-name";
-        span.textContent = entry.name;
-        span.title = entry.name;
-        span.style.cursor = "pointer";
-        span.addEventListener("click", () => {
-          if (normTypesComboInput) normTypesComboInput.value = entry.name;
-          if (normTypesComboMenu) normTypesComboMenu.hidden = true;
-          if (normTypesComboInput) normTypesComboInput.setAttribute("aria-expanded", "false");
-        });
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "icon-btn icon-btn-sm delete-btn";
-        delBtn.title = "Eliminar tipo";
-        delBtn.setAttribute("aria-label", `Eliminar ${entry.name}`);
-        delBtn.appendChild(createSvgIcon("trash"));
-        delBtn.addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openConfirmDialog({
-            title: "¿Eliminar tipo de normativa?",
-            message: `Se eliminará “${entry.name}” del catálogo.`,
-            confirmLabel: "Eliminar",
-            confirmVariant: "danger",
-            onConfirm: () => {
-              state.normativaTypes = ensureNormativaTypes().filter((x) => x.id !== entry.id);
-              persistAppState();
-              renderNormativaTypesCatalog();
-            },
+
+        if (editingNormTypeId === entry.id) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "combo-input";
+          inp.value = entry.name || "";
+          inp.style.flex = "1 1 auto";
+          inp.style.minWidth = "0";
+          inp.addEventListener("input", () => applyCeremonialInputConversion(inp));
+          attachCeremonialPasteHandler(inp, () => {});
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveBtn.title = "Guardar";
+          saveBtn.setAttribute("aria-label", "Guardar tipo de normativa");
+          saveBtn.appendChild(createSvgIcon("check"));
+          saveBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const next = inp.value.trim();
+            if (!next) {
+              openAlertDialog({ title: "Nombre vacío", message: "Ingresa un nombre válido." });
+              return;
+            }
+            const nextKey = normalizeDocTypeKey(next);
+            const dup = ensureNormativaTypes().some(
+              (x) => x.id !== entry.id && normalizeDocTypeKey(x.name) === nextKey
+            );
+            if (dup) {
+              openAlertDialog({ title: "Tipo duplicado", message: "Ya existe un tipo de normativa con ese nombre." });
+              return;
+            }
+            entry.name = next;
+            editingNormTypeId = null;
+            persistAppState();
+            renderNormativaTypesCatalog();
           });
-        });
-        const actions = document.createElement("div");
-        actions.className = "dispatch-doctype-actions";
-        actions.appendChild(delBtn);
-        li.appendChild(span);
-        li.appendChild(actions);
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelBtn.title = "Cancelar";
+          cancelBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelBtn.appendChild(createSvgIcon("close"));
+          cancelBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            editingNormTypeId = null;
+            renderNormativaTypesCatalog();
+          });
+
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              saveBtn.click();
+            } else if (e.key === "Escape") {
+              cancelBtn.click();
+            }
+          });
+
+          const actions = document.createElement("div");
+          actions.className = "dispatch-doctype-actions";
+          actions.appendChild(saveBtn);
+          actions.appendChild(cancelBtn);
+          li.appendChild(inp);
+          li.appendChild(actions);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          li.draggable = true;
+          li.dataset.entryId = entry.id;
+          li.addEventListener("dragstart", (e) => {
+            li.classList.add("is-dragging");
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", entry.id);
+            }
+          });
+          li.addEventListener("dragend", () => {
+            li.classList.remove("is-dragging");
+            normTypesListEl.querySelectorAll(".is-drag-over").forEach((el) => el.classList.remove("is-drag-over"));
+          });
+          li.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+            li.classList.add("is-drag-over");
+          });
+          li.addEventListener("dragleave", () => {
+            li.classList.remove("is-drag-over");
+          });
+          li.addEventListener("drop", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            li.classList.remove("is-drag-over");
+            const draggedId = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+            if (!draggedId || draggedId === entry.id) return;
+            const arr = ensureNormativaTypes();
+            const fromIdx = arr.findIndex((x) => x.id === draggedId);
+            const toIdx = arr.findIndex((x) => x.id === entry.id);
+            if (fromIdx === -1 || toIdx === -1) return;
+            const [moved] = arr.splice(fromIdx, 1);
+            arr.splice(toIdx, 0, moved);
+            persistAppState();
+            renderNormativaTypesCatalog();
+          });
+
+          const dragHandle = document.createElement("span");
+          dragHandle.className = "dispatch-doctype-drag-handle";
+          dragHandle.textContent = "⋮⋮";
+          dragHandle.title = "Arrastrar para reordenar";
+          dragHandle.setAttribute("aria-hidden", "true");
+          li.appendChild(dragHandle);
+
+          const span = document.createElement("span");
+          span.className = "dispatch-doctype-name";
+          span.textContent = entry.name;
+          span.title = entry.name;
+          span.style.cursor = "pointer";
+          span.addEventListener("click", () => {
+            if (normTypesComboInput) normTypesComboInput.value = entry.name;
+            if (normTypesComboMenu) normTypesComboMenu.hidden = true;
+            if (normTypesComboInput) normTypesComboInput.setAttribute("aria-expanded", "false");
+          });
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar tipo";
+          editBtn.setAttribute("aria-label", `Editar ${entry.name}`);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            editingNormTypeId = entry.id;
+            if (normTypesComboMenu) normTypesComboMenu.hidden = false;
+            if (normTypesComboInput) normTypesComboInput.setAttribute("aria-expanded", "true");
+            renderNormativaTypesCatalog();
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "icon-btn icon-btn-sm delete-btn";
+          delBtn.title = "Eliminar tipo";
+          delBtn.setAttribute("aria-label", `Eliminar ${entry.name}`);
+          delBtn.appendChild(createSvgIcon("trash"));
+          delBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openConfirmDialog({
+              title: "¿Eliminar tipo de normativa?",
+              message: `Se eliminará “${entry.name}” del catálogo.`,
+              confirmLabel: "Eliminar",
+              confirmVariant: "danger",
+              onConfirm: () => {
+                state.normativaTypes = ensureNormativaTypes().filter((x) => x.id !== entry.id);
+                if (editingNormTypeId === entry.id) editingNormTypeId = null;
+                persistAppState();
+                renderNormativaTypesCatalog();
+              },
+            });
+          });
+
+          const actions = document.createElement("div");
+          actions.className = "dispatch-doctype-actions";
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          li.appendChild(span);
+          li.appendChild(actions);
+        }
         normTypesListEl.appendChild(li);
       });
     };
