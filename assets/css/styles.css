@@ -1080,6 +1080,21 @@ input[type="number"].is-error {
   color: #d97706;
 }
 
+#tenida-fecha {
+  width: 100%;
+  min-height: 44px;
+  padding-right: 12px;
+  cursor: pointer;
+}
+
+#tenida-fecha::-webkit-calendar-picker-indicator {
+  width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
 .date-input-wrapper {
   position: relative;
   width: 100%;

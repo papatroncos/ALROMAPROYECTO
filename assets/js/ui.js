@@ -1882,10 +1882,7 @@ export function createUIController(dom) {
   function renderTenida() {
     tenidaNumeroEl.value = state.tenida.numeroAsamblea;
     tenidaTipoEl.value = state.tenida.tipo;
-    tenidaFechaEl.value = isoToDisplayDate(state.tenida.fecha);
-    if (tenidaFechaNativeEl) {
-      tenidaFechaNativeEl.value = state.tenida.fecha || "";
-    }
+    tenidaFechaEl.value = state.tenida.fecha || "";
     tenidaGradoEl.value = state.tenida.gradoTrabajo;
   }
 
@@ -2060,24 +2057,23 @@ export function createUIController(dom) {
     }
   });
 
-  if (tenidaFechaPickerBtn && tenidaFechaNativeEl) {
-    tenidaFechaPickerBtn.addEventListener("click", () => {
-      if (typeof tenidaFechaNativeEl.showPicker === "function") {
-        tenidaFechaNativeEl.showPicker();
-      } else {
-        tenidaFechaNativeEl.click();
+  if (tenidaFechaEl) {
+    const syncNativeTenidaFecha = () => {
+      const val = String(tenidaFechaEl.value || "").trim();
+      if (!val) {
+        tenidaFechaEl.classList.remove("is-error", "shake");
+        tenidaFechaEl.removeAttribute("aria-invalid");
+        updateTenidaField("fecha", "");
+        return;
       }
-    });
-
-    tenidaFechaNativeEl.addEventListener("change", () => {
-      const iso = tenidaFechaNativeEl.value;
-      if (!iso) return;
-      tenidaFechaEl.value = isoToDisplayDate(iso);
-      tenidaFechaEl.classList.remove("is-error", "shake");
-      tenidaFechaEl.removeAttribute("aria-invalid");
-      delete tenidaFechaEl.dataset.errorNotified;
-      updateTenidaField("fecha", iso);
-    });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        tenidaFechaEl.classList.remove("is-error", "shake");
+        tenidaFechaEl.removeAttribute("aria-invalid");
+        updateTenidaField("fecha", val);
+      }
+    };
+    tenidaFechaEl.addEventListener("change", syncNativeTenidaFecha);
+    tenidaFechaEl.addEventListener("input", syncNativeTenidaFecha);
   }
 
   function updateEditingActaUI() {
@@ -7491,12 +7487,15 @@ export function createUIController(dom) {
       });
     }
 
+    let editingNormDocId = null;
+
     const renderNormativaList = () => {
       if (!normativaListEl) return;
       const list = ensureNormativaDocs();
       normativaListEl.hidden = list.length === 0;
       normativaListEl.innerHTML = "";
       list.forEach((doc) => {
+        const isEditingThis = editingNormDocId === doc.id;
         const headerLabel = `${doc.tipo || "Documento"} — ${doc.referencia || "S/N"}`;
         const item = document.createElement("div");
         item.className = "plancha-accordion-item";
@@ -7505,7 +7504,7 @@ export function createUIController(dom) {
         const headerBtn = document.createElement("button");
         headerBtn.type = "button";
         headerBtn.className = "plancha-accordion-header";
-        headerBtn.setAttribute("aria-expanded", "false");
+        headerBtn.setAttribute("aria-expanded", String(isEditingThis));
         const titleSpan = document.createElement("span");
         titleSpan.className = "plancha-accordion-title";
         titleSpan.textContent = headerLabel;
@@ -7514,8 +7513,9 @@ export function createUIController(dom) {
 
         const body = document.createElement("div");
         body.className = "plancha-accordion-body";
-        body.hidden = true;
+        body.hidden = !isEditingThis;
         const toggleRead = () => {
+          if (isEditingThis) return;
           const open = body.hidden;
           body.hidden = !open;
           headerBtn.setAttribute("aria-expanded", String(open));
@@ -7535,6 +7535,108 @@ export function createUIController(dom) {
         });
         controls.appendChild(chevBtn);
 
+        if (isEditingThis) {
+          const row = document.createElement("div");
+          row.className = "doc-glp-form-row";
+          const sel = document.createElement("select");
+          sel.className = "combo-input doc-glp-tipo-select";
+          ensureNormativaTypes().forEach((t) => {
+            const opt = document.createElement("option");
+            opt.value = t.name;
+            opt.textContent = t.name;
+            sel.appendChild(opt);
+          });
+          sel.value = doc.tipo || "";
+          const refIn = document.createElement("input");
+          refIn.type = "text";
+          refIn.className = "combo-input doc-glp-ref-input";
+          refIn.value = doc.referencia || "";
+          refIn.placeholder = "Número o referencia";
+          refIn.addEventListener("input", () => applyCeremonialInputConversion(refIn));
+          attachCeremonialPasteHandler(refIn, () => {});
+          const asuntoIn = document.createElement("input");
+          asuntoIn.type = "text";
+          asuntoIn.className = "combo-input doc-glp-asunto-input";
+          asuntoIn.value = doc.asunto || "";
+          asuntoIn.placeholder = "Título, asunto o descripción";
+          asuntoIn.addEventListener("input", () => applyCeremonialInputConversion(asuntoIn));
+          attachCeremonialPasteHandler(asuntoIn, () => {});
+          row.appendChild(sel);
+          row.appendChild(refIn);
+          row.appendChild(asuntoIn);
+          body.appendChild(row);
+
+          const saveEditBtn = document.createElement("button");
+          saveEditBtn.type = "button";
+          saveEditBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveEditBtn.title = "Guardar cambios";
+          saveEditBtn.setAttribute("aria-label", "Guardar cambios");
+          saveEditBtn.appendChild(createSvgIcon("check"));
+          saveEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const tipo = String(sel.value || "").trim();
+            const referencia = String(refIn.value || "").trim();
+            const asunto = String(asuntoIn.value || "").trim();
+            if (!tipo) { openAlertDialog({ title: "Documento incompleto", message: "Selecciona el tipo de documento." }); return; }
+            if (!referencia) { openAlertDialog({ title: "Documento incompleto", message: "Ingresa el número o referencia." }); return; }
+            if (!asunto) { openAlertDialog({ title: "Documento incompleto", message: "Ingresa el título, asunto o descripción." }); return; }
+            doc.tipo = tipo;
+            doc.referencia = referencia;
+            doc.asunto = asunto;
+            editingNormDocId = null;
+            isCurrentTenidaDirty = true;
+            persistAppState();
+            renderNormativaList();
+          });
+          controls.appendChild(saveEditBtn);
+
+          const cancelEditBtn = document.createElement("button");
+          cancelEditBtn.type = "button";
+          cancelEditBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelEditBtn.title = "Cancelar edición";
+          cancelEditBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelEditBtn.appendChild(createSvgIcon("close"));
+          cancelEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingNormDocId = null;
+            renderNormativaList();
+          });
+          controls.appendChild(cancelEditBtn);
+        } else {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar documento";
+          editBtn.setAttribute("aria-label", `Editar ${headerLabel}`);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingNormDocId = doc.id;
+            renderNormativaList();
+          });
+          controls.appendChild(editBtn);
+
+          const readView = document.createElement("div");
+          readView.className = "plancha-readonly-view";
+          const addLine = (lbl, val) => {
+            const div = document.createElement("div");
+            div.className = "plancha-readonly-line";
+            const l = document.createElement("strong");
+            l.className = "plancha-readonly-label";
+            l.textContent = lbl;
+            const v = document.createElement("span");
+            v.textContent = val;
+            div.appendChild(l);
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(v);
+            readView.appendChild(div);
+          };
+          addLine("Tipo:", doc.tipo || "—");
+          addLine("Número o referencia:", doc.referencia || "—");
+          addLine("Asunto:", doc.asunto || "—");
+          body.appendChild(readView);
+        }
+
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "plancha-delete-btn";
@@ -7551,6 +7653,7 @@ export function createUIController(dom) {
             confirmVariant: "danger",
             onConfirm: () => {
               state.tenida.documentosNormativa = ensureNormativaDocs().filter((x) => x.id !== doc.id);
+              if (editingNormDocId === doc.id) editingNormDocId = null;
               isCurrentTenidaDirty = true;
               persistAppState();
               renderNormativaList();
@@ -7560,26 +7663,6 @@ export function createUIController(dom) {
         });
         controls.appendChild(delBtn);
         headerRow.appendChild(controls);
-
-        const readView = document.createElement("div");
-        readView.className = "plancha-readonly-view";
-        const addLine = (lbl, val) => {
-          const div = document.createElement("div");
-          div.className = "plancha-readonly-line";
-          const l = document.createElement("strong");
-          l.className = "plancha-readonly-label";
-          l.textContent = lbl;
-          const v = document.createElement("span");
-          v.textContent = val;
-          div.appendChild(l);
-          div.appendChild(document.createTextNode(" "));
-          div.appendChild(v);
-          readView.appendChild(div);
-        };
-        addLine("Tipo:", doc.tipo || "—");
-        addLine("Número o referencia:", doc.referencia || "—");
-        addLine("Asunto:", doc.asunto || "—");
-        body.appendChild(readView);
 
         item.appendChild(headerRow);
         item.appendChild(body);
@@ -8008,12 +8091,15 @@ export function createUIController(dom) {
       });
     }
 
+    let editingAuthDocId = null;
+
     const renderAuthList = () => {
       if (!authListEl) return;
       const list = ensureAuthDocs();
       authListEl.hidden = list.length === 0;
       authListEl.innerHTML = "";
       list.forEach((doc) => {
+        const isEditingThis = editingAuthDocId === doc.id;
         const headerLabel = `${doc.tipo || "Documento"} — ${doc.referencia || "S/N"}`;
         const item = document.createElement("div");
         item.className = "plancha-accordion-item";
@@ -8022,15 +8108,16 @@ export function createUIController(dom) {
         const headerBtn = document.createElement("button");
         headerBtn.type = "button";
         headerBtn.className = "plancha-accordion-header";
-        headerBtn.setAttribute("aria-expanded", "false");
+        headerBtn.setAttribute("aria-expanded", String(isEditingThis));
         const titleSpan = document.createElement("span");
         titleSpan.className = "plancha-accordion-title";
         titleSpan.textContent = headerLabel;
         headerBtn.appendChild(titleSpan);
         const body = document.createElement("div");
         body.className = "plancha-accordion-body";
-        body.hidden = true;
+        body.hidden = !isEditingThis;
         const toggleRead = () => {
+          if (isEditingThis) return;
           const open = body.hidden;
           body.hidden = !open;
           headerBtn.setAttribute("aria-expanded", String(open));
@@ -8045,6 +8132,95 @@ export function createUIController(dom) {
         chevBtn.appendChild(createChevronSvg());
         chevBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleRead(); });
         controls.appendChild(chevBtn);
+        if (isEditingThis) {
+          const row = document.createElement("div");
+          row.className = "doc-glp-form-row";
+          const sel = document.createElement("select");
+          sel.className = "combo-input doc-glp-tipo-select";
+          ensureAuthTypes().forEach((t) => {
+            const opt = document.createElement("option");
+            opt.value = t.name;
+            opt.textContent = t.name;
+            sel.appendChild(opt);
+          });
+          sel.value = doc.tipo || "";
+          const refIn = document.createElement("input");
+          refIn.type = "text";
+          refIn.className = "combo-input doc-glp-ref-input";
+          refIn.value = doc.referencia || "";
+          refIn.placeholder = "Número o referencia";
+          refIn.addEventListener("input", () => applyCeremonialInputConversion(refIn));
+          attachCeremonialPasteHandler(refIn, () => {});
+          const asuntoIn = document.createElement("input");
+          asuntoIn.type = "text";
+          asuntoIn.className = "combo-input doc-glp-asunto-input";
+          asuntoIn.value = doc.asunto || "";
+          asuntoIn.placeholder = "Título, asunto o descripción";
+          asuntoIn.addEventListener("input", () => applyCeremonialInputConversion(asuntoIn));
+          attachCeremonialPasteHandler(asuntoIn, () => {});
+          row.appendChild(sel); row.appendChild(refIn); row.appendChild(asuntoIn);
+          body.appendChild(row);
+          const saveEditBtn = document.createElement("button");
+          saveEditBtn.type = "button";
+          saveEditBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveEditBtn.title = "Guardar cambios";
+          saveEditBtn.setAttribute("aria-label", "Guardar cambios");
+          saveEditBtn.appendChild(createSvgIcon("check"));
+          saveEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const tipo = String(sel.value || "").trim();
+            const referencia = String(refIn.value || "").trim();
+            const asunto = String(asuntoIn.value || "").trim();
+            if (!tipo) { openAlertDialog({ title: "Documento incompleto", message: "Selecciona el tipo de documento." }); return; }
+            if (!referencia) { openAlertDialog({ title: "Documento incompleto", message: "Ingresa el número o referencia." }); return; }
+            if (!asunto) { openAlertDialog({ title: "Documento incompleto", message: "Ingresa el título, asunto o descripción." }); return; }
+            doc.tipo = tipo; doc.referencia = referencia; doc.asunto = asunto;
+            editingAuthDocId = null;
+            isCurrentTenidaDirty = true;
+            persistAppState();
+            renderAuthList();
+          });
+          controls.appendChild(saveEditBtn);
+          const cancelEditBtn = document.createElement("button");
+          cancelEditBtn.type = "button";
+          cancelEditBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelEditBtn.title = "Cancelar edición";
+          cancelEditBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelEditBtn.appendChild(createSvgIcon("close"));
+          cancelEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingAuthDocId = null;
+            renderAuthList();
+          });
+          controls.appendChild(cancelEditBtn);
+        } else {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar documento";
+          editBtn.setAttribute("aria-label", `Editar ${headerLabel}`);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editingAuthDocId = doc.id;
+            renderAuthList();
+          });
+          controls.appendChild(editBtn);
+          const readView = document.createElement("div");
+          readView.className = "plancha-readonly-view";
+          [["Tipo:", doc.tipo || "—"], ["Número o referencia:", doc.referencia || "—"], ["Asunto:", doc.asunto || "—"]].forEach(([l, v]) => {
+            const div = document.createElement("div");
+            div.className = "plancha-readonly-line";
+            const st = document.createElement("strong");
+            st.className = "plancha-readonly-label";
+            st.textContent = l;
+            const sp = document.createElement("span");
+            sp.textContent = v;
+            div.appendChild(st); div.appendChild(document.createTextNode(" ")); div.appendChild(sp);
+            readView.appendChild(div);
+          });
+          body.appendChild(readView);
+        }
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "plancha-delete-btn";
@@ -8058,6 +8234,7 @@ export function createUIController(dom) {
             confirmVariant: "danger",
             onConfirm: () => {
               state.tenida.documentosAutorizaciones = ensureAuthDocs().filter((x) => x.id !== doc.id);
+              if (editingAuthDocId === doc.id) editingAuthDocId = null;
               isCurrentTenidaDirty = true;
               persistAppState();
               renderAuthList();
@@ -8067,20 +8244,6 @@ export function createUIController(dom) {
         });
         controls.appendChild(delBtn);
         headerRow.appendChild(controls);
-        const readView = document.createElement("div");
-        readView.className = "plancha-readonly-view";
-        [["Tipo:", doc.tipo || "—"], ["Número o referencia:", doc.referencia || "—"], ["Asunto:", doc.asunto || "—"]].forEach(([l, v]) => {
-          const div = document.createElement("div");
-          div.className = "plancha-readonly-line";
-          const st = document.createElement("strong");
-          st.className = "plancha-readonly-label";
-          st.textContent = l;
-          const sp = document.createElement("span");
-          sp.textContent = v;
-          div.appendChild(st); div.appendChild(document.createTextNode(" ")); div.appendChild(sp);
-          readView.appendChild(div);
-        });
-        body.appendChild(readView);
         item.appendChild(headerRow);
         item.appendChild(body);
         authListEl.appendChild(item);
