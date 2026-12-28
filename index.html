@@ -584,7 +584,7 @@
                 <button type="button" class="informes-add-menu-item" role="menuitem" data-informes-action="lectura-tema">
                   Lectura de un tema
                 </button>
-                <button type="button" class="informes-add-menu-item" role="menuitem" disabled title="Próximamente">
+                <button type="button" class="informes-add-menu-item" role="menuitem" data-informes-action="informe">
                   Informe
                 </button>
               </div>
@@ -719,6 +719,83 @@
             <button type="button" id="btn-cancel-tema" class="btn-secondary btn-sm">
               Cancelar
             </button>
+          </div>
+        </div>
+
+        <div id="informes-informe-panel" class="new-plancha-panel" hidden>
+          <div class="informes-grado-row">
+            <div class="combo-wrapper" id="inf-persona-wrapper">
+              <input
+                type="text"
+                id="inf-persona-input"
+                class="combo-input"
+                role="combobox"
+                autocomplete="off"
+                aria-expanded="false"
+                aria-autocomplete="list"
+                aria-controls="inf-persona-listbox"
+                aria-label="Selecciona un miembro"
+                placeholder="Selecciona un miembro..."
+              />
+              <button
+                type="button"
+                id="inf-persona-toggle"
+                class="combo-toggle"
+                aria-label="Abrir lista de miembros"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <ul id="inf-persona-listbox" class="combo-listbox" role="listbox" hidden></ul>
+            </div>
+            <input
+              type="text"
+              id="inf-tema"
+              class="combo-input"
+              style="flex: 0 1 260px; min-width: 180px; max-width: 320px;"
+              autocomplete="off"
+              placeholder="TEMA"
+              aria-label="TEMA"
+            />
+            <button
+              type="button"
+              id="btn-toggle-inf-bullets"
+              class="btn-secondary btn-sm"
+              title="Mostrar u ocultar contenido del informe"
+              aria-label="Mostrar u ocultar contenido del informe"
+              aria-expanded="false"
+            >
+              +
+            </button>
+            <label class="trazado-radio-label">
+              <input type="radio" name="inf-estado" id="inf-estado-aceptado" value="aceptado" />
+              <span>Pasa a Orden del Día.</span>
+            </label>
+            <label class="trazado-radio-label informe-status-postpone">
+              <input type="radio" name="inf-estado" id="inf-estado-posponer" value="posponer" />
+              <span>Se posterga hasta el:</span>
+              <input
+                type="date"
+                id="inf-fecha-posposicion"
+                class="combo-input informes-fecha-input"
+                aria-label="Fecha de posposición"
+                hidden
+              />
+            </label>
+            <button type="button" id="btn-save-inf" class="btn-save-plancha btn-save-plancha-labeled" style="margin-left: auto;">
+              Guardar
+            </button>
+            <button type="button" id="btn-cancel-inf" class="btn-secondary btn-sm">
+              Cancelar
+            </button>
+          </div>
+          <div id="inf-bullets-wrap" style="margin-top: 8px;" hidden>
+            <textarea
+              id="inf-contenido-textarea"
+              class="plancha-contenido-textarea"
+              rows="4"
+              placeholder="• Escribe el informe (Enter para nueva viñeta)..."
+              aria-label="Contenido del informe"
+            ></textarea>
           </div>
         </div>
 

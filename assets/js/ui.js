@@ -3571,6 +3571,7 @@ export function createUIController(dom) {
                 : "",
             actividad: typeof item.actividad === "string" ? item.actividad : "",
             tema: typeof item.tema === "string" ? item.tema : "",
+            contenido: typeof item.contenido === "string" ? item.contenido : "",
             estado:
               item.estado === "aceptado" || item.estado === "posponer"
                 ? item.estado
@@ -8466,6 +8467,7 @@ export function createUIController(dom) {
       list.forEach((item, idx) => {
         const isEditing = editingInformeId === item.id;
         const isTema = item.tipo === "lectura-tema";
+        const isInforme = item.tipo === "informe";
         const row = document.createElement("div");
         row.className = "plancha-accordion-item";
         const headerRow = document.createElement("div");
@@ -8485,7 +8487,35 @@ export function createUIController(dom) {
           let gSel = null;
           let aSel = null;
           let tIn = null;
-          if (isTema) {
+          let cTa = null;
+          if (isInforme) {
+            tIn = document.createElement("input");
+            tIn.type = "text";
+            tIn.className = "combo-input";
+            tIn.style.flex = "1 1 200px";
+            tIn.style.minWidth = "160px";
+            tIn.style.maxWidth = "320px";
+            tIn.placeholder = "TEMA";
+            tIn.value = item.tema || "";
+            tIn.addEventListener("input", () => applyCeremonialInputConversion(tIn));
+            attachCeremonialPasteHandler(tIn, () => {});
+            cTa = document.createElement("textarea");
+            cTa.className = "plancha-contenido-textarea";
+            cTa.rows = 3;
+            cTa.style.width = "100%";
+            cTa.style.marginTop = "6px";
+            cTa.value = item.contenido || "• ";
+            cTa.addEventListener("input", () => applyCeremonialInputConversion(cTa));
+            attachCeremonialPasteHandler(cTa, () => {});
+            cTa.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                const pos = cTa.selectionStart ?? cTa.value.length;
+                cTa.value = cTa.value.slice(0, pos) + "\n• " + cTa.value.slice(cTa.selectionEnd ?? pos);
+                cTa.selectionStart = cTa.selectionEnd = pos + 3;
+              }
+            });
+          } else if (isTema) {
             aSel = document.createElement("select");
             aSel.className = "combo-input informes-grado-select";
             ["Trazado", "Trabajo 1", "Trabajo 2"].forEach((act) => {
@@ -8551,7 +8581,12 @@ export function createUIController(dom) {
               openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
               return;
             }
-            if (isTema) {
+            if (isInforme) {
+              const tm = String(tIn?.value || "").trim();
+              if (!tm) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
+              item.tema = tm;
+              item.contenido = String(cTa?.value || "").trim();
+            } else if (isTema) {
               const act = String(aSel?.value || "").trim();
               const tm = String(tIn?.value || "").trim();
               if (!act) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una actividad." }); return; }
@@ -8583,7 +8618,9 @@ export function createUIController(dom) {
             renderInformesList();
           });
           editRow.appendChild(pSel);
-          if (isTema) {
+          if (isInforme) {
+            editRow.appendChild(tIn);
+          } else if (isTema) {
             editRow.appendChild(aSel);
             editRow.appendChild(tIn);
           } else {
@@ -8594,27 +8631,42 @@ export function createUIController(dom) {
           editRow.appendChild(saveBtn);
           editRow.appendChild(cancelBtn);
           headerRow.appendChild(editRow);
+          if (isInforme && cTa) {
+            headerRow.style.flexDirection = "column";
+            headerRow.style.alignItems = "stretch";
+            headerRow.appendChild(cTa);
+          }
         } else {
           const info = document.createElement("div");
           info.style.flex = "1 1 auto";
           info.style.minWidth = "0";
           const top = document.createElement("div");
           top.style.fontWeight = "600";
-          top.textContent = `${idx + 1}. ${isTema ? "Lectura de un tema" : "Pasar a grado superior"}`;
+          top.textContent = `${idx + 1}. ${isInforme ? "Informe" : isTema ? "Lectura de un tema" : "Pasar a grado superior"}`;
           const sub = document.createElement("div");
           sub.style.fontSize = "0.9rem";
           sub.style.color = "var(--text-muted, #475569)";
-          sub.textContent = isTema
-            ? `${item.personaNombre || "—"} — ${item.actividad || "—"}`
-            : `${item.personaNombre || "—"} — ${item.gradoDestino || "—"}`;
+          sub.textContent = isInforme
+            ? (item.personaNombre || "—")
+            : isTema
+              ? `${item.personaNombre || "—"} — ${item.actividad || "—"}`
+              : `${item.personaNombre || "—"} — ${item.gradoDestino || "—"}`;
           info.appendChild(top);
           info.appendChild(sub);
-          if (isTema && item.tema) {
+          if ((isTema || isInforme) && item.tema) {
             const tLine = document.createElement("div");
             tLine.style.fontSize = "0.88rem";
             tLine.style.marginTop = "2px";
             tLine.textContent = `TEMA: ${item.tema}`;
             info.appendChild(tLine);
+          }
+          if (isInforme && item.contenido) {
+            const cDiv = document.createElement("div");
+            cDiv.style.fontSize = "0.86rem";
+            cDiv.style.marginTop = "4px";
+            cDiv.style.whiteSpace = "pre-wrap";
+            cDiv.textContent = item.contenido;
+            info.appendChild(cDiv);
           }
           headerRow.appendChild(info);
 
@@ -8957,6 +9009,222 @@ export function createUIController(dom) {
         if (temaEstadoPosponer) temaEstadoPosponer.checked = false;
         if (temaFechaPosposicion) { temaFechaPosposicion.value = ""; temaFechaPosposicion.hidden = true; }
         if (informesTemaPanel) informesTemaPanel.hidden = true;
+        renderInformesList();
+        syncInformesSilencioUI();
+      });
+    }
+
+    // --- Informe ---
+    const informesInfPanel = document.getElementById("informes-informe-panel");
+    const infPersonaWrapper = document.getElementById("inf-persona-wrapper");
+    const infPersonaInput = document.getElementById("inf-persona-input");
+    const infPersonaToggle = document.getElementById("inf-persona-toggle");
+    const infPersonaListbox = document.getElementById("inf-persona-listbox");
+    const infTemaEl = document.getElementById("inf-tema");
+    const btnToggleInfBullets = document.getElementById("btn-toggle-inf-bullets");
+    const infBulletsWrap = document.getElementById("inf-bullets-wrap");
+    const infContenidoTa = document.getElementById("inf-contenido-textarea");
+    const infEstadoAceptado = document.getElementById("inf-estado-aceptado");
+    const infEstadoPosponer = document.getElementById("inf-estado-posponer");
+    const infFechaPosposicion = document.getElementById("inf-fecha-posposicion");
+    const btnSaveInf = document.getElementById("btn-save-inf");
+    const btnCancelInf = document.getElementById("btn-cancel-inf");
+    let selectedInfPersonaId = "";
+
+    const renderInfPersonaListbox = (query = "") => {
+      if (!infPersonaListbox) return;
+      infPersonaListbox.innerHTML = "";
+      const qKey = normalizeDocTypeKey(query);
+      const seen = new Set();
+      const people = (Array.isArray(state.registered) ? state.registered : [])
+        .filter((p) => p && p.id && p.name && !seen.has(p.id) && (seen.add(p.id), true))
+        .filter((p) => !qKey || normalizeDocTypeKey(p.name).includes(qKey))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), "es", { sensitivity: "base" }));
+      if (people.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "combo-empty";
+        empty.textContent = "No se encontraron miembros.";
+        infPersonaListbox.appendChild(empty);
+        return;
+      }
+      people.forEach((p) => {
+        const li = document.createElement("li");
+        li.className = "informes-persona-option";
+        li.setAttribute("role", "option");
+        const av = document.createElement("span");
+        av.className = "informes-persona-avatar";
+        av.textContent = getPersonInitials(p.name);
+        const nm = document.createElement("span");
+        nm.textContent = p.name;
+        li.appendChild(av);
+        li.appendChild(nm);
+        li.addEventListener("click", () => {
+          selectedInfPersonaId = p.id;
+          if (infPersonaInput) infPersonaInput.value = p.name;
+          infPersonaListbox.hidden = true;
+          if (infPersonaInput) infPersonaInput.setAttribute("aria-expanded", "false");
+        });
+        infPersonaListbox.appendChild(li);
+      });
+    };
+
+    const syncInfEstadoUI = () => {
+      const isPos = Boolean(infEstadoPosponer?.checked);
+      if (infFechaPosposicion) {
+        infFechaPosposicion.hidden = !isPos;
+        if (!isPos) infFechaPosposicion.value = "";
+      }
+    };
+
+    if (infEstadoAceptado && !infEstadoAceptado.dataset.infEstBound) {
+      infEstadoAceptado.dataset.infEstBound = "1";
+      infEstadoAceptado.addEventListener("change", syncInfEstadoUI);
+    }
+    if (infEstadoPosponer && !infEstadoPosponer.dataset.infEstBound) {
+      infEstadoPosponer.dataset.infEstBound = "1";
+      infEstadoPosponer.addEventListener("change", syncInfEstadoUI);
+    }
+    if (infTemaEl && !infTemaEl.dataset.infEstBound) {
+      infTemaEl.dataset.infEstBound = "1";
+      infTemaEl.addEventListener("input", () => applyCeremonialInputConversion(infTemaEl));
+      attachCeremonialPasteHandler(infTemaEl, () => {});
+    }
+    if (infContenidoTa && !infContenidoTa.dataset.infEstBound) {
+      infContenidoTa.dataset.infEstBound = "1";
+      infContenidoTa.addEventListener("input", () => applyCeremonialInputConversion(infContenidoTa));
+      attachCeremonialPasteHandler(infContenidoTa, () => {});
+      infContenidoTa.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const pos = infContenidoTa.selectionStart ?? infContenidoTa.value.length;
+          infContenidoTa.value =
+            infContenidoTa.value.slice(0, pos) +
+            "\n• " +
+            infContenidoTa.value.slice(infContenidoTa.selectionEnd ?? pos);
+          infContenidoTa.selectionStart = infContenidoTa.selectionEnd = pos + 3;
+        }
+      });
+    }
+    if (btnToggleInfBullets && !btnToggleInfBullets.dataset.infEstBound) {
+      btnToggleInfBullets.dataset.infEstBound = "1";
+      btnToggleInfBullets.addEventListener("click", () => {
+        if (!infBulletsWrap) return;
+        const open = infBulletsWrap.hidden;
+        infBulletsWrap.hidden = !open;
+        btnToggleInfBullets.setAttribute("aria-expanded", String(open));
+        if (open && infContenidoTa) {
+          if (!infContenidoTa.value.trim()) infContenidoTa.value = "• ";
+          setTimeout(() => infContenidoTa.focus(), 0);
+        }
+      });
+    }
+    if (infPersonaToggle && !infPersonaToggle.dataset.infEstBound) {
+      infPersonaToggle.dataset.infEstBound = "1";
+      infPersonaToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!infPersonaListbox) return;
+        const open = infPersonaListbox.hidden;
+        infPersonaListbox.hidden = !open;
+        if (infPersonaInput) infPersonaInput.setAttribute("aria-expanded", String(open));
+        if (open) renderInfPersonaListbox("");
+      });
+    }
+    if (infPersonaInput && !infPersonaInput.dataset.infEstBound) {
+      infPersonaInput.dataset.infEstBound = "1";
+      infPersonaInput.addEventListener("focus", () => {
+        if (infPersonaListbox) infPersonaListbox.hidden = false;
+        infPersonaInput.setAttribute("aria-expanded", "true");
+        renderInfPersonaListbox("");
+      });
+      infPersonaInput.addEventListener("input", () => {
+        selectedInfPersonaId = "";
+        if (infPersonaListbox) infPersonaListbox.hidden = false;
+        renderInfPersonaListbox(infPersonaInput.value);
+      });
+    }
+    if (infPersonaWrapper && !infPersonaWrapper.dataset.infDocBound) {
+      infPersonaWrapper.dataset.infDocBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!infPersonaListbox || infPersonaListbox.hidden) return;
+        if (infPersonaWrapper.contains(e.target)) return;
+        infPersonaListbox.hidden = true;
+        if (infPersonaInput) infPersonaInput.setAttribute("aria-expanded", "false");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && infPersonaListbox && !infPersonaListbox.hidden) {
+          infPersonaListbox.hidden = true;
+          if (infPersonaInput) infPersonaInput.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    if (informesAddMenu && !informesAddMenu.dataset.infMenuBound) {
+      informesAddMenu.dataset.infMenuBound = "1";
+      informesAddMenu.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-informes-action]");
+        if (!btn || btn.dataset.informesAction !== "informe") return;
+        if (informesGradoPanel) informesGradoPanel.hidden = true;
+        if (informesTemaPanel) informesTemaPanel.hidden = true;
+        selectedInfPersonaId = "";
+        if (infPersonaInput) infPersonaInput.value = "";
+        if (infPersonaListbox) infPersonaListbox.hidden = true;
+        if (infTemaEl) infTemaEl.value = "";
+        if (infContenidoTa) infContenidoTa.value = "";
+        if (infBulletsWrap) infBulletsWrap.hidden = true;
+        if (btnToggleInfBullets) btnToggleInfBullets.setAttribute("aria-expanded", "false");
+        if (infEstadoAceptado) infEstadoAceptado.checked = false;
+        if (infEstadoPosponer) infEstadoPosponer.checked = false;
+        if (infFechaPosposicion) { infFechaPosposicion.value = ""; infFechaPosposicion.hidden = true; }
+        if (informesInfPanel) informesInfPanel.hidden = false;
+        if (infPersonaInput) setTimeout(() => infPersonaInput.focus(), 0);
+      });
+    }
+    if (btnCancelInf && !btnCancelInf.dataset.infEstBound) {
+      btnCancelInf.dataset.infEstBound = "1";
+      btnCancelInf.addEventListener("click", () => {
+        if (informesInfPanel) informesInfPanel.hidden = true;
+      });
+    }
+    if (btnSaveInf && !btnSaveInf.dataset.infEstBound) {
+      btnSaveInf.dataset.infEstBound = "1";
+      btnSaveInf.addEventListener("click", () => {
+        const personaId = String(selectedInfPersonaId || "").trim();
+        const tema = String(infTemaEl?.value || "").trim();
+        const contenido = String(infContenidoTa?.value || "").trim();
+        if (!personaId) { openAlertDialog({ title: "Informe incompleto", message: "Selecciona un miembro." }); return; }
+        if (!tema) { openAlertDialog({ title: "Informe incompleto", message: "Escribe el tema." }); return; }
+        const estado = infEstadoAceptado?.checked ? "aceptado" : infEstadoPosponer?.checked ? "posponer" : "";
+        const fechaPosposicion = estado === "posponer" ? String(infFechaPosposicion?.value || "").trim() : "";
+        if (estado === "posponer" && !fechaPosposicion) {
+          openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
+          return;
+        }
+        const pObj = (state.registered || []).find((p) => p && p.id === personaId);
+        const list = ensureInformesPedidos();
+        list.push({
+          id: `informe-rep-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          tipo: "informe",
+          personaId,
+          personaNombre: pObj ? pObj.name : "",
+          gradoDestino: "",
+          actividad: "",
+          tema,
+          contenido,
+          estado,
+          fechaPosposicion,
+          orden: list.length + 1,
+        });
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        selectedInfPersonaId = "";
+        if (infPersonaInput) infPersonaInput.value = "";
+        if (infTemaEl) infTemaEl.value = "";
+        if (infContenidoTa) infContenidoTa.value = "";
+        if (infBulletsWrap) infBulletsWrap.hidden = true;
+        if (btnToggleInfBullets) btnToggleInfBullets.setAttribute("aria-expanded", "false");
+        if (infEstadoAceptado) infEstadoAceptado.checked = false;
+        if (infEstadoPosponer) infEstadoPosponer.checked = false;
+        if (infFechaPosposicion) { infFechaPosposicion.value = ""; infFechaPosposicion.hidden = true; }
+        if (informesInfPanel) informesInfPanel.hidden = true;
         renderInformesList();
         syncInformesSilencioUI();
       });

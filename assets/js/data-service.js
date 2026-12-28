@@ -616,6 +616,7 @@ export function buildCurrentTenidaSnapshot() {
       gradoDestino: item.gradoDestino || "",
       actividad: typeof item.actividad === "string" ? item.actividad : "",
       tema: typeof item.tema === "string" ? item.tema : "",
+      contenido: typeof item.contenido === "string" ? item.contenido : "",
       estado:
         item.estado === "aceptado" || item.estado === "posponer"
           ? item.estado
