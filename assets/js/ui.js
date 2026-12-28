@@ -8548,6 +8548,17 @@ export function createUIController(dom) {
             gSel.value = item.gradoDestino || "Compañero";
           }
 
+          let lOrd = null;
+          let cOrd = null;
+          if (isInforme) {
+            cOrd = document.createElement("input");
+            cOrd.type = "checkbox";
+            cOrd.checked = item.estado === "aceptado";
+            lOrd = document.createElement("label");
+            lOrd.className = "trazado-radio-label";
+            lOrd.appendChild(cOrd);
+            lOrd.appendChild(document.createTextNode("Pasa a Orden del Día"));
+          }
           const rName = `edit-informe-estado-${item.id}`;
           const rAc = document.createElement("input");
           rAc.type = "radio"; rAc.name = rName; rAc.value = "aceptado"; rAc.checked = item.estado === "aceptado";
@@ -8584,8 +8595,20 @@ export function createUIController(dom) {
             if (isInforme) {
               const tm = String(tIn?.value || "").trim();
               if (!tm) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
+              const cleanBullets = String(cTa?.value || "")
+                .split(/\r?\n/)
+                .map((line) => line.replace(/^\s*•\s*/, "").trim())
+                .filter(Boolean)
+                .map((line) => `• ${line}`)
+                .join("\n");
+              if (!cleanBullets) {
+                openAlertDialog({ title: "Contenido requerido", message: "Escribe al menos una viñeta con el contenido del informe." });
+                return;
+              }
               item.tema = tm;
-              item.contenido = String(cTa?.value || "").trim();
+              item.contenido = cleanBullets;
+              item.estado = cOrd?.checked ? "aceptado" : "no-confirmado";
+              item.fechaPosposicion = "";
             } else if (isTema) {
               const act = String(aSel?.value || "").trim();
               const tm = String(tIn?.value || "").trim();
@@ -8601,8 +8624,10 @@ export function createUIController(dom) {
             const pObj = (state.registered || []).find((p) => p && p.id === pid);
             item.personaId = pid;
             item.personaNombre = pObj ? pObj.name : item.personaNombre;
-            item.estado = nextEstado;
-            item.fechaPosposicion = nextFecha;
+            if (!isInforme) {
+              item.estado = nextEstado;
+              item.fechaPosposicion = nextFecha;
+            }
             editingInformeId = null;
             isCurrentTenidaDirty = true;
             persistAppState();
@@ -8620,14 +8645,17 @@ export function createUIController(dom) {
           editRow.appendChild(pSel);
           if (isInforme) {
             editRow.appendChild(tIn);
+            editRow.appendChild(lOrd);
           } else if (isTema) {
             editRow.appendChild(aSel);
             editRow.appendChild(tIn);
+            editRow.appendChild(lAc);
+            editRow.appendChild(lPo);
           } else {
             editRow.appendChild(gSel);
+            editRow.appendChild(lAc);
+            editRow.appendChild(lPo);
           }
-          editRow.appendChild(lAc);
-          editRow.appendChild(lPo);
           editRow.appendChild(saveBtn);
           editRow.appendChild(cancelBtn);
           headerRow.appendChild(editRow);
@@ -8676,6 +8704,11 @@ export function createUIController(dom) {
             const b = document.createElement("span");
             b.className = "informes-estado-badge is-aceptado";
             b.textContent = "Pasa a Orden del Día.";
+            controls.appendChild(b);
+          } else if (isInforme) {
+            const b = document.createElement("span");
+            b.className = "informes-estado-badge is-no-confirmado";
+            b.textContent = "No confirmado.";
             controls.appendChild(b);
           } else if (item.estado === "posponer") {
             const b = document.createElement("span");
@@ -9021,15 +9054,19 @@ export function createUIController(dom) {
     const infPersonaToggle = document.getElementById("inf-persona-toggle");
     const infPersonaListbox = document.getElementById("inf-persona-listbox");
     const infTemaEl = document.getElementById("inf-tema");
-    const btnToggleInfBullets = document.getElementById("btn-toggle-inf-bullets");
-    const infBulletsWrap = document.getElementById("inf-bullets-wrap");
     const infContenidoTa = document.getElementById("inf-contenido-textarea");
-    const infEstadoAceptado = document.getElementById("inf-estado-aceptado");
-    const infEstadoPosponer = document.getElementById("inf-estado-posponer");
-    const infFechaPosposicion = document.getElementById("inf-fecha-posposicion");
+    const infEstadoOrdenDia = document.getElementById("inf-estado-orden-dia");
     const btnSaveInf = document.getElementById("btn-save-inf");
     const btnCancelInf = document.getElementById("btn-cancel-inf");
     let selectedInfPersonaId = "";
+
+    const normalizeInformeBullets = (raw) =>
+      String(raw || "")
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^\s*•\s*/, "").trim())
+        .filter(Boolean)
+        .map((line) => `• ${line}`)
+        .join("\n");
 
     const renderInfPersonaListbox = (query = "") => {
       if (!infPersonaListbox) return;
@@ -9068,22 +9105,6 @@ export function createUIController(dom) {
       });
     };
 
-    const syncInfEstadoUI = () => {
-      const isPos = Boolean(infEstadoPosponer?.checked);
-      if (infFechaPosposicion) {
-        infFechaPosposicion.hidden = !isPos;
-        if (!isPos) infFechaPosposicion.value = "";
-      }
-    };
-
-    if (infEstadoAceptado && !infEstadoAceptado.dataset.infEstBound) {
-      infEstadoAceptado.dataset.infEstBound = "1";
-      infEstadoAceptado.addEventListener("change", syncInfEstadoUI);
-    }
-    if (infEstadoPosponer && !infEstadoPosponer.dataset.infEstBound) {
-      infEstadoPosponer.dataset.infEstBound = "1";
-      infEstadoPosponer.addEventListener("change", syncInfEstadoUI);
-    }
     if (infTemaEl && !infTemaEl.dataset.infEstBound) {
       infTemaEl.dataset.infEstBound = "1";
       infTemaEl.addEventListener("input", () => applyCeremonialInputConversion(infTemaEl));
@@ -9102,19 +9123,6 @@ export function createUIController(dom) {
             "\n• " +
             infContenidoTa.value.slice(infContenidoTa.selectionEnd ?? pos);
           infContenidoTa.selectionStart = infContenidoTa.selectionEnd = pos + 3;
-        }
-      });
-    }
-    if (btnToggleInfBullets && !btnToggleInfBullets.dataset.infEstBound) {
-      btnToggleInfBullets.dataset.infEstBound = "1";
-      btnToggleInfBullets.addEventListener("click", () => {
-        if (!infBulletsWrap) return;
-        const open = infBulletsWrap.hidden;
-        infBulletsWrap.hidden = !open;
-        btnToggleInfBullets.setAttribute("aria-expanded", String(open));
-        if (open && infContenidoTa) {
-          if (!infContenidoTa.value.trim()) infContenidoTa.value = "• ";
-          setTimeout(() => infContenidoTa.focus(), 0);
         }
       });
     }
@@ -9168,12 +9176,8 @@ export function createUIController(dom) {
         if (infPersonaInput) infPersonaInput.value = "";
         if (infPersonaListbox) infPersonaListbox.hidden = true;
         if (infTemaEl) infTemaEl.value = "";
-        if (infContenidoTa) infContenidoTa.value = "";
-        if (infBulletsWrap) infBulletsWrap.hidden = true;
-        if (btnToggleInfBullets) btnToggleInfBullets.setAttribute("aria-expanded", "false");
-        if (infEstadoAceptado) infEstadoAceptado.checked = false;
-        if (infEstadoPosponer) infEstadoPosponer.checked = false;
-        if (infFechaPosposicion) { infFechaPosposicion.value = ""; infFechaPosposicion.hidden = true; }
+        if (infContenidoTa) infContenidoTa.value = "• ";
+        if (infEstadoOrdenDia) infEstadoOrdenDia.checked = false;
         if (informesInfPanel) informesInfPanel.hidden = false;
         if (infPersonaInput) setTimeout(() => infPersonaInput.focus(), 0);
       });
@@ -9189,15 +9193,11 @@ export function createUIController(dom) {
       btnSaveInf.addEventListener("click", () => {
         const personaId = String(selectedInfPersonaId || "").trim();
         const tema = String(infTemaEl?.value || "").trim();
-        const contenido = String(infContenidoTa?.value || "").trim();
+        const contenido = normalizeInformeBullets(infContenidoTa?.value || "");
         if (!personaId) { openAlertDialog({ title: "Informe incompleto", message: "Selecciona un miembro." }); return; }
         if (!tema) { openAlertDialog({ title: "Informe incompleto", message: "Escribe el tema." }); return; }
-        const estado = infEstadoAceptado?.checked ? "aceptado" : infEstadoPosponer?.checked ? "posponer" : "";
-        const fechaPosposicion = estado === "posponer" ? String(infFechaPosposicion?.value || "").trim() : "";
-        if (estado === "posponer" && !fechaPosposicion) {
-          openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
-          return;
-        }
+        if (!contenido) { openAlertDialog({ title: "Contenido requerido", message: "Escribe al menos una viñeta con el contenido del informe." }); return; }
+        const estado = infEstadoOrdenDia?.checked ? "aceptado" : "no-confirmado";
         const pObj = (state.registered || []).find((p) => p && p.id === personaId);
         const list = ensureInformesPedidos();
         list.push({
@@ -9210,7 +9210,7 @@ export function createUIController(dom) {
           tema,
           contenido,
           estado,
-          fechaPosposicion,
+          fechaPosposicion: "",
           orden: list.length + 1,
         });
         isCurrentTenidaDirty = true;
@@ -9219,11 +9219,7 @@ export function createUIController(dom) {
         if (infPersonaInput) infPersonaInput.value = "";
         if (infTemaEl) infTemaEl.value = "";
         if (infContenidoTa) infContenidoTa.value = "";
-        if (infBulletsWrap) infBulletsWrap.hidden = true;
-        if (btnToggleInfBullets) btnToggleInfBullets.setAttribute("aria-expanded", "false");
-        if (infEstadoAceptado) infEstadoAceptado.checked = false;
-        if (infEstadoPosponer) infEstadoPosponer.checked = false;
-        if (infFechaPosposicion) { infFechaPosposicion.value = ""; infFechaPosposicion.hidden = true; }
+        if (infEstadoOrdenDia) infEstadoOrdenDia.checked = false;
         if (informesInfPanel) informesInfPanel.hidden = true;
         renderInformesList();
         syncInformesSilencioUI();

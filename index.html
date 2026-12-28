@@ -756,30 +756,9 @@
               placeholder="TEMA"
               aria-label="TEMA"
             />
-            <button
-              type="button"
-              id="btn-toggle-inf-bullets"
-              class="btn-secondary btn-sm"
-              title="Mostrar u ocultar contenido del informe"
-              aria-label="Mostrar u ocultar contenido del informe"
-              aria-expanded="false"
-            >
-              +
-            </button>
             <label class="trazado-radio-label">
-              <input type="radio" name="inf-estado" id="inf-estado-aceptado" value="aceptado" />
-              <span>Pasa a Orden del Día.</span>
-            </label>
-            <label class="trazado-radio-label informe-status-postpone">
-              <input type="radio" name="inf-estado" id="inf-estado-posponer" value="posponer" />
-              <span>Se posterga hasta el:</span>
-              <input
-                type="date"
-                id="inf-fecha-posposicion"
-                class="combo-input informes-fecha-input"
-                aria-label="Fecha de posposición"
-                hidden
-              />
+              <input type="checkbox" id="inf-estado-orden-dia" />
+              <span>Pasa a Orden del Día</span>
             </label>
             <button type="button" id="btn-save-inf" class="btn-save-plancha btn-save-plancha-labeled" style="margin-left: auto;">
               Guardar
@@ -788,7 +767,7 @@
               Cancelar
             </button>
           </div>
-          <div id="inf-bullets-wrap" style="margin-top: 8px;" hidden>
+          <div id="inf-bullets-wrap" style="margin-top: 8px;">
             <textarea
               id="inf-contenido-textarea"
               class="plancha-contenido-textarea"

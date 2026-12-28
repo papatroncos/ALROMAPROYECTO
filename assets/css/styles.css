@@ -3299,6 +3299,11 @@ body {
   color: #b45309;
 }
 
+.informes-estado-badge.is-no-confirmado {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
 .btn-new-plancha-toggle:disabled {
   opacity: 0.5;
   cursor: not-allowed;
