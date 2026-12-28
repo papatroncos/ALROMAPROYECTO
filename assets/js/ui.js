@@ -2017,46 +2017,6 @@ export function createUIController(dom) {
     return true;
   }
 
-  tenidaFechaEl.addEventListener("input", () => {
-    const formatted = formatDateDigits(tenidaFechaEl.value);
-    if (tenidaFechaEl.value !== formatted) {
-      tenidaFechaEl.value = formatted;
-    }
-    if (formatted.length === 10) {
-      if (parseDisplayDateToIso(formatted)) {
-        tenidaFechaEl.classList.remove("is-error", "shake");
-        tenidaFechaEl.removeAttribute("aria-invalid");
-        delete tenidaFechaEl.dataset.errorNotified;
-      } else {
-        tenidaFechaEl.classList.add("is-error");
-        tenidaFechaEl.setAttribute("aria-invalid", "true");
-      }
-    } else {
-      tenidaFechaEl.classList.remove("is-error", "shake");
-      tenidaFechaEl.removeAttribute("aria-invalid");
-      delete tenidaFechaEl.dataset.errorNotified;
-    }
-  });
-
-  tenidaFechaEl.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      validateAndCommitFecha(true);
-    } else if (e.key === "Tab" && !e.shiftKey && tenidaFechaEl.value.trim() !== "") {
-      if (!validateAndCommitFecha(true)) {
-        e.preventDefault();
-      }
-    }
-  });
-
-  tenidaFechaEl.addEventListener("blur", () => {
-    if (tenidaFechaEl.value.trim() !== "") {
-      validateAndCommitFecha(true);
-    } else {
-      validateAndCommitFecha(false);
-    }
-  });
-
   if (tenidaFechaEl) {
     const syncNativeTenidaFecha = () => {
       const val = String(tenidaFechaEl.value || "").trim();
