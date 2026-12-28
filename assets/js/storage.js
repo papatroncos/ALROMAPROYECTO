@@ -486,6 +486,16 @@ export function loadState() {
           item.gradoDestino === "Compañero" || item.gradoDestino === "Maestro"
             ? item.gradoDestino
             : "",
+        estado:
+          item.estado === "aceptado" || item.estado === "posponer"
+            ? item.estado
+            : "",
+        fechaPosposicion:
+          item.estado === "posponer" &&
+          typeof item.fechaPosposicion === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(item.fechaPosposicion)
+            ? item.fechaPosposicion
+            : "",
         orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
       }));
     state.tenida.informesSilencio = Boolean(parsed.tenida?.informesSilencio);

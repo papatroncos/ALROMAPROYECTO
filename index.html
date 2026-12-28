@@ -637,6 +637,23 @@
               Cancelar
             </button>
           </div>
+          <div class="informes-estado-row">
+            <label class="trazado-radio-label">
+              <input type="radio" name="informes-estado" id="informes-estado-aceptado" value="aceptado" />
+              <span>Aceptado</span>
+            </label>
+            <label class="trazado-radio-label">
+              <input type="radio" name="informes-estado" id="informes-estado-posponer" value="posponer" />
+              <span>A posponer</span>
+            </label>
+            <input
+              type="date"
+              id="informes-fecha-posposicion"
+              class="combo-input informes-fecha-input"
+              aria-label="Fecha de posposición"
+              hidden
+            />
+          </div>
         </div>
 
         <div id="informes-pedidos-list" class="planchas-accordion-list" hidden></div>

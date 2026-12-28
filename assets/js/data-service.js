@@ -614,6 +614,14 @@ export function buildCurrentTenidaSnapshot() {
       personaId: item.personaId || "",
       personaNombre: item.personaNombre || "",
       gradoDestino: item.gradoDestino || "",
+      estado:
+        item.estado === "aceptado" || item.estado === "posponer"
+          ? item.estado
+          : "",
+      fechaPosposicion:
+        item.estado === "posponer" && typeof item.fechaPosposicion === "string"
+          ? item.fechaPosposicion
+          : "",
       orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
     })),
     informesSilencio: Boolean(state.tenida?.informesSilencio),

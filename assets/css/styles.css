@@ -3116,6 +3116,58 @@ body {
   flex: 0 0 auto;
 }
 
+.informes-estado-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.informes-fecha-input {
+  width: 165px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+@media (max-width: 640px) {
+  .informes-estado-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .informes-fecha-input {
+    width: 100%;
+  }
+}
+
+.informes-item-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-right: 8px;
+}
+
+.informes-estado-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.informes-estado-badge.is-aceptado {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+
+.informes-estado-badge.is-posponer {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
 .btn-new-plancha-toggle:disabled {
   opacity: 0.5;
   cursor: not-allowed;

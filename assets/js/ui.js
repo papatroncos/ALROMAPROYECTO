@@ -3569,6 +3569,14 @@ export function createUIController(dom) {
               item.gradoDestino === "Compañero" || item.gradoDestino === "Maestro"
                 ? item.gradoDestino
                 : "",
+            estado:
+              item.estado === "aceptado" || item.estado === "posponer"
+                ? item.estado
+                : "",
+            fechaPosposicion:
+              item.estado === "posponer" && typeof item.fechaPosposicion === "string"
+                ? item.fechaPosposicion
+                : "",
             orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
           }))
         : [],
@@ -8369,7 +8377,31 @@ export function createUIController(dom) {
     const informesGradoDestino = document.getElementById("informes-grado-destino");
     const btnSaveInformesGrado = document.getElementById("btn-save-informes-grado");
     const btnCancelInformesGrado = document.getElementById("btn-cancel-informes-grado");
+    const informesEstadoAceptado = document.getElementById("informes-estado-aceptado");
+    const informesEstadoPosponer = document.getElementById("informes-estado-posponer");
+    const informesFechaPosposicion = document.getElementById("informes-fecha-posposicion");
     const informesListEl = document.getElementById("informes-pedidos-list");
+
+    const syncNewInformeEstadoUI = () => {
+      const isPosponer = Boolean(informesEstadoPosponer?.checked);
+      if (informesFechaPosposicion) {
+        informesFechaPosposicion.hidden = !isPosponer;
+        if (!isPosponer) informesFechaPosposicion.value = "";
+      }
+    };
+    if (informesEstadoAceptado && !informesEstadoAceptado.dataset.infEstBound) {
+      informesEstadoAceptado.dataset.infEstBound = "1";
+      informesEstadoAceptado.addEventListener("change", syncNewInformeEstadoUI);
+    }
+    if (informesEstadoPosponer && !informesEstadoPosponer.dataset.infEstBound) {
+      informesEstadoPosponer.dataset.infEstBound = "1";
+      informesEstadoPosponer.addEventListener("change", syncNewInformeEstadoUI);
+    }
+    const formatInformeFecha = (iso) => {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    };
 
     const ensureInformesPedidos = () => {
       if (!state.tenida) return [];
@@ -8400,8 +8432,20 @@ export function createUIController(dom) {
     };
 
     const syncInformesSilencioUI = () => {
-      const isSilencio = Boolean(state.tenida?.informesSilencio);
-      if (toggleInformesSilencioEl) toggleInformesSilencioEl.checked = isSilencio;
+      const hasRecords =
+        Array.isArray(state.tenida?.informesPedidos) &&
+        state.tenida.informesPedidos.length > 0;
+      if (hasRecords && state.tenida?.informesSilencio) {
+        state.tenida.informesSilencio = false;
+        persistAppState();
+      }
+      const isSilencio = !hasRecords && Boolean(state.tenida?.informesSilencio);
+      if (toggleInformesSilencioEl) {
+        toggleInformesSilencioEl.checked = isSilencio;
+        toggleInformesSilencioEl.disabled = hasRecords;
+        const lbl = toggleInformesSilencioEl.closest(".despacho-desierto-label");
+        if (lbl) lbl.classList.toggle("is-disabled", hasRecords);
+      }
       if (btnInformesAdd) btnInformesAdd.disabled = isSilencio;
       if (isSilencio) {
         if (informesAddMenu) informesAddMenu.hidden = true;
@@ -8426,9 +8470,13 @@ export function createUIController(dom) {
         headerRow.style.padding = "10px 12px";
 
         if (isEditing) {
+          const editWrap = document.createElement("div");
+          editWrap.style.flex = "1 1 auto";
+          editWrap.style.display = "flex";
+          editWrap.style.flexDirection = "column";
+          editWrap.style.gap = "8px";
           const editRow = document.createElement("div");
           editRow.className = "informes-grado-row";
-          editRow.style.flex = "1 1 auto";
           const pSel = document.createElement("select");
           pSel.className = "combo-input";
           fillPersonaOptions(pSel, item.personaId);
@@ -8441,6 +8489,27 @@ export function createUIController(dom) {
             gSel.appendChild(opt);
           });
           gSel.value = item.gradoDestino || "Compañero";
+
+          const estRow = document.createElement("div");
+          estRow.className = "informes-estado-row";
+          const rName = `edit-informe-estado-${item.id}`;
+          const rAc = document.createElement("input");
+          rAc.type = "radio"; rAc.name = rName; rAc.value = "aceptado"; rAc.checked = item.estado === "aceptado";
+          const lAc = document.createElement("label"); lAc.className = "trazado-radio-label";
+          lAc.appendChild(rAc); lAc.appendChild(document.createTextNode("Aceptado"));
+          const rPo = document.createElement("input");
+          rPo.type = "radio"; rPo.name = rName; rPo.value = "posponer"; rPo.checked = item.estado === "posponer";
+          const lPo = document.createElement("label"); lPo.className = "trazado-radio-label";
+          lPo.appendChild(rPo); lPo.appendChild(document.createTextNode("A posponer"));
+          const fIn = document.createElement("input");
+          fIn.type = "date"; fIn.className = "combo-input informes-fecha-input";
+          fIn.value = item.estado === "posponer" ? (item.fechaPosposicion || "") : "";
+          fIn.hidden = !rPo.checked;
+          const syncEditF = () => { fIn.hidden = !rPo.checked; if (!rPo.checked) fIn.value = ""; };
+          rAc.addEventListener("change", syncEditF);
+          rPo.addEventListener("change", syncEditF);
+          estRow.appendChild(lAc); estRow.appendChild(lPo); estRow.appendChild(fIn);
+
           const saveBtn = document.createElement("button");
           saveBtn.type = "button";
           saveBtn.className = "icon-btn icon-btn-sm check-btn";
@@ -8449,12 +8518,20 @@ export function createUIController(dom) {
           saveBtn.addEventListener("click", () => {
             const pid = String(pSel.value || "").trim();
             const g = String(gSel.value || "").trim();
-            if (!pid) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una persona." }); return; }
+            if (!pid) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
             if (!g) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona Compañero o Maestro." }); return; }
+            const nextEstado = rAc.checked ? "aceptado" : rPo.checked ? "posponer" : "";
+            const nextFecha = nextEstado === "posponer" ? String(fIn.value || "").trim() : "";
+            if (nextEstado === "posponer" && !nextFecha) {
+              openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
+              return;
+            }
             const pObj = (state.registered || []).find((p) => p && p.id === pid);
             item.personaId = pid;
             item.personaNombre = pObj ? pObj.name : item.personaNombre;
             item.gradoDestino = g;
+            item.estado = nextEstado;
+            item.fechaPosposicion = nextFecha;
             editingInformeId = null;
             isCurrentTenidaDirty = true;
             persistAppState();
@@ -8473,7 +8550,9 @@ export function createUIController(dom) {
           editRow.appendChild(gSel);
           editRow.appendChild(saveBtn);
           editRow.appendChild(cancelBtn);
-          headerRow.appendChild(editRow);
+          editWrap.appendChild(editRow);
+          editWrap.appendChild(estRow);
+          headerRow.appendChild(editWrap);
         } else {
           const info = document.createElement("div");
           info.style.flex = "1 1 auto";
@@ -8491,6 +8570,18 @@ export function createUIController(dom) {
 
           const controls = document.createElement("div");
           controls.className = "plancha-header-controls";
+          if (item.estado === "aceptado") {
+            const b = document.createElement("span");
+            b.className = "informes-estado-badge is-aceptado";
+            b.textContent = "Aceptado";
+            controls.appendChild(b);
+          } else if (item.estado === "posponer") {
+            const b = document.createElement("span");
+            b.className = "informes-estado-badge is-posponer";
+            const fd = formatInformeFecha(item.fechaPosposicion);
+            b.textContent = fd ? `A posponer · ${fd}` : "A posponer";
+            controls.appendChild(b);
+          }
           const editBtn = document.createElement("button");
           editBtn.type = "button";
           editBtn.className = "icon-btn icon-btn-sm edit-btn";
@@ -8517,6 +8608,7 @@ export function createUIController(dom) {
                 isCurrentTenidaDirty = true;
                 persistAppState();
                 renderInformesList();
+                syncInformesSilencioUI();
               },
             });
           });
@@ -8563,6 +8655,9 @@ export function createUIController(dom) {
           if (informesPersonaInput) informesPersonaInput.value = "";
           if (informesPersonaListbox) informesPersonaListbox.hidden = true;
           if (informesGradoDestino) informesGradoDestino.value = "";
+          if (informesEstadoAceptado) informesEstadoAceptado.checked = false;
+          if (informesEstadoPosponer) informesEstadoPosponer.checked = false;
+          if (informesFechaPosposicion) { informesFechaPosposicion.value = ""; informesFechaPosposicion.hidden = true; }
           informesGradoPanel.hidden = false;
           if (informesPersonaInput) setTimeout(() => informesPersonaInput.focus(), 0);
         }
@@ -8596,6 +8691,17 @@ export function createUIController(dom) {
         const gradoDestino = String(informesGradoDestino?.value || "").trim();
         if (!personaId) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
         if (!gradoDestino) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona Compañero o Maestro." }); return; }
+        const estado = informesEstadoAceptado?.checked
+          ? "aceptado"
+          : informesEstadoPosponer?.checked
+            ? "posponer"
+            : "";
+        const fechaPosposicion =
+          estado === "posponer" ? String(informesFechaPosposicion?.value || "").trim() : "";
+        if (estado === "posponer" && !fechaPosposicion) {
+          openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
+          return;
+        }
         const pObj = (state.registered || []).find((p) => p && p.id === personaId);
         const list = ensureInformesPedidos();
         list.push({
@@ -8604,6 +8710,8 @@ export function createUIController(dom) {
           personaId,
           personaNombre: pObj ? pObj.name : "",
           gradoDestino,
+          estado,
+          fechaPosposicion,
           orden: list.length + 1,
         });
         isCurrentTenidaDirty = true;
@@ -8612,8 +8720,12 @@ export function createUIController(dom) {
         if (informesPersonaInput) informesPersonaInput.value = "";
         if (informesPersonaListbox) informesPersonaListbox.hidden = true;
         if (informesGradoDestino) informesGradoDestino.value = "";
+        if (informesEstadoAceptado) informesEstadoAceptado.checked = false;
+        if (informesEstadoPosponer) informesEstadoPosponer.checked = false;
+        if (informesFechaPosposicion) { informesFechaPosposicion.value = ""; informesFechaPosposicion.hidden = true; }
         if (informesGradoPanel) informesGradoPanel.hidden = true;
         renderInformesList();
+        syncInformesSilencioUI();
       });
     }
 
