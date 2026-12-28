@@ -399,6 +399,8 @@ export function loadState() {
         asunto: typeof item.asunto === "string" ? item.asunto : "",
       }));
 
+    state.tenida.despachoDesierto = Boolean(parsed.tenida?.despachoDesierto);
+
     state.dispatchSettings =
       parsed.dispatchSettings && typeof parsed.dispatchSettings === "object"
         ? {

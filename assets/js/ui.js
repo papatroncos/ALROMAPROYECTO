@@ -6158,7 +6158,7 @@ export function createUIController(dom) {
     bindDecretosGlpInput(decretosGlpDescInput, "descripcion");
     renderDecretosGlp();
 
-    const GLP_DOC_TYPES = [
+    const DEFAULT_GLP_DOC_TYPES = [
       "Decretos",
       "Resoluciones",
       "J∴ E∴ A∴",
@@ -6169,6 +6169,7 @@ export function createUIController(dom) {
       "Reg∴ Extra∴",
       "Afil∴ Extra∴",
     ];
+    const GLP_DOC_TYPES = [...DEFAULT_GLP_DOC_TYPES];
     const btnToggleNewDocGlp = document.getElementById("btn-toggle-new-doc-glp");
     const newDocGlpPanel = document.getElementById("new-doc-glp-panel");
     const docsGlpList = document.getElementById("documentos-glp-list");
@@ -6657,13 +6658,26 @@ export function createUIController(dom) {
       return state.documentTypes;
     };
 
+    const sortDocTypesFixedOrder = (items) => {
+      const orderMap = new Map(
+        DEFAULT_GLP_DOC_TYPES.map((name, idx) => [normalizeDocTypeKey(name), idx])
+      );
+      return items.slice().sort((a, b) => {
+        const keyA = normalizeDocTypeKey(typeof a === "string" ? a : a?.name);
+        const keyB = normalizeDocTypeKey(typeof b === "string" ? b : b?.name);
+        const idxA = orderMap.has(keyA) ? orderMap.get(keyA) : Number.MAX_SAFE_INTEGER;
+        const idxB = orderMap.has(keyB) ? orderMap.get(keyB) : Number.MAX_SAFE_INTEGER;
+        if (idxA !== idxB) return idxA - idxB;
+        return 0;
+      });
+    };
+
     const syncDocumentTypeNames = () => {
-      const types = ensureDocumentTypes()
+      const ordered = sortDocTypesFixedOrder(ensureDocumentTypes())
         .map((t) => String(t?.name || "").trim())
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+        .filter(Boolean);
       GLP_DOC_TYPES.length = 0;
-      types.forEach((n) => GLP_DOC_TYPES.push(n));
+      ordered.forEach((n) => GLP_DOC_TYPES.push(n));
 
       if (docGlpTipo) {
         const prev = docGlpTipo.value;
@@ -6733,9 +6747,7 @@ export function createUIController(dom) {
 
     const renderDocTypesCatalog = () => {
       syncDocumentTypeNames();
-      const allSorted = ensureDocumentTypes().slice().sort((a, b) =>
-        String(a.name || "").localeCompare(String(b.name || ""), "es", { sensitivity: "base" })
-      );
+      const allSorted = sortDocTypesFixedOrder(ensureDocumentTypes());
       if (docTypesCountPill) {
         docTypesCountPill.textContent = formatDocTypesCount(allSorted.length);
       }
@@ -6930,6 +6942,40 @@ export function createUIController(dom) {
     bindDispatchTitleInput(dispatchPlansTitleInput, "plansTitle", DEFAULT_PLANS_TITLE);
     renderDispatchSettings();
     renderDocTypesCatalog();
+
+    // --- Despacho: Checkbox "Desierto" (independiente de Bajo Mallete) ---
+    const toggleDespachoDesiertoEl = document.getElementById("toggle-despacho-desierto");
+    const syncDespachoDesiertoUI = () => {
+      const isDesierto = Boolean(state.tenida?.despachoDesierto);
+      if (toggleDespachoDesiertoEl) {
+        toggleDespachoDesiertoEl.checked = isDesierto;
+      }
+      if (btnToggleNewDocGlp) {
+        btnToggleNewDocGlp.disabled = isDesierto;
+        if (isDesierto) {
+          isNewDocGlpOpen = false;
+          syncNewDocGlpPanel();
+        }
+      }
+      if (btnToggleNewPlancha) {
+        btnToggleNewPlancha.disabled = isDesierto;
+        if (isDesierto) {
+          isNewPlanchaOpen = false;
+          syncNewPlanchaPanel();
+        }
+      }
+    };
+    if (toggleDespachoDesiertoEl && !toggleDespachoDesiertoEl.dataset.desiertoBound) {
+      toggleDespachoDesiertoEl.dataset.desiertoBound = "1";
+      toggleDespachoDesiertoEl.addEventListener("change", () => {
+        if (!state.tenida) return;
+        state.tenida.despachoDesierto = toggleDespachoDesiertoEl.checked;
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        syncDespachoDesiertoUI();
+      });
+    }
+    syncDespachoDesiertoUI();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

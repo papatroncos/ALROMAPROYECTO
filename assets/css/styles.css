@@ -2894,3 +2894,29 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.despacho-desierto-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  user-select: none;
+  margin-left: auto;
+}
+
+.despacho-desierto-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--primary, #1d4ed8);
+}
+
+.btn-new-plancha-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: auto;
+}

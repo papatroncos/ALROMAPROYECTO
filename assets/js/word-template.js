@@ -346,6 +346,29 @@ export function buildWordDocument(docx, snapshot, buffers) {
     );
   }
 
+  // --- DESPACHO DESIERTO ---
+  if (snapshot?.despachoDesierto) {
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 40 },
+        children: [
+          new TextRun({
+            text: "DESPACHO:",
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+          new TextRun({
+            text: " DESIERTO",
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+  }
+
   // --- DOCUMENTOS GLP ---
   const documentosGlpList = Array.isArray(snapshot?.documentosGlp)
     ? snapshot.documentosGlp.filter(

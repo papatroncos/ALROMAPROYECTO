@@ -586,6 +586,7 @@ export function buildCurrentTenidaSnapshot() {
         asunto: doc.asunto || "",
       })
     ),
+    despachoDesierto: Boolean(state.tenida?.despachoDesierto),
     plancha: (() => {
       const pl = state.tenida.plancha || createDefaultPlancha();
       let remitenteName = "";

@@ -37,6 +37,7 @@ export function createDefaultTenida() {
     sackCirculation: createDefaultSackCirculation(),
     decretosGlp: createDefaultDecretosGlp(),
     documentosGlp: [],
+    despachoDesierto: false,
     plancha: createDefaultPlancha(),
     planchas: [],
   };
