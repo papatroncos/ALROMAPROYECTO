@@ -6358,6 +6358,7 @@ export function createUIController(dom) {
               isCurrentTenidaDirty = true;
               persistAppState();
               renderDocumentosGlp();
+              syncDespachoDesiertoUI();
             },
           });
         });
@@ -6508,6 +6509,7 @@ export function createUIController(dom) {
           isNewDocGlpOpen = false;
           syncNewDocGlpPanel();
           renderDocumentosGlp();
+          syncDespachoDesiertoUI();
         } finally {
           isSavingDocGlp = false;
         }
@@ -6946,9 +6948,23 @@ export function createUIController(dom) {
     // --- Despacho: Checkbox "Desierto" (independiente de Bajo Mallete) ---
     const toggleDespachoDesiertoEl = document.getElementById("toggle-despacho-desierto");
     const syncDespachoDesiertoUI = () => {
-      const isDesierto = Boolean(state.tenida?.despachoDesierto);
+      const hasDocuments =
+        Array.isArray(state.tenida?.documentosGlp) && state.tenida.documentosGlp.length > 0;
+      const hasPlans =
+        Array.isArray(state.tenida?.planchas) && state.tenida.planchas.length > 0;
+      const hasRecords = hasDocuments || hasPlans;
+
+      if (hasRecords && state.tenida?.despachoDesierto) {
+        state.tenida.despachoDesierto = false;
+        persistAppState();
+      }
+
+      const isDesierto = !hasRecords && Boolean(state.tenida?.despachoDesierto);
       if (toggleDespachoDesiertoEl) {
         toggleDespachoDesiertoEl.checked = isDesierto;
+        toggleDespachoDesiertoEl.disabled = hasRecords;
+        const lbl = toggleDespachoDesiertoEl.closest(".despacho-desierto-label");
+        if (lbl) lbl.classList.toggle("is-disabled", hasRecords);
       }
       if (btnToggleNewDocGlp) {
         btnToggleNewDocGlp.disabled = isDesierto;
@@ -6969,6 +6985,15 @@ export function createUIController(dom) {
       toggleDespachoDesiertoEl.dataset.desiertoBound = "1";
       toggleDespachoDesiertoEl.addEventListener("change", () => {
         if (!state.tenida) return;
+        const hasRecords =
+          (Array.isArray(state.tenida.documentosGlp) && state.tenida.documentosGlp.length > 0) ||
+          (Array.isArray(state.tenida.planchas) && state.tenida.planchas.length > 0);
+        if (hasRecords) {
+          state.tenida.despachoDesierto = false;
+          toggleDespachoDesiertoEl.checked = false;
+          syncDespachoDesiertoUI();
+          return;
+        }
         state.tenida.despachoDesierto = toggleDespachoDesiertoEl.checked;
         isCurrentTenidaDirty = true;
         persistAppState();

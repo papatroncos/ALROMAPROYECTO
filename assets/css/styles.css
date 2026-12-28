@@ -2915,6 +2915,15 @@ body {
   accent-color: var(--primary, #1d4ed8);
 }
 
+.despacho-desierto-label.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.despacho-desierto-label.is-disabled input[type="checkbox"] {
+  cursor: not-allowed;
+}
+
 .btn-new-plancha-toggle:disabled {
   opacity: 0.5;
   cursor: not-allowed;
