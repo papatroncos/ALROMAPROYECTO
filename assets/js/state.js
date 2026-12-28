@@ -40,6 +40,8 @@ export function createDefaultTenida() {
     documentosNormativa: [],
     documentosAutorizaciones: [],
     despachoDesierto: false,
+    informesPedidos: [],
+    informesSilencio: false,
     plancha: createDefaultPlancha(),
     planchas: [],
   };

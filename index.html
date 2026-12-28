@@ -562,6 +562,86 @@
         </div>
       </section>
 
+      <section class="card informes-pedidos-card" id="informes-pedidos-card" aria-labelledby="informes-pedidos-title">
+        <div class="informes-pedidos-header">
+          <h3 class="card-title" id="informes-pedidos-title" style="margin: 0;">INFORMES Y PEDIDOS</h3>
+          <div class="informes-pedidos-actions">
+            <div class="informes-add-wrapper" id="informes-add-wrapper">
+              <button
+                type="button"
+                id="btn-informes-add"
+                class="btn-new-plancha-toggle"
+                aria-expanded="false"
+                aria-haspopup="menu"
+                aria-controls="informes-add-menu"
+              >
+                + Agregar
+              </button>
+              <div id="informes-add-menu" class="informes-add-menu" role="menu" hidden>
+                <button type="button" class="informes-add-menu-item" role="menuitem" data-informes-action="pasar-grado-superior">
+                  Pasar a grado superior
+                </button>
+                <button type="button" class="informes-add-menu-item" role="menuitem" disabled title="Próximamente">
+                  Lectura de un tema
+                </button>
+                <button type="button" class="informes-add-menu-item" role="menuitem" disabled title="Próximamente">
+                  Informe
+                </button>
+              </div>
+            </div>
+            <label class="despacho-desierto-label" style="margin-left: 0;" for="toggle-informes-silencio">
+              <input type="checkbox" id="toggle-informes-silencio" aria-label="Marcar Informes y Pedidos en silencio" />
+              <span>Silencio</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="informes-grado-panel" class="new-plancha-panel" hidden>
+          <div class="informes-grado-row">
+            <div class="combo-wrapper" id="informes-persona-wrapper">
+              <input
+                type="text"
+                id="informes-persona-input"
+                class="combo-input"
+                role="combobox"
+                autocomplete="off"
+                aria-expanded="false"
+                aria-autocomplete="list"
+                aria-controls="informes-persona-listbox"
+                aria-label="Selecciona un miembro"
+                placeholder="Selecciona un miembro..."
+              />
+              <button
+                type="button"
+                id="informes-persona-toggle"
+                class="combo-toggle"
+                aria-label="Abrir lista de miembros"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <ul id="informes-persona-listbox" class="combo-listbox" role="listbox" hidden></ul>
+            </div>
+            <select
+              id="informes-grado-destino"
+              class="combo-input informes-grado-select"
+              aria-label="Grado"
+            >
+              <option value="" disabled selected hidden>Grado</option>
+              <option value="Compañero">Compañero</option>
+              <option value="Maestro">Maestro</option>
+            </select>
+            <button type="button" id="btn-save-informes-grado" class="btn-save-plancha btn-save-plancha-labeled">
+              Guardar
+            </button>
+            <button type="button" id="btn-cancel-informes-grado" class="btn-secondary btn-sm">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <div id="informes-pedidos-list" class="planchas-accordion-list" hidden></div>
+      </section>
+
       <section class="card" id="sack-circulation-card" aria-labelledby="sack-circulation-title">
         <div class="card-header">
           <h3 class="card-title" id="sack-circulation-title">CIRCULACIÓN DE LOS SACOS</h3>

@@ -3559,6 +3559,20 @@ export function createUIController(dom) {
           }))
         : [],
       despachoDesierto: Boolean(acta.despachoDesierto),
+      informesPedidos: Array.isArray(acta.informesPedidos)
+        ? acta.informesPedidos.map((item, idx) => ({
+            id: item.id || `informe_${Date.now()}_${idx}`,
+            tipo: typeof item.tipo === "string" ? item.tipo : "pasar-grado-superior",
+            personaId: typeof item.personaId === "string" ? item.personaId : "",
+            personaNombre: typeof item.personaNombre === "string" ? item.personaNombre : "",
+            gradoDestino:
+              item.gradoDestino === "Compañero" || item.gradoDestino === "Maestro"
+                ? item.gradoDestino
+                : "",
+            orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
+          }))
+        : [],
+      informesSilencio: Boolean(acta.informesSilencio),
       plancha: {
         sinNumero: Boolean(acta.plancha?.sinNumero),
         numero: acta.plancha?.sinNumero ? "" : acta.plancha?.numero || "",
@@ -8255,6 +8269,356 @@ export function createUIController(dom) {
 
     renderAuthTypesCatalog();
     renderAuthList();
+
+    // --- INFORMES Y PEDIDOS (Pasar a grado superior) ---
+    const toggleInformesSilencioEl = document.getElementById("toggle-informes-silencio");
+    const btnInformesAdd = document.getElementById("btn-informes-add");
+    const informesAddWrapper = document.getElementById("informes-add-wrapper");
+    const informesAddMenu = document.getElementById("informes-add-menu");
+    const informesGradoPanel = document.getElementById("informes-grado-panel");
+    const informesPersonaWrapper = document.getElementById("informes-persona-wrapper");
+    const informesPersonaInput = document.getElementById("informes-persona-input");
+    const informesPersonaToggle = document.getElementById("informes-persona-toggle");
+    const informesPersonaListbox = document.getElementById("informes-persona-listbox");
+    let selectedInformePersonaId = "";
+    const getPersonInitials = (name) =>
+      String(name || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0].toUpperCase())
+        .join("") || "?";
+
+    const renderInformesPersonaListbox = (query = "") => {
+      if (!informesPersonaListbox) return;
+      informesPersonaListbox.innerHTML = "";
+      const qKey = normalizeDocTypeKey(query);
+      const seen = new Set();
+      const people = (Array.isArray(state.registered) ? state.registered : [])
+        .filter((p) => p && p.id && p.name && !seen.has(p.id) && (seen.add(p.id), true))
+        .filter((p) => !qKey || normalizeDocTypeKey(p.name).includes(qKey))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), "es", { sensitivity: "base" }));
+      if (people.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "combo-empty";
+        empty.textContent = "No se encontraron miembros.";
+        informesPersonaListbox.appendChild(empty);
+        return;
+      }
+      people.forEach((p) => {
+        const li = document.createElement("li");
+        li.className = "informes-persona-option";
+        li.setAttribute("role", "option");
+        const av = document.createElement("span");
+        av.className = "informes-persona-avatar";
+        av.textContent = getPersonInitials(p.name);
+        const nm = document.createElement("span");
+        nm.textContent = p.name;
+        li.appendChild(av);
+        li.appendChild(nm);
+        li.addEventListener("click", () => {
+          selectedInformePersonaId = p.id;
+          if (informesPersonaInput) informesPersonaInput.value = p.name;
+          informesPersonaListbox.hidden = true;
+          if (informesPersonaInput) informesPersonaInput.setAttribute("aria-expanded", "false");
+        });
+        informesPersonaListbox.appendChild(li);
+      });
+    };
+
+    if (informesPersonaToggle && !informesPersonaToggle.dataset.infPersonaBound) {
+      informesPersonaToggle.dataset.infPersonaBound = "1";
+      informesPersonaToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!informesPersonaListbox) return;
+        const open = informesPersonaListbox.hidden;
+        informesPersonaListbox.hidden = !open;
+        if (informesPersonaInput) informesPersonaInput.setAttribute("aria-expanded", String(open));
+        if (open) renderInformesPersonaListbox("");
+      });
+    }
+    if (informesPersonaInput && !informesPersonaInput.dataset.infPersonaBound) {
+      informesPersonaInput.dataset.infPersonaBound = "1";
+      informesPersonaInput.addEventListener("focus", () => {
+        if (informesPersonaListbox) informesPersonaListbox.hidden = false;
+        informesPersonaInput.setAttribute("aria-expanded", "true");
+        renderInformesPersonaListbox("");
+      });
+      informesPersonaInput.addEventListener("input", () => {
+        selectedInformePersonaId = "";
+        if (informesPersonaListbox) informesPersonaListbox.hidden = false;
+        renderInformesPersonaListbox(informesPersonaInput.value);
+      });
+    }
+    if (informesPersonaWrapper && !informesPersonaWrapper.dataset.infPersonaDocBound) {
+      informesPersonaWrapper.dataset.infPersonaDocBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!informesPersonaListbox || informesPersonaListbox.hidden) return;
+        if (informesPersonaWrapper.contains(e.target)) return;
+        informesPersonaListbox.hidden = true;
+        if (informesPersonaInput) informesPersonaInput.setAttribute("aria-expanded", "false");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && informesPersonaListbox && !informesPersonaListbox.hidden) {
+          informesPersonaListbox.hidden = true;
+          if (informesPersonaInput) informesPersonaInput.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    const informesGradoDestino = document.getElementById("informes-grado-destino");
+    const btnSaveInformesGrado = document.getElementById("btn-save-informes-grado");
+    const btnCancelInformesGrado = document.getElementById("btn-cancel-informes-grado");
+    const informesListEl = document.getElementById("informes-pedidos-list");
+
+    const ensureInformesPedidos = () => {
+      if (!state.tenida) return [];
+      if (!Array.isArray(state.tenida.informesPedidos)) state.tenida.informesPedidos = [];
+      return state.tenida.informesPedidos;
+    };
+
+    const fillPersonaOptions = (selectEl, selectedId = "") => {
+      if (!selectEl) return;
+      selectEl.innerHTML = "";
+      const ph = document.createElement("option");
+      ph.value = "";
+      ph.textContent = "Selecciona una persona...";
+      ph.disabled = true;
+      ph.hidden = true;
+      selectEl.appendChild(ph);
+      const seen = new Set();
+      (Array.isArray(state.registered) ? state.registered : [])
+        .filter((p) => p && p.id && p.name && !seen.has(p.id) && (seen.add(p.id), true))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), "es", { sensitivity: "base" }))
+        .forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.name;
+          selectEl.appendChild(opt);
+        });
+      selectEl.value = selectedId && seen.has(selectedId) ? selectedId : "";
+    };
+
+    const syncInformesSilencioUI = () => {
+      const isSilencio = Boolean(state.tenida?.informesSilencio);
+      if (toggleInformesSilencioEl) toggleInformesSilencioEl.checked = isSilencio;
+      if (btnInformesAdd) btnInformesAdd.disabled = isSilencio;
+      if (isSilencio) {
+        if (informesAddMenu) informesAddMenu.hidden = true;
+        if (btnInformesAdd) btnInformesAdd.setAttribute("aria-expanded", "false");
+        if (informesGradoPanel) informesGradoPanel.hidden = true;
+      }
+    };
+
+    let editingInformeId = null;
+
+    const renderInformesList = () => {
+      if (!informesListEl) return;
+      const list = ensureInformesPedidos();
+      informesListEl.hidden = list.length === 0;
+      informesListEl.innerHTML = "";
+      list.forEach((item) => {
+        const isEditing = editingInformeId === item.id;
+        const row = document.createElement("div");
+        row.className = "plancha-accordion-item";
+        const headerRow = document.createElement("div");
+        headerRow.className = "plancha-accordion-header-row";
+        headerRow.style.padding = "10px 12px";
+
+        if (isEditing) {
+          const editRow = document.createElement("div");
+          editRow.className = "informes-grado-row";
+          editRow.style.flex = "1 1 auto";
+          const pSel = document.createElement("select");
+          pSel.className = "combo-input";
+          fillPersonaOptions(pSel, item.personaId);
+          const gSel = document.createElement("select");
+          gSel.className = "combo-input";
+          ["Compañero", "Maestro"].forEach((g) => {
+            const opt = document.createElement("option");
+            opt.value = g;
+            opt.textContent = g;
+            gSel.appendChild(opt);
+          });
+          gSel.value = item.gradoDestino || "Compañero";
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveBtn.title = "Guardar cambios";
+          saveBtn.appendChild(createSvgIcon("check"));
+          saveBtn.addEventListener("click", () => {
+            const pid = String(pSel.value || "").trim();
+            const g = String(gSel.value || "").trim();
+            if (!pid) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una persona." }); return; }
+            if (!g) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona Compañero o Maestro." }); return; }
+            const pObj = (state.registered || []).find((p) => p && p.id === pid);
+            item.personaId = pid;
+            item.personaNombre = pObj ? pObj.name : item.personaNombre;
+            item.gradoDestino = g;
+            editingInformeId = null;
+            isCurrentTenidaDirty = true;
+            persistAppState();
+            renderInformesList();
+          });
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelBtn.title = "Cancelar edición";
+          cancelBtn.appendChild(createSvgIcon("close"));
+          cancelBtn.addEventListener("click", () => {
+            editingInformeId = null;
+            renderInformesList();
+          });
+          editRow.appendChild(pSel);
+          editRow.appendChild(gSel);
+          editRow.appendChild(saveBtn);
+          editRow.appendChild(cancelBtn);
+          headerRow.appendChild(editRow);
+        } else {
+          const info = document.createElement("div");
+          info.style.flex = "1 1 auto";
+          info.style.minWidth = "0";
+          const top = document.createElement("div");
+          top.style.fontWeight = "600";
+          top.textContent = "Pasar a grado superior";
+          const sub = document.createElement("div");
+          sub.style.fontSize = "0.9rem";
+          sub.style.color = "var(--text-muted, #475569)";
+          sub.textContent = `${item.personaNombre || "—"} — ${item.gradoDestino || "—"}`;
+          info.appendChild(top);
+          info.appendChild(sub);
+          headerRow.appendChild(info);
+
+          const controls = document.createElement("div");
+          controls.className = "plancha-header-controls";
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar pedido";
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", () => {
+            editingInformeId = item.id;
+            renderInformesList();
+          });
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "plancha-delete-btn";
+          delBtn.title = "Eliminar pedido";
+          delBtn.appendChild(createSvgIcon("trash"));
+          delBtn.addEventListener("click", () => {
+            openConfirmDialog({
+              title: "¿Eliminar pedido?",
+              message: `Se eliminará el pedido de ${item.personaNombre || "esta persona"}.`,
+              confirmLabel: "Eliminar",
+              confirmVariant: "danger",
+              onConfirm: () => {
+                state.tenida.informesPedidos = ensureInformesPedidos().filter((x) => x.id !== item.id);
+                if (editingInformeId === item.id) editingInformeId = null;
+                isCurrentTenidaDirty = true;
+                persistAppState();
+                renderInformesList();
+              },
+            });
+          });
+          controls.appendChild(editBtn);
+          controls.appendChild(delBtn);
+          headerRow.appendChild(controls);
+        }
+
+        row.appendChild(headerRow);
+        informesListEl.appendChild(row);
+      });
+    };
+
+    if (toggleInformesSilencioEl && !toggleInformesSilencioEl.dataset.infBound) {
+      toggleInformesSilencioEl.dataset.infBound = "1";
+      toggleInformesSilencioEl.addEventListener("change", () => {
+        if (!state.tenida) return;
+        state.tenida.informesSilencio = toggleInformesSilencioEl.checked;
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        syncInformesSilencioUI();
+      });
+    }
+    if (btnInformesAdd && !btnInformesAdd.dataset.infBound) {
+      btnInformesAdd.dataset.infBound = "1";
+      btnInformesAdd.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!informesAddMenu) return;
+        const open = informesAddMenu.hidden;
+        informesAddMenu.hidden = !open;
+        btnInformesAdd.setAttribute("aria-expanded", String(open));
+      });
+    }
+    if (informesAddMenu && !informesAddMenu.dataset.infBound) {
+      informesAddMenu.dataset.infBound = "1";
+      informesAddMenu.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-informes-action]");
+        if (!btn) return;
+        const action = btn.dataset.informesAction;
+        informesAddMenu.hidden = true;
+        if (btnInformesAdd) btnInformesAdd.setAttribute("aria-expanded", "false");
+        if (action === "pasar-grado-superior" && informesGradoPanel) {
+          selectedInformePersonaId = "";
+          if (informesPersonaInput) informesPersonaInput.value = "";
+          if (informesPersonaListbox) informesPersonaListbox.hidden = true;
+          if (informesGradoDestino) informesGradoDestino.value = "";
+          informesGradoPanel.hidden = false;
+          if (informesPersonaInput) setTimeout(() => informesPersonaInput.focus(), 0);
+        }
+      });
+    }
+    if (informesAddWrapper && !informesAddWrapper.dataset.infDocBound) {
+      informesAddWrapper.dataset.infDocBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!informesAddMenu || informesAddMenu.hidden) return;
+        if (informesAddWrapper.contains(e.target)) return;
+        informesAddMenu.hidden = true;
+        if (btnInformesAdd) btnInformesAdd.setAttribute("aria-expanded", "false");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && informesAddMenu && !informesAddMenu.hidden) {
+          informesAddMenu.hidden = true;
+          if (btnInformesAdd) btnInformesAdd.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    if (btnCancelInformesGrado && !btnCancelInformesGrado.dataset.infBound) {
+      btnCancelInformesGrado.dataset.infBound = "1";
+      btnCancelInformesGrado.addEventListener("click", () => {
+        if (informesGradoPanel) informesGradoPanel.hidden = true;
+      });
+    }
+    if (btnSaveInformesGrado && !btnSaveInformesGrado.dataset.infBound) {
+      btnSaveInformesGrado.dataset.infBound = "1";
+      btnSaveInformesGrado.addEventListener("click", () => {
+        const personaId = String(selectedInformePersonaId || "").trim();
+        const gradoDestino = String(informesGradoDestino?.value || "").trim();
+        if (!personaId) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
+        if (!gradoDestino) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona Compañero o Maestro." }); return; }
+        const pObj = (state.registered || []).find((p) => p && p.id === personaId);
+        const list = ensureInformesPedidos();
+        list.push({
+          id: `informe-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          tipo: "pasar-grado-superior",
+          personaId,
+          personaNombre: pObj ? pObj.name : "",
+          gradoDestino,
+          orden: list.length + 1,
+        });
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        selectedInformePersonaId = "";
+        if (informesPersonaInput) informesPersonaInput.value = "";
+        if (informesPersonaListbox) informesPersonaListbox.hidden = true;
+        if (informesGradoDestino) informesGradoDestino.value = "";
+        if (informesGradoPanel) informesGradoPanel.hidden = true;
+        renderInformesList();
+      });
+    }
+
+    syncInformesSilencioUI();
+    renderInformesList();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

@@ -468,6 +468,28 @@ export function loadState() {
 
     state.tenida.despachoDesierto = Boolean(parsed.tenida?.despachoDesierto);
 
+    const rawInformes =
+      parsed.tenida && typeof parsed.tenida === "object" && Array.isArray(parsed.tenida.informesPedidos)
+        ? parsed.tenida.informesPedidos
+        : [];
+    state.tenida.informesPedidos = rawInformes
+      .filter((item) => item && typeof item === "object")
+      .map((item, idx) => ({
+        id:
+          typeof item.id === "string" && item.id.trim()
+            ? item.id.trim()
+            : `informe-${createId()}-${idx}`,
+        tipo: typeof item.tipo === "string" ? item.tipo : "pasar-grado-superior",
+        personaId: typeof item.personaId === "string" ? item.personaId : "",
+        personaNombre: typeof item.personaNombre === "string" ? item.personaNombre : "",
+        gradoDestino:
+          item.gradoDestino === "Compañero" || item.gradoDestino === "Maestro"
+            ? item.gradoDestino
+            : "",
+        orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
+      }));
+    state.tenida.informesSilencio = Boolean(parsed.tenida?.informesSilencio);
+
     state.dispatchSettings =
       parsed.dispatchSettings && typeof parsed.dispatchSettings === "object"
         ? {

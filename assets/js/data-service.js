@@ -605,6 +605,18 @@ export function buildCurrentTenidaSnapshot() {
       asunto: doc.asunto || "",
     })),
     despachoDesierto: Boolean(state.tenida?.despachoDesierto),
+    informesPedidos: (Array.isArray(state.tenida.informesPedidos)
+      ? state.tenida.informesPedidos
+      : []
+    ).map((item, idx) => ({
+      id: item.id,
+      tipo: item.tipo || "pasar-grado-superior",
+      personaId: item.personaId || "",
+      personaNombre: item.personaNombre || "",
+      gradoDestino: item.gradoDestino || "",
+      orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
+    })),
+    informesSilencio: Boolean(state.tenida?.informesSilencio),
     plancha: (() => {
       const pl = state.tenida.plancha || createDefaultPlancha();
       let remitenteName = "";
