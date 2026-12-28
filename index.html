@@ -335,13 +335,6 @@
                 <option value="" disabled selected hidden>Selecciona el tipo de documento...</option>
                 <option value="Decretos">Decretos</option>
                 <option value="Resoluciones">Resoluciones</option>
-                <option value="J∴ E∴ A∴">J∴ E∴ A∴</option>
-                <option value="Circulares">Circulares</option>
-                <option value="Gran Tesorería">Gran Tesorería</option>
-                <option value="Tribunal de Justicia">Tribunal de Justicia</option>
-                <option value="Relación de Profanos">Relación de Profanos</option>
-                <option value="Reg∴ Extra∴">Reg∴ Extra∴</option>
-                <option value="Afil∴ Extra∴">Afil∴ Extra∴</option>
               </select>
               <input
                 type="text"
@@ -372,6 +365,66 @@
           </div>
 
           <div id="documentos-glp-list" class="planchas-accordion-list" hidden></div>
+        </div>
+        <div class="despacho-inner-card decretos-glp-card">
+          <div class="dispatch-header">
+            <h4 class="sub-title" id="normativa-section-title" style="margin: 0;">Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴</h4>
+            <button
+              type="button"
+              id="btn-toggle-new-normativa"
+              class="btn-new-plancha-toggle"
+              aria-expanded="false"
+              aria-controls="new-normativa-panel"
+            >
+              + Añadir Documento
+            </button>
+          </div>
+
+          <div id="new-normativa-panel" class="new-plancha-panel" hidden>
+            <div class="doc-glp-form-row">
+              <select
+                id="normativa-tipo"
+                class="combo-input doc-glp-tipo-select"
+                aria-label="Tipo de normativa"
+              >
+                <option value="" disabled selected hidden>Selecciona el tipo de documento...</option>
+                <option value="J∴ E∴ A∴">J∴ E∴ A∴</option>
+                <option value="Circulares">Circulares</option>
+                <option value="Gran Tesorería">Gran Tesorería</option>
+                <option value="Tribunal de Justicia">Tribunal de Justicia</option>
+                <option value="Relación de Profanos">Relación de Profanos</option>
+                <option value="Reg∴ Extra∴">Reg∴ Extra∴</option>
+                <option value="Afil∴ Extra∴">Afil∴ Extra∴</option>
+              </select>
+              <input
+                type="text"
+                id="normativa-referencia"
+                class="combo-input doc-glp-ref-input"
+                autocomplete="off"
+                placeholder="Número o referencia"
+                aria-label="Número o referencia"
+              />
+              <input
+                type="text"
+                id="normativa-asunto"
+                class="combo-input doc-glp-asunto-input"
+                autocomplete="off"
+                placeholder="Título, asunto o descripción"
+                aria-label="Título, asunto o descripción"
+              />
+              <button
+                type="button"
+                id="btn-save-normativa"
+                class="btn-save-plancha btn-save-plancha-labeled"
+                aria-label="Guardar documento"
+                title="Guardar documento"
+              >
+                Guardar documento
+              </button>
+            </div>
+          </div>
+
+          <div id="documentos-normativa-list" class="planchas-accordion-list" hidden></div>
         </div>
         <div class="despacho-inner-card">
           <div class="dispatch-header">
@@ -607,7 +660,49 @@
                   <ul id="doc-types-list" class="dispatch-doctypes-list" role="listbox"></ul>
                 </div>
               </div>
-              <span id="doc-types-count-pill" class="counter-pill dispatch-doctypes-counter">9 registrados</span>
+              <span id="doc-types-count-pill" class="counter-pill dispatch-doctypes-counter">2 registrados</span>
+            </div>
+          </div>
+
+          <div class="sack-config-field">
+            <input
+              type="text"
+              id="dispatch-normativa-title-input"
+              class="combo-input"
+              autocomplete="off"
+              aria-label="Título de Normativa"
+              value="Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴"
+            />
+          </div>
+
+          <div class="dispatch-doctypes-center">
+            <div class="dispatch-doctypes-combo-row">
+              <div class="dispatch-doctypes-combo combo-wrapper" id="normativa-types-combo-wrapper">
+                <input
+                  type="text"
+                  id="normativa-types-combo-input"
+                  class="combo-input"
+                  role="combobox"
+                  autocomplete="off"
+                  aria-expanded="false"
+                  aria-autocomplete="list"
+                  aria-controls="normativa-types-combo-menu"
+                  aria-label="Tipos de normativa"
+                  placeholder="Selecciona un tipo de documento..."
+                />
+                <button
+                  type="button"
+                  id="normativa-types-combo-toggle"
+                  class="combo-toggle"
+                  aria-label="Abrir lista de tipos de normativa"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="normativa-types-combo-menu" class="dispatch-doctypes-menu" hidden>
+                  <ul id="normativa-types-list" class="dispatch-doctypes-list" role="listbox"></ul>
+                </div>
+              </div>
+              <span id="normativa-types-count-pill" class="counter-pill dispatch-doctypes-counter">7 registrados</span>
             </div>
           </div>
 

@@ -2410,8 +2410,28 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 1rem;
+  flex-wrap: nowrap;
+}
+
+.dispatch-header .sub-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dispatch-header button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .dispatch-header {
+    flex-wrap: wrap;
+  }
+
+  .dispatch-header button {
+    margin-left: auto;
+  }
 }
 
 .btn-save-plancha {

@@ -37,6 +37,7 @@ export function createDefaultTenida() {
     sackCirculation: createDefaultSackCirculation(),
     decretosGlp: createDefaultDecretosGlp(),
     documentosGlp: [],
+    documentosNormativa: [],
     despachoDesierto: false,
     plancha: createDefaultPlancha(),
     planchas: [],
@@ -151,10 +152,14 @@ export function replaceState(nextState) {
       ? { ...nextState.dispatchSettings }
       : {
           documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
+          normativaTitle: "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
           plansTitle: "PLANCHAS",
         };
   state.documentTypes = Array.isArray(nextState.documentTypes)
     ? nextState.documentTypes
+    : undefined;
+  state.normativaTypes = Array.isArray(nextState.normativaTypes)
+    ? nextState.normativaTypes
     : undefined;
 }
 

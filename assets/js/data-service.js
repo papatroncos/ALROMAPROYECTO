@@ -586,6 +586,15 @@ export function buildCurrentTenidaSnapshot() {
         asunto: doc.asunto || "",
       })
     ),
+    documentosNormativa: (Array.isArray(state.tenida.documentosNormativa)
+      ? state.tenida.documentosNormativa
+      : []
+    ).map((doc) => ({
+      id: doc.id,
+      tipo: doc.tipo || "",
+      referencia: doc.referencia || "",
+      asunto: doc.asunto || "",
+    })),
     despachoDesierto: Boolean(state.tenida?.despachoDesierto),
     plancha: (() => {
       const pl = state.tenida.plancha || createDefaultPlancha();
@@ -634,8 +643,19 @@ export function buildCurrentTenidaSnapshot() {
     sackCirculationTitle: state.sackCirculationTitle || "CIRCULACIÓN DE LOS SACOS",
     proSackLabel: state.proSackLabel || "Logia",
     dispatchSettings: state.dispatchSettings
-      ? { ...state.dispatchSettings }
-      : { documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP", plansTitle: "PLANCHAS" },
+      ? {
+          documentsTitle:
+            state.dispatchSettings.documentsTitle || "DECRETOS Y RESOLUCIONES DE GLP",
+          normativaTitle:
+            state.dispatchSettings.normativaTitle ||
+            "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+          plansTitle: state.dispatchSettings.plansTitle || "PLANCHAS",
+        }
+      : {
+          documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
+          normativaTitle: "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+          plansTitle: "PLANCHAS",
+        },
     trazadosAnteriores: (state.trazadosAnteriores || []).map((item) => ({
       id: item.id,
       fecha: item.fecha,

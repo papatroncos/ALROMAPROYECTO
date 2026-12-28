@@ -436,6 +436,73 @@ export function buildWordDocument(docx, snapshot, buffers) {
     });
   }
 
+  // --- NORMATIVA, DISPOSICIONES Y ORDENAMIENTOS DE LA G∴L∴P∴ ---
+  const normativaList = Array.isArray(snapshot?.documentosNormativa)
+    ? snapshot.documentosNormativa.filter(
+        (doc) => doc && (doc.tipo || doc.referencia || doc.asunto)
+      )
+    : [];
+
+  if (normativaList.length > 0) {
+    const normTitle =
+      String(snapshot?.dispatchSettings?.normativaTitle || "").trim() ||
+      "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴";
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 60 },
+        children: [
+          new TextRun({
+            text: `${normTitle}:`,
+            bold: true,
+            underline: {},
+            size: 22,
+            font: fontName,
+          }),
+        ],
+      })
+    );
+    normativaList.forEach((doc) => {
+      const headerParts = [doc.tipo, doc.referencia].filter(Boolean).join(" — ");
+      if (headerParts) {
+        children.push(
+          new Paragraph({
+            indent: { left: 240 },
+            spacing: { before: 40, after: 10 },
+            children: [
+              new TextRun({
+                text: headerParts,
+                bold: true,
+                size: 22,
+                font: fontName,
+              }),
+            ],
+          })
+        );
+      }
+      if (doc.asunto) {
+        children.push(
+          new Paragraph({
+            indent: { left: 240 },
+            spacing: { before: 0, after: 60 },
+            children: [
+              new TextRun({
+                text: "Asunto: ",
+                bold: true,
+                size: 22,
+                font: fontName,
+              }),
+              new TextRun({
+                text: String(doc.asunto),
+                size: 22,
+                font: fontName,
+              }),
+            ],
+          })
+        );
+      }
+    });
+  }
+
   // --- PLANCHAS ---
   const planchasList = Array.isArray(snapshot?.planchas)
     ? snapshot.planchas.filter(

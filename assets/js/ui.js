@@ -6207,6 +6207,8 @@ export function createUIController(dom) {
     const DEFAULT_GLP_DOC_TYPES = [
       "Decretos",
       "Resoluciones",
+    ];
+    const DEFAULT_NORMATIVA_TYPES = [
       "J∴ E∴ A∴",
       "Circulares",
       "Gran Tesorería",
@@ -6216,6 +6218,7 @@ export function createUIController(dom) {
       "Afil∴ Extra∴",
     ];
     const GLP_DOC_TYPES = [...DEFAULT_GLP_DOC_TYPES];
+    const NORMATIVA_DOC_TYPES = [...DEFAULT_NORMATIVA_TYPES];
     const btnToggleNewDocGlp = document.getElementById("btn-toggle-new-doc-glp");
     const newDocGlpPanel = document.getElementById("new-doc-glp-panel");
     const docsGlpList = document.getElementById("documentos-glp-list");
@@ -6998,7 +7001,15 @@ export function createUIController(dom) {
         Array.isArray(state.tenida?.documentosGlp) && state.tenida.documentosGlp.length > 0;
       const hasPlans =
         Array.isArray(state.tenida?.planchas) && state.tenida.planchas.length > 0;
-      const hasRecords = hasDocuments || hasPlans;
+      if (state.tenida) {
+        state.tenida.documentosNormativa = Array.isArray(state.tenida.documentosNormativa)
+          ? state.tenida.documentosNormativa
+          : [];
+      }
+      const hasNormativa =
+        Array.isArray(state.tenida?.documentosNormativa) &&
+        state.tenida.documentosNormativa.length > 0;
+      const hasRecords = hasDocuments || hasPlans || hasNormativa;
 
       if (hasRecords && state.tenida?.despachoDesierto) {
         state.tenida.despachoDesierto = false;
@@ -7026,6 +7037,16 @@ export function createUIController(dom) {
           syncNewPlanchaPanel();
         }
       }
+      const btnNormToggle = document.getElementById("btn-toggle-new-normativa");
+      const panelNorm = document.getElementById("new-normativa-panel");
+      if (btnNormToggle) {
+        btnNormToggle.disabled = isDesierto;
+        if (isDesierto && panelNorm) {
+          panelNorm.hidden = true;
+          btnNormToggle.setAttribute("aria-expanded", "false");
+          btnNormToggle.textContent = "+ Añadir Documento";
+        }
+      }
     };
     if (toggleDespachoDesiertoEl && !toggleDespachoDesiertoEl.dataset.desiertoBound) {
       toggleDespachoDesiertoEl.dataset.desiertoBound = "1";
@@ -7047,6 +7068,392 @@ export function createUIController(dom) {
       });
     }
     syncDespachoDesiertoUI();
+
+    // --- Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴ ---
+    const DEFAULT_NORMATIVA_TITLE = "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴";
+    const normativaSectionTitleEl = document.getElementById("normativa-section-title");
+    const dispatchNormativaTitleInput = document.getElementById("dispatch-normativa-title-input");
+    const btnToggleNewNormativa = document.getElementById("btn-toggle-new-normativa");
+    const newNormativaPanel = document.getElementById("new-normativa-panel");
+    const normativaListEl = document.getElementById("documentos-normativa-list");
+    const normativaTipoEl = document.getElementById("normativa-tipo");
+    const normativaRefEl = document.getElementById("normativa-referencia");
+    const normativaAsuntoEl = document.getElementById("normativa-asunto");
+    const btnSaveNormativa = document.getElementById("btn-save-normativa");
+    const normTypesCountPill = document.getElementById("normativa-types-count-pill");
+    const normTypesListEl = document.getElementById("normativa-types-list");
+    const normTypesComboWrapper = document.getElementById("normativa-types-combo-wrapper");
+    const normTypesComboInput = document.getElementById("normativa-types-combo-input");
+    const normTypesComboToggle = document.getElementById("normativa-types-combo-toggle");
+    const normTypesComboMenu = document.getElementById("normativa-types-combo-menu");
+
+    const ensureNormativaDocs = () => {
+      if (!state.tenida) return [];
+      if (!Array.isArray(state.tenida.documentosNormativa)) {
+        state.tenida.documentosNormativa = [];
+      }
+      return state.tenida.documentosNormativa;
+    };
+
+    const ensureNormativaTypes = () => {
+      if (!Array.isArray(state.normativaTypes)) {
+        state.normativaTypes = DEFAULT_NORMATIVA_TYPES.map((name, idx) => ({
+          id: `normtype-${idx}`,
+          name,
+        }));
+      }
+      return state.normativaTypes;
+    };
+
+    const sortNormTypesFixedOrder = (items) => {
+      const orderMap = new Map(
+        DEFAULT_NORMATIVA_TYPES.map((name, idx) => [normalizeDocTypeKey(name), idx])
+      );
+      return items.slice().sort((a, b) => {
+        const keyA = normalizeDocTypeKey(typeof a === "string" ? a : a?.name);
+        const keyB = normalizeDocTypeKey(typeof b === "string" ? b : b?.name);
+        const idxA = orderMap.has(keyA) ? orderMap.get(keyA) : Number.MAX_SAFE_INTEGER;
+        const idxB = orderMap.has(keyB) ? orderMap.get(keyB) : Number.MAX_SAFE_INTEGER;
+        if (idxA !== idxB) return idxA - idxB;
+        return 0;
+      });
+    };
+
+    const syncNormativaTitleUI = () => {
+      const s = ensureDispatchSettings();
+      const title = String(s.normativaTitle || "").trim() || DEFAULT_NORMATIVA_TITLE;
+      if (normativaSectionTitleEl) normativaSectionTitleEl.textContent = title;
+      if (dispatchNormativaTitleInput && document.activeElement !== dispatchNormativaTitleInput) {
+        dispatchNormativaTitleInput.value = s.normativaTitle ?? DEFAULT_NORMATIVA_TITLE;
+      }
+    };
+
+    if (dispatchNormativaTitleInput && !dispatchNormativaTitleInput.dataset.normTitleBound) {
+      dispatchNormativaTitleInput.dataset.normTitleBound = "1";
+      const applyNormTitle = () => {
+        const s = ensureDispatchSettings();
+        s.normativaTitle = dispatchNormativaTitleInput.value;
+        persistAppState();
+        syncNormativaTitleUI();
+      };
+      dispatchNormativaTitleInput.addEventListener("input", () => {
+        applyCeremonialInputConversion(dispatchNormativaTitleInput);
+        applyNormTitle();
+      });
+      attachCeremonialPasteHandler(dispatchNormativaTitleInput, applyNormTitle);
+      dispatchNormativaTitleInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCeremonialInputConversion(dispatchNormativaTitleInput);
+          if (!dispatchNormativaTitleInput.value.trim()) {
+            dispatchNormativaTitleInput.value = DEFAULT_NORMATIVA_TITLE;
+          }
+          applyNormTitle();
+          dispatchNormativaTitleInput.blur();
+        }
+      });
+    }
+    syncNormativaTitleUI();
+
+    const syncNormativaTypeSelect = () => {
+      const ordered = sortNormTypesFixedOrder(ensureNormativaTypes())
+        .map((t) => String(t?.name || "").trim())
+        .filter(Boolean);
+      NORMATIVA_DOC_TYPES.length = 0;
+      ordered.forEach((n) => NORMATIVA_DOC_TYPES.push(n));
+      if (normativaTipoEl) {
+        const prev = normativaTipoEl.value;
+        normativaTipoEl.innerHTML = "";
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = "Selecciona el tipo de documento...";
+        ph.disabled = true;
+        ph.hidden = true;
+        normativaTipoEl.appendChild(ph);
+        NORMATIVA_DOC_TYPES.forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          opt.title = name;
+          normativaTipoEl.appendChild(opt);
+        });
+        normativaTipoEl.value = prev && NORMATIVA_DOC_TYPES.includes(prev) ? prev : "";
+      }
+      if (normTypesCountPill) {
+        const count = ensureNormativaTypes().length;
+        normTypesCountPill.textContent = count === 1 ? "1 registrado" : `${count} registrados`;
+      }
+    };
+
+    const renderNormativaTypesCatalog = () => {
+      syncNormativaTypeSelect();
+      if (!normTypesListEl) return;
+      const filterKey = normalizeDocTypeKey(normTypesComboInput?.value || "");
+      const allSorted = sortNormTypesFixedOrder(ensureNormativaTypes());
+      const list = filterKey
+        ? allSorted.filter((x) => normalizeDocTypeKey(x.name).includes(filterKey))
+        : allSorted;
+      normTypesListEl.innerHTML = "";
+      list.forEach((entry) => {
+        const li = document.createElement("li");
+        li.className = "dispatch-doctype-item";
+        const span = document.createElement("span");
+        span.className = "dispatch-doctype-name";
+        span.textContent = entry.name;
+        span.title = entry.name;
+        span.style.cursor = "pointer";
+        span.addEventListener("click", () => {
+          if (normTypesComboInput) normTypesComboInput.value = entry.name;
+          if (normTypesComboMenu) normTypesComboMenu.hidden = true;
+          if (normTypesComboInput) normTypesComboInput.setAttribute("aria-expanded", "false");
+        });
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "icon-btn icon-btn-sm delete-btn";
+        delBtn.title = "Eliminar tipo";
+        delBtn.setAttribute("aria-label", `Eliminar ${entry.name}`);
+        delBtn.appendChild(createSvgIcon("trash"));
+        delBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openConfirmDialog({
+            title: "¿Eliminar tipo de normativa?",
+            message: `Se eliminará “${entry.name}” del catálogo.`,
+            confirmLabel: "Eliminar",
+            confirmVariant: "danger",
+            onConfirm: () => {
+              state.normativaTypes = ensureNormativaTypes().filter((x) => x.id !== entry.id);
+              persistAppState();
+              renderNormativaTypesCatalog();
+            },
+          });
+        });
+        const actions = document.createElement("div");
+        actions.className = "dispatch-doctype-actions";
+        actions.appendChild(delBtn);
+        li.appendChild(span);
+        li.appendChild(actions);
+        normTypesListEl.appendChild(li);
+      });
+    };
+
+    if (normTypesComboToggle && !normTypesComboToggle.dataset.normComboBound) {
+      normTypesComboToggle.dataset.normComboBound = "1";
+      normTypesComboToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!normTypesComboMenu) return;
+        const open = normTypesComboMenu.hidden;
+        normTypesComboMenu.hidden = !open;
+        if (normTypesComboInput) normTypesComboInput.setAttribute("aria-expanded", String(open));
+        if (open) renderNormativaTypesCatalog();
+      });
+    }
+    if (normTypesComboInput && !normTypesComboInput.dataset.normComboBound) {
+      normTypesComboInput.dataset.normComboBound = "1";
+      normTypesComboInput.addEventListener("focus", () => {
+        if (normTypesComboMenu) normTypesComboMenu.hidden = false;
+        normTypesComboInput.setAttribute("aria-expanded", "true");
+        renderNormativaTypesCatalog();
+      });
+      normTypesComboInput.addEventListener("input", () => {
+        applyCeremonialInputConversion(normTypesComboInput);
+        if (normTypesComboMenu) normTypesComboMenu.hidden = false;
+        renderNormativaTypesCatalog();
+      });
+      normTypesComboInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCeremonialInputConversion(normTypesComboInput);
+          const raw = normTypesComboInput.value.replace(/\s+/g, " ").trim();
+          if (!raw) return;
+          const key = normalizeDocTypeKey(raw);
+          const existing = ensureNormativaTypes().find((x) => normalizeDocTypeKey(x.name) === key);
+          if (existing) {
+            normTypesComboInput.value = existing.name;
+          } else {
+            ensureNormativaTypes().push({
+              id: `normtype-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              name: raw,
+            });
+            persistAppState();
+            renderNormativaTypesCatalog();
+          }
+          if (normTypesComboMenu) normTypesComboMenu.hidden = true;
+          normTypesComboInput.setAttribute("aria-expanded", "false");
+        } else if (e.key === "Escape") {
+          if (normTypesComboMenu) normTypesComboMenu.hidden = true;
+          normTypesComboInput.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    if (normTypesComboWrapper && !normTypesComboWrapper.dataset.normDocClickBound) {
+      normTypesComboWrapper.dataset.normDocClickBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!normTypesComboMenu || normTypesComboMenu.hidden) return;
+        if (normTypesComboWrapper.contains(e.target)) return;
+        normTypesComboMenu.hidden = true;
+        if (normTypesComboInput) normTypesComboInput.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    const renderNormativaList = () => {
+      if (!normativaListEl) return;
+      const list = ensureNormativaDocs();
+      normativaListEl.hidden = list.length === 0;
+      normativaListEl.innerHTML = "";
+      list.forEach((doc) => {
+        const headerLabel = `${doc.tipo || "Documento"} — ${doc.referencia || "S/N"}`;
+        const item = document.createElement("div");
+        item.className = "plancha-accordion-item";
+        const headerRow = document.createElement("div");
+        headerRow.className = "plancha-accordion-header-row";
+        const headerBtn = document.createElement("button");
+        headerBtn.type = "button";
+        headerBtn.className = "plancha-accordion-header";
+        headerBtn.setAttribute("aria-expanded", "false");
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "plancha-accordion-title";
+        titleSpan.textContent = headerLabel;
+        titleSpan.title = headerLabel;
+        headerBtn.appendChild(titleSpan);
+
+        const body = document.createElement("div");
+        body.className = "plancha-accordion-body";
+        body.hidden = true;
+        const toggleRead = () => {
+          const open = body.hidden;
+          body.hidden = !open;
+          headerBtn.setAttribute("aria-expanded", String(open));
+        };
+        headerBtn.addEventListener("click", toggleRead);
+        headerRow.appendChild(headerBtn);
+
+        const controls = document.createElement("div");
+        controls.className = "plancha-header-controls";
+        const chevBtn = document.createElement("button");
+        chevBtn.type = "button";
+        chevBtn.className = "icon-btn icon-btn-sm";
+        chevBtn.appendChild(createChevronSvg());
+        chevBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleRead();
+        });
+        controls.appendChild(chevBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "plancha-delete-btn";
+        delBtn.title = "Eliminar documento";
+        delBtn.setAttribute("aria-label", `Eliminar ${headerLabel}`);
+        delBtn.appendChild(createSvgIcon("trash"));
+        delBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openConfirmDialog({
+            title: "¿Eliminar documento?",
+            message: `Se eliminará “${headerLabel}”. Esta acción no se puede deshacer.`,
+            confirmLabel: "Eliminar",
+            confirmVariant: "danger",
+            onConfirm: () => {
+              state.tenida.documentosNormativa = ensureNormativaDocs().filter((x) => x.id !== doc.id);
+              isCurrentTenidaDirty = true;
+              persistAppState();
+              renderNormativaList();
+              syncDespachoDesiertoUI();
+            },
+          });
+        });
+        controls.appendChild(delBtn);
+        headerRow.appendChild(controls);
+
+        const readView = document.createElement("div");
+        readView.className = "plancha-readonly-view";
+        const addLine = (lbl, val) => {
+          const div = document.createElement("div");
+          div.className = "plancha-readonly-line";
+          const l = document.createElement("strong");
+          l.className = "plancha-readonly-label";
+          l.textContent = lbl;
+          const v = document.createElement("span");
+          v.textContent = val;
+          div.appendChild(l);
+          div.appendChild(document.createTextNode(" "));
+          div.appendChild(v);
+          readView.appendChild(div);
+        };
+        addLine("Tipo:", doc.tipo || "—");
+        addLine("Número o referencia:", doc.referencia || "—");
+        addLine("Asunto:", doc.asunto || "—");
+        body.appendChild(readView);
+
+        item.appendChild(headerRow);
+        item.appendChild(body);
+        normativaListEl.appendChild(item);
+      });
+    };
+
+    if (btnToggleNewNormativa && !btnToggleNewNormativa.dataset.normativaBound) {
+      btnToggleNewNormativa.dataset.normativaBound = "1";
+      btnToggleNewNormativa.addEventListener("click", () => {
+        if (!newNormativaPanel) return;
+        const open = newNormativaPanel.hidden;
+        newNormativaPanel.hidden = !open;
+        btnToggleNewNormativa.setAttribute("aria-expanded", String(open));
+        btnToggleNewNormativa.textContent = open ? "− Cancelar" : "+ Añadir Documento";
+        if (open && normativaTipoEl) setTimeout(() => normativaTipoEl.focus(), 0);
+      });
+    }
+    if (normativaRefEl && !normativaRefEl.dataset.normativaBound) {
+      normativaRefEl.dataset.normativaBound = "1";
+      normativaRefEl.addEventListener("input", () => applyCeremonialInputConversion(normativaRefEl));
+      attachCeremonialPasteHandler(normativaRefEl, () => {});
+    }
+    if (normativaAsuntoEl && !normativaAsuntoEl.dataset.normativaBound) {
+      normativaAsuntoEl.dataset.normativaBound = "1";
+      normativaAsuntoEl.addEventListener("input", () => applyCeremonialInputConversion(normativaAsuntoEl));
+      attachCeremonialPasteHandler(normativaAsuntoEl, () => {});
+    }
+    if (btnSaveNormativa && !btnSaveNormativa.dataset.normativaBound) {
+      btnSaveNormativa.dataset.normativaBound = "1";
+      btnSaveNormativa.addEventListener("click", () => {
+        const tipo = String(normativaTipoEl?.value || "").trim();
+        const referencia = String(normativaRefEl?.value || "").trim();
+        const asunto = String(normativaAsuntoEl?.value || "").trim();
+        if (!tipo) {
+          openAlertDialog({ title: "Documento incompleto", message: "Selecciona el tipo de documento." });
+          return;
+        }
+        if (!referencia) {
+          openAlertDialog({ title: "Documento incompleto", message: "Ingresa el número o referencia." });
+          return;
+        }
+        if (!asunto) {
+          openAlertDialog({ title: "Documento incompleto", message: "Ingresa el título, asunto o descripción." });
+          return;
+        }
+        ensureNormativaDocs().push({
+          id: `normativa-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          tipo,
+          referencia,
+          asunto,
+        });
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        if (normativaTipoEl) normativaTipoEl.value = "";
+        if (normativaRefEl) normativaRefEl.value = "";
+        if (normativaAsuntoEl) normativaAsuntoEl.value = "";
+        if (newNormativaPanel) newNormativaPanel.hidden = true;
+        if (btnToggleNewNormativa) {
+          btnToggleNewNormativa.setAttribute("aria-expanded", "false");
+          btnToggleNewNormativa.textContent = "+ Añadir Documento";
+        }
+        renderNormativaList();
+        syncDespachoDesiertoUI();
+      });
+    }
+
+    renderNormativaTypesCatalog();
+    renderNormativaList();
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

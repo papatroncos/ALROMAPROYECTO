@@ -45,6 +45,7 @@ export function saveState() {
         selectedIds: state.selectedIds,
         dispatchSettings: state.dispatchSettings,
         documentTypes: state.documentTypes,
+        normativaTypes: state.normativaTypes,
       })
     );
   } catch (err) {
@@ -399,6 +400,55 @@ export function loadState() {
         asunto: typeof item.asunto === "string" ? item.asunto : "",
       }));
 
+    const rawDocsNormativa =
+      parsed.tenida && typeof parsed.tenida === "object" && Array.isArray(parsed.tenida.documentosNormativa)
+        ? parsed.tenida.documentosNormativa
+        : [];
+    state.tenida.documentosNormativa = rawDocsNormativa
+      .filter((item) => item && typeof item === "object")
+      .map((item, idx) => ({
+        id:
+          typeof item.id === "string" && item.id.trim()
+            ? item.id.trim()
+            : `normativa-${createId()}-${idx}`,
+        tipo: typeof item.tipo === "string" ? item.tipo : "",
+        referencia: typeof item.referencia === "string" ? item.referencia : "",
+        asunto: typeof item.asunto === "string" ? item.asunto : "",
+      }));
+
+    // Non-destructive migration: move legacy Normativa types out of documentosGlp
+    const normativaTypeKeys = new Set([
+      "j e a",
+      "circulares",
+      "gran tesoreria",
+      "tribunal de justicia",
+      "relacion de profanos",
+      "reg extra",
+      "afil extra",
+    ]);
+    const normalizeMigKey = (v) =>
+      String(v || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[.∴]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    const keptGlp = [];
+    const existingNormIds = new Set(state.tenida.documentosNormativa.map((d) => d.id));
+    state.tenida.documentosGlp.forEach((doc) => {
+      if (normativaTypeKeys.has(normalizeMigKey(doc.tipo))) {
+        if (!existingNormIds.has(doc.id)) {
+          state.tenida.documentosNormativa.push(doc);
+          existingNormIds.add(doc.id);
+        }
+        cleaned = true;
+      } else {
+        keptGlp.push(doc);
+      }
+    });
+    state.tenida.documentosGlp = keptGlp;
+
     state.tenida.despachoDesierto = Boolean(parsed.tenida?.despachoDesierto);
 
     state.dispatchSettings =
@@ -408,6 +458,10 @@ export function loadState() {
               typeof parsed.dispatchSettings.documentsTitle === "string"
                 ? parsed.dispatchSettings.documentsTitle
                 : "DECRETOS Y RESOLUCIONES DE GLP",
+            normativaTitle:
+              typeof parsed.dispatchSettings.normativaTitle === "string"
+                ? parsed.dispatchSettings.normativaTitle
+                : "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
             plansTitle:
               typeof parsed.dispatchSettings.plansTitle === "string"
                 ? parsed.dispatchSettings.plansTitle
@@ -415,17 +469,31 @@ export function loadState() {
           }
         : {
             documentsTitle: "DECRETOS Y RESOLUCIONES DE GLP",
+            normativaTitle: "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
             plansTitle: "PLANCHAS",
           };
 
     if (Array.isArray(parsed.documentTypes)) {
       state.documentTypes = parsed.documentTypes
         .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+        .filter((item) => !normativaTypeKeys.has(normalizeMigKey(item.name)))
         .map((item, idx) => ({
           id:
             typeof item.id === "string" && item.id.trim()
               ? item.id.trim()
               : `doctype-${idx}`,
+          name: item.name.trim(),
+        }));
+    }
+
+    if (Array.isArray(parsed.normativaTypes)) {
+      state.normativaTypes = parsed.normativaTypes
+        .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+        .map((item, idx) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim()
+              : `normtype-${idx}`,
           name: item.name.trim(),
         }));
     }
