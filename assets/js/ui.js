@@ -8470,18 +8470,16 @@ export function createUIController(dom) {
         headerRow.style.padding = "10px 12px";
 
         if (isEditing) {
-          const editWrap = document.createElement("div");
-          editWrap.style.flex = "1 1 auto";
-          editWrap.style.display = "flex";
-          editWrap.style.flexDirection = "column";
-          editWrap.style.gap = "8px";
           const editRow = document.createElement("div");
           editRow.className = "informes-grado-row";
           const pSel = document.createElement("select");
           pSel.className = "combo-input";
+          pSel.style.flex = "0 1 360px";
+          pSel.style.minWidth = "220px";
+          pSel.style.maxWidth = "360px";
           fillPersonaOptions(pSel, item.personaId);
           const gSel = document.createElement("select");
-          gSel.className = "combo-input";
+          gSel.className = "combo-input informes-grado-select";
           ["Compañero", "Maestro"].forEach((g) => {
             const opt = document.createElement("option");
             opt.value = g;
@@ -8490,8 +8488,6 @@ export function createUIController(dom) {
           });
           gSel.value = item.gradoDestino || "Compañero";
 
-          const estRow = document.createElement("div");
-          estRow.className = "informes-estado-row";
           const rName = `edit-informe-estado-${item.id}`;
           const rAc = document.createElement("input");
           rAc.type = "radio"; rAc.name = rName; rAc.value = "aceptado"; rAc.checked = item.estado === "aceptado";
@@ -8509,11 +8505,11 @@ export function createUIController(dom) {
           rAc.addEventListener("change", syncEditF);
           rPo.addEventListener("change", syncEditF);
           lPo.appendChild(fIn);
-          estRow.appendChild(lAc); estRow.appendChild(lPo);
 
           const saveBtn = document.createElement("button");
           saveBtn.type = "button";
           saveBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveBtn.style.marginLeft = "auto";
           saveBtn.title = "Guardar cambios";
           saveBtn.appendChild(createSvgIcon("check"));
           saveBtn.addEventListener("click", () => {
@@ -8549,11 +8545,11 @@ export function createUIController(dom) {
           });
           editRow.appendChild(pSel);
           editRow.appendChild(gSel);
+          editRow.appendChild(lAc);
+          editRow.appendChild(lPo);
           editRow.appendChild(saveBtn);
           editRow.appendChild(cancelBtn);
-          editWrap.appendChild(editRow);
-          editWrap.appendChild(estRow);
-          headerRow.appendChild(editWrap);
+          headerRow.appendChild(editRow);
         } else {
           const info = document.createElement("div");
           info.style.flex = "1 1 auto";

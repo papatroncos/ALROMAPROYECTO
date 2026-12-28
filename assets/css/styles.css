@@ -3063,38 +3063,64 @@ body {
 }
 
 .informes-grado-row {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) 150px auto auto auto auto;
+  display: flex;
   align-items: center;
   gap: 0.65rem;
   width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .informes-grado-row > .combo-wrapper {
-  min-width: 0;
+  flex: 0 1 360px;
+  min-width: 220px;
+  max-width: 360px;
 }
 
 .informes-grado-select {
-  width: 150px;
+  flex: 0 0 145px;
+  width: 145px;
+  min-width: 0;
 }
 
 .informes-grado-row > .trazado-radio-label {
+  flex: 0 0 auto;
   white-space: nowrap;
+  min-width: 0;
 }
 
-@media (max-width: 1100px) {
-  .informes-grado-row {
-    grid-template-columns: minmax(220px, 1fr) 150px auto auto;
-  }
+.informes-grado-row > .trazado-radio-label:not(.informe-status-postpone) {
+  margin-right: 0.6rem;
 }
 
-@media (max-width: 700px) {
+#btn-save-informes-grado {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+#btn-cancel-informes-grado {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 699px) {
   .informes-grado-row {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
   }
 
-  .informes-grado-select {
+  .informes-grado-row > .combo-wrapper,
+  .informes-grado-select,
+  #btn-save-informes-grado,
+  #btn-cancel-informes-grado {
     width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .informes-grado-row > .trazado-radio-label {
+    white-space: normal;
   }
 }
 
