@@ -8496,11 +8496,11 @@ export function createUIController(dom) {
           const rAc = document.createElement("input");
           rAc.type = "radio"; rAc.name = rName; rAc.value = "aceptado"; rAc.checked = item.estado === "aceptado";
           const lAc = document.createElement("label"); lAc.className = "trazado-radio-label";
-          lAc.appendChild(rAc); lAc.appendChild(document.createTextNode("Aceptado"));
+          lAc.appendChild(rAc); lAc.appendChild(document.createTextNode("Pasa a Orden del Día."));
           const rPo = document.createElement("input");
           rPo.type = "radio"; rPo.name = rName; rPo.value = "posponer"; rPo.checked = item.estado === "posponer";
-          const lPo = document.createElement("label"); lPo.className = "trazado-radio-label";
-          lPo.appendChild(rPo); lPo.appendChild(document.createTextNode("A posponer"));
+          const lPo = document.createElement("label"); lPo.className = "trazado-radio-label informe-status-postpone";
+          lPo.appendChild(rPo); lPo.appendChild(document.createTextNode("Se posterga hasta el:"));
           const fIn = document.createElement("input");
           fIn.type = "date"; fIn.className = "combo-input informes-fecha-input";
           fIn.value = item.estado === "posponer" ? (item.fechaPosposicion || "") : "";
@@ -8508,7 +8508,8 @@ export function createUIController(dom) {
           const syncEditF = () => { fIn.hidden = !rPo.checked; if (!rPo.checked) fIn.value = ""; };
           rAc.addEventListener("change", syncEditF);
           rPo.addEventListener("change", syncEditF);
-          estRow.appendChild(lAc); estRow.appendChild(lPo); estRow.appendChild(fIn);
+          lPo.appendChild(fIn);
+          estRow.appendChild(lAc); estRow.appendChild(lPo);
 
           const saveBtn = document.createElement("button");
           saveBtn.type = "button";
@@ -8573,13 +8574,13 @@ export function createUIController(dom) {
           if (item.estado === "aceptado") {
             const b = document.createElement("span");
             b.className = "informes-estado-badge is-aceptado";
-            b.textContent = "Aceptado";
+            b.textContent = "Pasa a Orden del Día.";
             controls.appendChild(b);
           } else if (item.estado === "posponer") {
             const b = document.createElement("span");
             b.className = "informes-estado-badge is-posponer";
             const fd = formatInformeFecha(item.fechaPosposicion);
-            b.textContent = fd ? `A posponer · ${fd}` : "A posponer";
+            b.textContent = fd ? `Se posterga hasta el: ${fd}` : "Se posterga hasta el:";
             controls.appendChild(b);
           }
           const editBtn = document.createElement("button");
