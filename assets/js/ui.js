@@ -7247,10 +7247,10 @@ export function createUIController(dom) {
 
     let editingNormTypeId = null;
 
-    const renderNormativaTypesCatalog = () => {
+    const renderNormativaTypesCatalog = (skipFilter = false) => {
       syncNormativaTypeSelect();
       if (!normTypesListEl) return;
-      const filterKey = normalizeDocTypeKey(normTypesComboInput?.value || "");
+      const filterKey = skipFilter ? "" : normalizeDocTypeKey(normTypesComboInput?.value || "");
       const allSorted = sortNormTypesFixedOrder(ensureNormativaTypes());
       const list = filterKey
         ? allSorted.filter((x) => normalizeDocTypeKey(x.name).includes(filterKey))
@@ -7440,7 +7440,7 @@ export function createUIController(dom) {
         const open = normTypesComboMenu.hidden;
         normTypesComboMenu.hidden = !open;
         if (normTypesComboInput) normTypesComboInput.setAttribute("aria-expanded", String(open));
-        if (open) renderNormativaTypesCatalog();
+        if (open) renderNormativaTypesCatalog(true);
       });
     }
     if (normTypesComboInput && !normTypesComboInput.dataset.normComboBound) {
@@ -7448,7 +7448,7 @@ export function createUIController(dom) {
       normTypesComboInput.addEventListener("focus", () => {
         if (normTypesComboMenu) normTypesComboMenu.hidden = false;
         normTypesComboInput.setAttribute("aria-expanded", "true");
-        renderNormativaTypesCatalog();
+        renderNormativaTypesCatalog(true);
       });
       normTypesComboInput.addEventListener("input", () => {
         applyCeremonialInputConversion(normTypesComboInput);
@@ -7817,75 +7817,144 @@ export function createUIController(dom) {
       }
     };
 
-    const renderAuthTypesCatalog = () => {
+    let editingAuthTypeId = null;
+
+    const renderAuthTypesCatalog = (skipFilter = false) => {
       syncAuthTypeSelect();
       if (!authTypesListEl) return;
-      const filterKey = normalizeDocTypeKey(authTypesComboInput?.value || "");
+      const filterKey = skipFilter ? "" : normalizeDocTypeKey(authTypesComboInput?.value || "");
       const all = ensureAuthTypes();
       const list = filterKey ? all.filter((x) => normalizeDocTypeKey(x.name).includes(filterKey)) : all;
       authTypesListEl.innerHTML = "";
       list.forEach((entry) => {
         const li = document.createElement("li");
         li.className = "dispatch-doctype-item";
-        li.draggable = true;
-        li.addEventListener("dragstart", (e) => {
-          li.classList.add("is-dragging");
-          if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", entry.id); }
-        });
-        li.addEventListener("dragend", () => {
-          li.classList.remove("is-dragging");
-          authTypesListEl.querySelectorAll(".is-drag-over").forEach((el) => el.classList.remove("is-drag-over"));
-        });
-        li.addEventListener("dragover", (e) => { e.preventDefault(); li.classList.add("is-drag-over"); });
-        li.addEventListener("dragleave", () => li.classList.remove("is-drag-over"));
-        li.addEventListener("drop", (e) => {
-          e.preventDefault(); e.stopPropagation(); li.classList.remove("is-drag-over");
-          const draggedId = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
-          if (!draggedId || draggedId === entry.id) return;
-          const arr = ensureAuthTypes();
-          const fromIdx = arr.findIndex((x) => x.id === draggedId);
-          const toIdx = arr.findIndex((x) => x.id === entry.id);
-          if (fromIdx === -1 || toIdx === -1) return;
-          const [moved] = arr.splice(fromIdx, 1);
-          arr.splice(toIdx, 0, moved);
-          persistAppState();
-          renderAuthTypesCatalog();
-        });
-        const handle = document.createElement("span");
-        handle.className = "dispatch-doctype-drag-handle";
-        handle.textContent = "⋮⋮";
-        li.appendChild(handle);
-        const span = document.createElement("span");
-        span.className = "dispatch-doctype-name";
-        span.textContent = entry.name;
-        span.style.cursor = "pointer";
-        span.addEventListener("click", () => {
-          if (authTypesComboInput) authTypesComboInput.value = entry.name;
-          if (authTypesComboMenu) authTypesComboMenu.hidden = true;
-        });
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "icon-btn icon-btn-sm delete-btn";
-        delBtn.appendChild(createSvgIcon("trash"));
-        delBtn.addEventListener("click", (e) => {
-          e.preventDefault(); e.stopPropagation();
-          openConfirmDialog({
-            title: "¿Eliminar tipo?",
-            message: `Se eliminará “${entry.name}” del catálogo.`,
-            confirmLabel: "Eliminar",
-            confirmVariant: "danger",
-            onConfirm: () => {
-              state.autorizacionesTypes = ensureAuthTypes().filter((x) => x.id !== entry.id);
-              persistAppState();
-              renderAuthTypesCatalog();
-            },
+        if (editingAuthTypeId === entry.id) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "combo-input";
+          inp.value = entry.name || "";
+          inp.style.flex = "1 1 auto";
+          inp.style.minWidth = "0";
+          inp.addEventListener("input", () => applyCeremonialInputConversion(inp));
+          attachCeremonialPasteHandler(inp, () => {});
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveBtn.title = "Guardar";
+          saveBtn.setAttribute("aria-label", "Guardar tipo");
+          saveBtn.appendChild(createSvgIcon("check"));
+          saveBtn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            const next = inp.value.trim();
+            if (!next) { openAlertDialog({ title: "Nombre vacío", message: "Ingresa un nombre válido." }); return; }
+            const nextKey = normalizeDocTypeKey(next);
+            const dup = ensureAuthTypes().some((x) => x.id !== entry.id && normalizeDocTypeKey(x.name) === nextKey);
+            if (dup) { openAlertDialog({ title: "Tipo duplicado", message: "Ya existe un tipo con ese nombre." }); return; }
+            entry.name = next;
+            editingAuthTypeId = null;
+            persistAppState();
+            renderAuthTypesCatalog();
           });
-        });
-        const actions = document.createElement("div");
-        actions.className = "dispatch-doctype-actions";
-        actions.appendChild(delBtn);
-        li.appendChild(span);
-        li.appendChild(actions);
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelBtn.title = "Cancelar";
+          cancelBtn.setAttribute("aria-label", "Cancelar edición");
+          cancelBtn.appendChild(createSvgIcon("close"));
+          cancelBtn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            editingAuthTypeId = null;
+            renderAuthTypesCatalog();
+          });
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); saveBtn.click(); }
+            else if (e.key === "Escape") { cancelBtn.click(); }
+          });
+          const actions = document.createElement("div");
+          actions.className = "dispatch-doctype-actions";
+          actions.appendChild(saveBtn);
+          actions.appendChild(cancelBtn);
+          li.appendChild(inp);
+          li.appendChild(actions);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          li.draggable = true;
+          li.addEventListener("dragstart", (e) => {
+            li.classList.add("is-dragging");
+            if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", entry.id); }
+          });
+          li.addEventListener("dragend", () => {
+            li.classList.remove("is-dragging");
+            authTypesListEl.querySelectorAll(".is-drag-over").forEach((el) => el.classList.remove("is-drag-over"));
+          });
+          li.addEventListener("dragover", (e) => { e.preventDefault(); li.classList.add("is-drag-over"); });
+          li.addEventListener("dragleave", () => li.classList.remove("is-drag-over"));
+          li.addEventListener("drop", (e) => {
+            e.preventDefault(); e.stopPropagation(); li.classList.remove("is-drag-over");
+            const draggedId = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+            if (!draggedId || draggedId === entry.id) return;
+            const arr = ensureAuthTypes();
+            const fromIdx = arr.findIndex((x) => x.id === draggedId);
+            const toIdx = arr.findIndex((x) => x.id === entry.id);
+            if (fromIdx === -1 || toIdx === -1) return;
+            const [moved] = arr.splice(fromIdx, 1);
+            arr.splice(toIdx, 0, moved);
+            persistAppState();
+            renderAuthTypesCatalog();
+          });
+          const handle = document.createElement("span");
+          handle.className = "dispatch-doctype-drag-handle";
+          handle.textContent = "⋮⋮";
+          li.appendChild(handle);
+          const span = document.createElement("span");
+          span.className = "dispatch-doctype-name";
+          span.textContent = entry.name;
+          span.style.cursor = "pointer";
+          span.addEventListener("click", () => {
+            if (authTypesComboInput) authTypesComboInput.value = entry.name;
+            if (authTypesComboMenu) authTypesComboMenu.hidden = true;
+          });
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "icon-btn icon-btn-sm edit-btn";
+          editBtn.title = "Editar tipo";
+          editBtn.setAttribute("aria-label", `Editar ${entry.name}`);
+          editBtn.appendChild(createSvgIcon("edit"));
+          editBtn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            editingAuthTypeId = entry.id;
+            if (authTypesComboMenu) authTypesComboMenu.hidden = false;
+            renderAuthTypesCatalog();
+          });
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "icon-btn icon-btn-sm delete-btn";
+          delBtn.title = "Eliminar tipo";
+          delBtn.setAttribute("aria-label", `Eliminar ${entry.name}`);
+          delBtn.appendChild(createSvgIcon("trash"));
+          delBtn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            openConfirmDialog({
+              title: "¿Eliminar tipo?",
+              message: `Se eliminará “${entry.name}” del catálogo.`,
+              confirmLabel: "Eliminar",
+              confirmVariant: "danger",
+              onConfirm: () => {
+                state.autorizacionesTypes = ensureAuthTypes().filter((x) => x.id !== entry.id);
+                if (editingAuthTypeId === entry.id) editingAuthTypeId = null;
+                persistAppState();
+                renderAuthTypesCatalog();
+              },
+            });
+          });
+          const actions = document.createElement("div");
+          actions.className = "dispatch-doctype-actions";
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          li.appendChild(span);
+          li.appendChild(actions);
+        }
         authTypesListEl.appendChild(li);
       });
     };
@@ -7897,14 +7966,14 @@ export function createUIController(dom) {
         if (!authTypesComboMenu) return;
         const open = authTypesComboMenu.hidden;
         authTypesComboMenu.hidden = !open;
-        if (open) renderAuthTypesCatalog();
+        if (open) renderAuthTypesCatalog(true);
       });
     }
     if (authTypesComboInput && !authTypesComboInput.dataset.authComboBound) {
       authTypesComboInput.dataset.authComboBound = "1";
       authTypesComboInput.addEventListener("focus", () => {
         if (authTypesComboMenu) authTypesComboMenu.hidden = false;
-        renderAuthTypesCatalog();
+        renderAuthTypesCatalog(true);
       });
       authTypesComboInput.addEventListener("input", () => {
         applyCeremonialInputConversion(authTypesComboInput);
