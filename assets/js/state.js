@@ -130,6 +130,7 @@ export function createInitialState() {
     informesTypes: createDefaultInformesTypes(),
     informesGrados: createDefaultInformesGrados(),
     informesActividades: createDefaultInformesActividades(),
+    defaultTenidaData: { tipo: "", gradoTrabajo: "" },
   };
 }
 
@@ -232,6 +233,13 @@ export function replaceState(nextState) {
     Array.isArray(nextState.informesActividades) && nextState.informesActividades.length > 0
       ? nextState.informesActividades
       : createDefaultInformesActividades();
+  state.defaultTenidaData =
+    nextState.defaultTenidaData && typeof nextState.defaultTenidaData === "object"
+      ? {
+          tipo: typeof nextState.defaultTenidaData.tipo === "string" ? nextState.defaultTenidaData.tipo : "",
+          gradoTrabajo: typeof nextState.defaultTenidaData.gradoTrabajo === "string" ? nextState.defaultTenidaData.gradoTrabajo : "",
+        }
+      : { tipo: "", gradoTrabajo: "" };
 }
 
 export function createId() {

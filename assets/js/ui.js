@@ -1864,7 +1864,7 @@ export function createUIController(dom) {
     onUpdateItem: updateGradoTrabajo,
     onDeleteItem: deleteGradoTrabajo,
     invalidCharRegex: INVALID_GRADO_CHAR_REGEX,
-    invalidCharMessage: "Solo se permiten letras, números, espacios, puntos y guiones.",
+    invalidCharMessage: "Solo se permiten letras, números, espacios y los símbolos ° - _ . : ∴",
     addedMessage: "Nuevo grado de los trabajos añadido.",
     updatedMessage: "Grado de los trabajos actualizado.",
     deletedMessage: "Grado eliminado permanentemente.",
@@ -10809,6 +10809,130 @@ export function createUIController(dom) {
     renderOrdenDiaAddMenu();
     syncOrdenDelDia();
     renderOrdenDelDia();
+
+    // --- DATOS DE INICIO (etiquetas editables para Tipo de Tenida y Grado de los trabajos) ---
+    const ensureDefaultTenidaLabels = () => {
+      if (!state.defaultTenidaData || typeof state.defaultTenidaData !== "object") {
+        state.defaultTenidaData = { tipo: "Tipo de Tenida", gradoTrabajo: "Grado de los trabajos" };
+      }
+      if (!state.defaultTenidaData.tipo || !String(state.defaultTenidaData.tipo).trim()) {
+        state.defaultTenidaData.tipo = "Tipo de Tenida";
+      }
+      if (!state.defaultTenidaData.gradoTrabajo || !String(state.defaultTenidaData.gradoTrabajo).trim()) {
+        state.defaultTenidaData.gradoTrabajo = "Grado de los trabajos";
+      }
+      return state.defaultTenidaData;
+    };
+    const syncDatosInicioLabels = () => {
+      const labels = ensureDefaultTenidaLabels();
+      const tipoLbl = document.querySelector('label[for="tenida-tipo"]');
+      const gradoLbl = document.querySelector('label[for="tenida-grado"]');
+      if (tipoLbl) tipoLbl.textContent = labels.tipo;
+      if (gradoLbl) gradoLbl.textContent = labels.gradoTrabajo;
+    };
+    const datosInicioListEl = document.getElementById("datos-inicio-list");
+    let editingDatosInicioKey = null;
+    const renderDatosInicioList = () => {
+      syncDatosInicioLabels();
+      if (!datosInicioListEl) return;
+      const labels = ensureDefaultTenidaLabels();
+      const rows = [
+        { key: "tipo", defaultLabel: "Tipo de Tenida" },
+        { key: "gradoTrabajo", defaultLabel: "Grado de los trabajos" },
+      ];
+      datosInicioListEl.innerHTML = "";
+      rows.forEach(({ key, defaultLabel }) => {
+        const li = document.createElement("li");
+        li.className = "doc-type-master-item";
+        li.style.display = "flex";
+        li.style.alignItems = "center";
+        li.style.gap = "0.6rem";
+        li.style.padding = "0.45rem 0.65rem";
+
+        if (editingDatosInicioKey === key) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "combo-input";
+          inp.style.flex = "1 1 auto";
+          inp.style.minWidth = "0";
+          inp.style.minHeight = "34px";
+          inp.style.height = "34px";
+          inp.value = labels[key] || defaultLabel;
+          inp.placeholder = defaultLabel;
+
+          const commit = () => {
+            const val = String(inp.value || "").trim();
+            if (!val) {
+              openAlertDialog({ title: "Valor requerido", message: "El nombre de la etiqueta no puede quedar vacío." });
+              return;
+            }
+            ensureDefaultTenidaLabels()[key] = val;
+            editingDatosInicioKey = null;
+            persistAppState();
+            syncDatosInicioLabels();
+            renderDatosInicioList();
+          };
+          const cancel = () => {
+            editingDatosInicioKey = null;
+            renderDatosInicioList();
+          };
+
+          inp.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              commit();
+            } else if (ev.key === "Escape") {
+              ev.preventDefault();
+              cancel();
+            }
+          });
+
+          const saveB = document.createElement("button");
+          saveB.type = "button";
+          saveB.className = "icon-btn icon-btn-sm check-btn";
+          saveB.title = "Guardar";
+          saveB.appendChild(createSvgIcon("check"));
+          saveB.addEventListener("click", commit);
+
+          const cancelB = document.createElement("button");
+          cancelB.type = "button";
+          cancelB.className = "icon-btn icon-btn-sm close-btn";
+          cancelB.title = "Cancelar";
+          cancelB.appendChild(createSvgIcon("close"));
+          cancelB.addEventListener("click", cancel);
+
+          li.appendChild(inp);
+          li.appendChild(saveB);
+          li.appendChild(cancelB);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          const textWrap = document.createElement("div");
+          textWrap.style.flex = "1 1 auto";
+          textWrap.style.minWidth = "0";
+          const lbl = document.createElement("div");
+          lbl.style.fontSize = "0.9rem";
+          lbl.style.fontWeight = "600";
+          lbl.style.color = "var(--sky-navy, #163254)";
+          lbl.textContent = labels[key] || defaultLabel;
+          textWrap.appendChild(lbl);
+
+          const editB = document.createElement("button");
+          editB.type = "button";
+          editB.className = "icon-btn icon-btn-sm edit-btn";
+          editB.title = "Editar nombre";
+          editB.appendChild(createSvgIcon("edit"));
+          editB.addEventListener("click", () => {
+            editingDatosInicioKey = key;
+            renderDatosInicioList();
+          });
+
+          li.appendChild(textWrap);
+          li.appendChild(editB);
+        }
+        datosInicioListEl.appendChild(li);
+      });
+    };
+    renderDatosInicioList();
 
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";

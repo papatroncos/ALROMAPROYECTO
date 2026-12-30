@@ -240,7 +240,7 @@
         <span class="counter-pill" id="registered-count">0 de 13 cargos ocupados</span>
       </div>
 
-      <label class="field-label" for="s1-input-0">Cargo y ocupante de la tenida</label>
+      <label class="field-label" for="s1-input-0" style="display: none;">Cargo y ocupante de la tenida</label>
       <div id="s1-boxes" class="textbox-stack"></div>
 
       <div id="register-feedback" class="feedback" role="alert" aria-live="polite">
@@ -958,6 +958,13 @@
     </div>
 
     <div id="view-plantilla" class="view-panel" role="tabpanel" aria-labelledby="tab-plantilla" hidden>
+      <section class="card informes-master-card" id="datos-inicio-card" aria-labelledby="datos-inicio-title">
+        <div class="master-header">
+          <h3 class="sub-title" id="datos-inicio-title" style="margin: 0;">DATOS DE INICIO</h3>
+        </div>
+        <ul id="datos-inicio-list" class="doc-types-master-list informes-master-list" aria-label="Datos de inicio"></ul>
+      </section>
+
       <section class="card" aria-label="Plantilla maestra de cargos">
         <div class="sub-section" style="margin-top: 0; padding-top: 0; border-top: none;">
           <div class="card-header" style="margin-bottom: 10px;">

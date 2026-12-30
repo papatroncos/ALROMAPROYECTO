@@ -67,8 +67,8 @@ export const INVALID_CHAR_REGEX = /[^\p{L}\p{N}\s.:°∴_-]/u;
 export const VALID_TENIDA_TIPO_REGEX = /^\p{L}+(?:\s+\p{L}+)*$/u;
 export const INVALID_TENIDA_TIPO_CHAR_REGEX = /[^\p{L}\s]/u;
 
-export const VALID_GRADO_REGEX = /^[\p{L}\p{N}.-]+(?:\s+[\p{L}\p{N}.-]+)*$/u;
-export const INVALID_GRADO_CHAR_REGEX = /[^\p{L}\p{N}\s.-]/u;
+export const VALID_GRADO_REGEX = /^[\p{L}\p{N}._:°∴-]+(?:\s+[\p{L}\p{N}._:°∴-]+)*$/u;
+export const INVALID_GRADO_CHAR_REGEX = /[^\p{L}\p{N}\s._:°∴-]/u;
 
 export const MAX_TRAZADOS_ANTERIORES = 4;
 

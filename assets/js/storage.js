@@ -50,6 +50,7 @@ export function saveState() {
         informesTypes: state.informesTypes,
         informesGrados: state.informesGrados,
         informesActividades: state.informesActividades,
+        defaultTenidaData: state.defaultTenidaData,
       })
     );
   } catch (err) {
@@ -636,6 +637,14 @@ export function loadState() {
           name: item.name.trim(),
         }));
     }
+
+    state.defaultTenidaData =
+      parsed.defaultTenidaData && typeof parsed.defaultTenidaData === "object"
+        ? {
+            tipo: typeof parsed.defaultTenidaData.tipo === "string" ? parsed.defaultTenidaData.tipo : "",
+            gradoTrabajo: typeof parsed.defaultTenidaData.gradoTrabajo === "string" ? parsed.defaultTenidaData.gradoTrabajo : "",
+          }
+        : { tipo: "", gradoTrabajo: "" };
 
     const sanitizedOverrides = {};
     if (

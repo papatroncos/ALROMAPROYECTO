@@ -8,7 +8,7 @@ import {
 
 
 export function convertCeremonialSymbols(value) {
-  return String(value ?? "").replace(/:\.|\uF05C/g, "∴");
+  return String(value ?? "").replace(/:\s*\.|\uF05C/g, "∴");
 }
 
 
@@ -136,7 +136,7 @@ export function validateGradoTrabajo(rawValue, existingList, excludeValue = null
   if (!VALID_GRADO_REGEX.test(clean)) {
     return {
       ok: false,
-      message: "Solo se permiten letras, números, espacios, puntos y guiones.",
+      message: "Solo se permiten letras, números, espacios y los símbolos ° - _ . : ∴",
     };
   }
   const key = normalizeCatalogKey(clean);

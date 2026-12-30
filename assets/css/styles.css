@@ -4323,3 +4323,529 @@ body {
     vertical-align: -3px;
   }
 }
+
+/* =====================================================================
+   Diseño visual: Acta de Tenida — Celestes y azules suaves (solo CSS)
+   ===================================================================== */
+:root {
+  --sky-bg-top: #f4f8fd;
+  --sky-bg-bottom: #e6f0fa;
+  --sky-header-a: #e8f2fc;
+  --sky-header-b: #d7e8f8;
+  --sky-accent: #3b82c4;
+  --sky-accent-soft: #dcebfa;
+  --sky-navy: #163254;
+  --sky-navy-soft: #295282;
+  --sky-border: rgba(41, 82, 130, 0.16);
+  --sky-border-strong: rgba(41, 82, 130, 0.28);
+  --sky-shadow: 0 8px 22px -14px rgba(22, 50, 84, 0.18), 0 1px 3px rgba(59, 130, 196, 0.08);
+  --card-bg: #ffffff;
+  --primary: #2563a6;
+  --sky-emblem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Ccircle cx='50' cy='12' r='4.5' stroke='%232563a6' stroke-width='3'/%3E%3Cpath d='M48 16L20 84M52 16L80 84' stroke='%232563a6' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M16 54L50 86L84 54' stroke='%232563a6' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M33 44A26 26 0 0 0 67 44' stroke='%233b82c4' stroke-width='2' stroke-linecap='round' opacity='0.75'/%3E%3C/svg%3E");
+}
+
+body {
+  background-color: var(--sky-bg-bottom);
+  background-image: linear-gradient(180deg, var(--sky-bg-top) 0%, var(--sky-bg-bottom) 100%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--sky-navy);
+}
+
+/* Encabezado principal en azul cielo suave */
+.view-header {
+  background: linear-gradient(135deg, var(--sky-header-a) 0%, var(--sky-header-b) 100%);
+  border: 1px solid var(--sky-border);
+  border-bottom: 2px solid rgba(59, 130, 196, 0.35);
+  box-shadow: var(--sky-shadow);
+}
+
+.view-header::after {
+  background: var(--sky-emblem) center/contain no-repeat;
+  opacity: 0.16;
+  width: 72px;
+  height: 72px;
+}
+
+.view-header .view-title {
+  color: var(--sky-navy);
+  font-family: inherit;
+  letter-spacing: 0.03em;
+}
+
+.view-header .view-title::before {
+  background: var(--sky-emblem) center/contain no-repeat;
+}
+
+.view-header .view-subtitle {
+  color: var(--sky-navy-soft);
+}
+
+/* Sidebar azul muy claro */
+.sidebar,
+.app-sidebar {
+  background: linear-gradient(180deg, #f8fbff 0%, #edf4fc 100%);
+  border-right: 1px solid var(--sky-border);
+}
+
+.sidebar::before,
+.app-sidebar::before {
+  background: var(--sky-emblem) center/contain no-repeat;
+  opacity: 0.85;
+}
+
+.nav-item.active,
+.sidebar-link.active,
+.tab-btn.active {
+  background: var(--sky-accent-soft);
+  color: var(--sky-navy);
+  border-color: rgba(59, 130, 196, 0.35);
+  box-shadow: inset 3px 0 0 var(--sky-accent);
+}
+
+/* Tarjetas principales blancas y limpias */
+.card {
+  background: #ffffff;
+  border: 1px solid var(--sky-border);
+  border-radius: 12px;
+  box-shadow: var(--sky-shadow);
+}
+
+.card::before {
+  height: 2px;
+  left: 16px;
+  right: 16px;
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 196, 0.25) 20%, rgba(59, 130, 196, 0.5) 50%, rgba(59, 130, 196, 0.25) 80%, transparent);
+}
+
+.card-title,
+.sub-title {
+  color: var(--sky-navy);
+  font-family: inherit;
+  letter-spacing: 0.03em;
+}
+
+.card-title::before {
+  content: "◆ ";
+  color: var(--sky-accent);
+  font-size: 0.7em;
+}
+
+.card-header,
+.master-header,
+.informes-pedidos-header {
+  border-bottom: 1px solid rgba(41, 82, 130, 0.12);
+}
+
+/* Subsecciones internas y módulos */
+.despacho-inner-card {
+  background: #f8fbff;
+  border: 1px solid var(--sky-border);
+  border-left: 3px solid var(--sky-accent);
+}
+
+#informes-pedidos-card .plancha-accordion-item {
+  background: #fbfdff;
+  border: 1px solid var(--sky-border);
+}
+
+#orden-dia-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f9ff 100%);
+  border: 1px solid rgba(59, 130, 196, 0.32);
+}
+
+#orden-dia-card::before {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sky-accent) 25%, var(--sky-navy-soft) 50%, var(--sky-accent) 75%, transparent);
+}
+
+.orden-dia-item {
+  background: #ffffff;
+  border: 1px solid var(--sky-border);
+  border-left: 3px solid var(--sky-accent);
+}
+
+.orden-dia-acuerdo-display {
+  background: #f2f7fd;
+  border-left: 3px solid var(--sky-accent);
+  color: var(--sky-navy);
+}
+
+/* Botones y formularios */
+.btn-primary,
+.btn-save-plancha {
+  background: linear-gradient(180deg, #3274b8 0%, #2563a6 100%);
+  border-color: #1f548f;
+  color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-save-plancha:hover {
+  background: linear-gradient(180deg, #2865a5 0%, #1d518a 100%);
+}
+
+.btn-secondary,
+.btn-new-plancha-toggle {
+  background: #ffffff;
+  border-color: var(--sky-border-strong);
+  color: var(--sky-navy);
+}
+
+.btn-secondary:hover,
+.btn-new-plancha-toggle:hover {
+  background: #f0f6fd;
+  border-color: var(--sky-accent);
+}
+
+.combo-input:focus,
+.plancha-contenido-textarea:focus,
+input[type="date"]:focus {
+  border-color: var(--sky-accent);
+  box-shadow: 0 0 0 3px rgba(59, 130, 196, 0.18);
+}
+
+/* Estados en tonos suaves */
+.informes-estado-badge.is-aceptado {
+  background: #e6f7ee;
+  color: #166534;
+  border: 1px solid #b7e4c7;
+}
+
+.informes-estado-badge.is-posponer {
+  background: #fff3e6;
+  color: #9a4a0c;
+  border: 1px solid #f7cfa3;
+}
+
+.informes-estado-badge.is-no-confirmado {
+  background: #fdecec;
+  color: #991b1b;
+  border: 1px solid #f5c2c2;
+}
+
+/* Fieldsets */
+#informes-grado-panel,
+#informes-tema-panel,
+#informes-informe-panel,
+#informes-pedido-panel,
+#orden-dia-manual-panel,
+.informes-edit-fieldset {
+  background: #ffffff !important;
+  border-color: var(--sky-border-strong) !important;
+}
+
+.informes-form-type-badge {
+  background: #ffffff;
+  color: var(--sky-navy);
+}
+
+/* Botón ACUERDO */
+.btn-acuerdo {
+  background: #eef5fc;
+  border-color: rgba(59, 130, 196, 0.4);
+  color: var(--sky-navy);
+}
+
+.btn-acuerdo:hover {
+  background: #dcebfa;
+  border-color: var(--sky-accent);
+}
+
+/* Emblemas de sección */
+#actas-guardadas-title::before,
+#tenida-general-title::before {
+  background: var(--sky-emblem) center/contain no-repeat;
+}
+
+/* Modales */
+.modal-card,
+.modal-dialog {
+  background: #ffffff;
+  border: 1px solid var(--sky-border);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: rgba(41, 82, 130, 0.14);
+}
+
+/* =====================================================================
+   Bloque superior CREACIÓN DE ACTA: 4 campos en 1 fila estilo fieldset
+   ===================================================================== */
+.tenida-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.15fr) !important;
+  gap: 0.75rem !important;
+  align-items: end !important;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.tenida-grid > .tenida-field,
+.tenida-grid > .tenida-field-full {
+  position: relative;
+  min-width: 0 !important;
+  max-width: 100%;
+  margin: 0 !important;
+  padding-top: 0.5rem;
+  grid-column: auto !important;
+  box-sizing: border-box;
+}
+
+.tenida-grid .combo-wrapper {
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.tenida-grid > .tenida-field > .field-label {
+  position: absolute;
+  top: 0.02rem;
+  left: 0.65rem;
+  z-index: 3;
+  margin: 0 !important;
+  padding: 0 0.35rem;
+  background: #ffffff;
+  color: var(--sky-navy, #163254);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tenida-grid .combo-input,
+.tenida-grid input[type="date"],
+.tenida-grid input[type="text"] {
+  min-height: 42px !important;
+  height: 42px !important;
+  border: 1px solid var(--sky-border-strong, rgba(41, 82, 130, 0.28));
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--sky-navy, #163254);
+  box-sizing: border-box;
+}
+
+@media (max-width: 959px) {
+  .tenida-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
+  }
+}
+
+@media (max-width: 699px) {
+  .tenida-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.7rem !important;
+  }
+}
+
+/* =====================================================================
+   Ajustes: acento azul acero (sin dorado) + layout móvil .tenida-grid
+   ===================================================================== */
+:root {
+  --masonic-gold: #3b82c4;
+  --masonic-gold-soft: rgba(59, 130, 196, 0.35);
+  --acta-gold: #3b82c4;
+  --acta-gold-border: rgba(59, 130, 196, 0.35);
+  --acta-gold-soft: rgba(59, 130, 196, 0.14);
+}
+
+@media (max-width: 699px) {
+  .tenida-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.7rem !important;
+  }
+
+  .tenida-grid > .tenida-field:nth-child(1) {
+    grid-column: 1 / 2 !important;
+    grid-row: 1;
+  }
+
+  .tenida-grid > .tenida-field:nth-child(3) {
+    grid-column: 2 / 3 !important;
+    grid-row: 1;
+  }
+
+  .tenida-grid > .tenida-field:nth-child(2) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2;
+  }
+
+  .tenida-grid > .tenida-field:nth-child(4),
+  .tenida-grid > .tenida-field-full {
+    grid-column: 1 / -1 !important;
+    grid-row: 3;
+  }
+}
+
+/* Evita que la etiqueta flotante N.º de Asamblea se monte sobre Tipo de Tenida */
+.tenida-grid > .tenida-field > .field-label {
+  left: 0.5rem;
+  max-width: calc(100% - 0.85rem);
+  padding: 0 0.25rem;
+  font-size: clamp(0.63rem, 0.95vw, 0.73rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+  .tenida-grid {
+    grid-template-columns: minmax(112px, 0.78fr) minmax(0, 1.02fr) minmax(0, 0.95fr) minmax(0, 1.15fr) !important;
+  }
+}
+
+@media (max-width: 699px) {
+  .tenida-grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) !important;
+  }
+}
+
+/* Plantilla maestra - Tarjeta DATOS DE INICIO (reutiliza .informes-master-card) */
+#datos-inicio-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+}
+
+@media (max-width: 699px) {
+  #datos-inicio-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Fecha completa en escritorio reducido y menús anchos sin cortar letras */
+@media (min-width: 960px) {
+  .tenida-grid {
+    grid-template-columns: minmax(105px, 0.72fr) minmax(140px, 1fr) minmax(162px, 1fr) minmax(150px, 1.12fr) !important;
+  }
+}
+
+#tenida-tipo-listbox,
+#tenida-grado-listbox {
+  min-width: max(100%, 240px);
+  width: max-content;
+  max-width: min(92vw, 420px);
+  box-sizing: border-box;
+  z-index: 60;
+}
+
+#tenida-tipo-listbox li,
+#tenida-grado-listbox li,
+#tenida-tipo-listbox .combo-option-text,
+#tenida-grado-listbox .combo-option-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tenida-fecha {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 2.2rem !important;
+  text-align: left;
+}
+
+#tenida-fecha::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0 !important;
+  cursor: pointer;
+}
+
+@media (max-width: 699px) {
+  #tenida-tipo-listbox,
+  #tenida-grado-listbox {
+    min-width: 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #tenida-fecha {
+    width: 100%;
+    padding-right: 0.5rem;
+  }
+}
+
+/* =====================================================================
+   Responsive móvil integral: DESPACHO, ORDEN DEL DÍA, TRAZADOS, PLANTILLA
+   ===================================================================== */
+@media (max-width: 699px) {
+  .card,
+  .despacho-inner-card,
+  .plancha-accordion-item,
+  .orden-dia-item,
+  .trazado-row,
+  .master-row {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .plancha-accordion-header-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.45rem;
+  }
+
+  .plancha-accordion-title,
+  .dispatch-section-title,
+  .orden-dia-item > .plancha-accordion-header-row > div:first-child {
+    width: 100%;
+    min-width: 0;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere;
+  }
+
+  .plancha-header-controls {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .despacho-orden-dia-label {
+    white-space: normal;
+  }
+
+  .trazado-row,
+  .trazado-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .trazado-row input[type="date"],
+  .trazado-item input[type="date"] {
+    flex: 1 1 160px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .master-item,
+  .master-role-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  #btn-add-master-role,
+  .btn-add-role {
+    width: 100%;
+  }
+}
