@@ -8974,7 +8974,7 @@ export function createUIController(dom) {
               return;
             }
             if (isInforme) {
-              const tm = normalizeSentencePunctuation(tIn?.value || "");
+              const tm = String(tIn?.value || "").trim();
               if (!tm) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
               const cleanBullets = normalizeInformeBullets(cTa?.value || "");
               if (!cleanBullets) {
@@ -8987,7 +8987,7 @@ export function createUIController(dom) {
               item.fechaPosposicion = "";
             } else if (isTema) {
               const act = String(aSel?.value || "").trim();
-              const tm = normalizeSentencePunctuation(tIn?.value || "");
+              const tm = String(tIn?.value || "").trim();
               if (!act) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una actividad." }); return; }
               if (!tm) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
               item.actividad = act;
@@ -9619,7 +9619,7 @@ export function createUIController(dom) {
       btnSaveTema.addEventListener("click", () => {
         const personaId = String(selectedTemaPersonaId || "").trim();
         const actividad = String(temaActividadEl?.value || "").trim();
-        const tema = normalizeSentencePunctuation(temaTextoEl?.value || "");
+        const tema = String(temaTextoEl?.value || "").trim();
         if (!personaId) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
         if (!actividad) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una actividad." }); return; }
         if (!tema) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
@@ -9813,7 +9813,7 @@ export function createUIController(dom) {
       btnSaveInf.dataset.infEstBound = "1";
       btnSaveInf.addEventListener("click", () => {
         const personaId = String(selectedInfPersonaId || "").trim();
-        const tema = normalizeSentencePunctuation(infTemaEl?.value || "");
+        const tema = String(infTemaEl?.value || "").trim();
         const contenido = normalizeInformeBullets(infContenidoTa?.value || "");
         if (!personaId) { openAlertDialog({ title: "Informe incompleto", message: "Selecciona un miembro." }); return; }
         if (!tema) { openAlertDialog({ title: "Informe incompleto", message: "Escribe el tema." }); return; }
