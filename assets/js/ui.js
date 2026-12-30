@@ -8511,6 +8511,14 @@ export function createUIController(dom) {
     const informesAddWrapper = document.getElementById("informes-add-wrapper");
     const informesAddMenu = document.getElementById("informes-add-menu");
     const informesGradoPanel = document.getElementById("informes-grado-panel");
+    const syncInformesTypeLabels = () => {
+      const gLbl = document.getElementById("informes-grado-type-label");
+      const tLbl = document.getElementById("informes-tema-type-label");
+      const iLbl = document.getElementById("informes-informe-type-label");
+      if (gLbl) gLbl.textContent = getInformesTypeLabel("pasar-grado-superior");
+      if (tLbl) tLbl.textContent = getInformesTypeLabel("lectura-tema");
+      if (iLbl) iLbl.textContent = getInformesTypeLabel("informe");
+    };
     const renderInformesAddMenu = () => {
       if (!informesAddMenu) return;
       informesAddMenu.innerHTML = "";
@@ -8523,6 +8531,7 @@ export function createUIController(dom) {
         b.textContent = t.name;
         informesAddMenu.appendChild(b);
       });
+      syncInformesTypeLabels();
     };
     const closeAllInformesPanels = () => {
       const gp = document.getElementById("informes-grado-panel");
@@ -8866,6 +8875,13 @@ export function createUIController(dom) {
         headerRow.style.padding = "10px 12px";
 
         if (isEditing) {
+          headerRow.classList.add("informes-edit-fieldset");
+          const typeBadge = document.createElement("div");
+          typeBadge.className = "informes-form-type-badge";
+          typeBadge.textContent = getInformesTypeLabel(item.tipo);
+          headerRow.style.flexDirection = "column";
+          headerRow.style.alignItems = "stretch";
+          headerRow.appendChild(typeBadge);
           const editRow = document.createElement("div");
           editRow.className = "informes-grado-row";
           const pSel = document.createElement("select");
@@ -9245,19 +9261,31 @@ export function createUIController(dom) {
     syncInformesSilencioUI();
     renderInformesList();
 
-    bindSimpleMasterCatalog({
-      listId: "informes-types-list",
-      addInputId: null,
-      addBtnId: null,
-      getList: getInformesTypes,
-      setList: (next) => { state.informesTypes = next; },
-      prefix: "inftype",
-      allowAdd: false,
-      allowDelete: false,
-      onChange: () => {
-        renderInformesAddMenu();
-        renderInformesList();
-      },
+    [
+      { listId: "informes-types-list-pasar", typeId: "pasar-grado-superior" },
+      { listId: "informes-types-list-tema", typeId: "lectura-tema" },
+      { listId: "informes-types-list-informe", typeId: "informe" },
+    ].forEach(({ listId, typeId }) => {
+      bindSimpleMasterCatalog({
+        listId,
+        addInputId: null,
+        addBtnId: null,
+        getList: () => getInformesTypes().filter((t) => t.id === typeId),
+        setList: (next) => {
+          const updated = next[0];
+          if (!updated) return;
+          state.informesTypes = getInformesTypes().map((t) =>
+            t.id === typeId ? { ...t, name: updated.name } : t
+          );
+        },
+        prefix: "inftype",
+        allowAdd: false,
+        allowDelete: false,
+        onChange: () => {
+          renderInformesAddMenu();
+          renderInformesList();
+        },
+      });
     });
     const closeOtherMasterDropdowns = (exceptListEl) => {
       document.querySelectorAll(".informes-master-dropdown").forEach((el) => {

@@ -597,6 +597,7 @@
         </div>
 
         <div id="informes-grado-panel" class="new-plancha-panel" hidden>
+          <div id="informes-grado-type-label" class="informes-form-type-badge"></div>
           <div class="informes-grado-row">
             <div class="combo-wrapper" id="informes-persona-wrapper">
               <input
@@ -655,6 +656,7 @@
         </div>
 
         <div id="informes-tema-panel" class="new-plancha-panel" hidden>
+          <div id="informes-tema-type-label" class="informes-form-type-badge"></div>
           <div class="informes-grado-row">
             <div class="combo-wrapper" id="tema-persona-wrapper">
               <input
@@ -723,6 +725,7 @@
         </div>
 
         <div id="informes-informe-panel" class="new-plancha-panel" hidden>
+          <div id="informes-informe-type-label" class="informes-form-type-badge"></div>
           <div class="informes-grado-row">
             <div class="combo-wrapper" id="inf-persona-wrapper">
               <input
@@ -1022,11 +1025,9 @@
         <div class="master-header">
           <h3 class="sub-title" id="informes-config-title" style="margin: 0;">INFORMES Y PEDIDOS</h3>
         </div>
-        <div class="informes-master-grid">
-          <div class="informes-master-section">
-            <ul id="informes-types-list" class="doc-types-master-list informes-master-list" aria-label="Opciones de Informes y Pedidos"></ul>
-          </div>
-          <div class="informes-master-section">
+        <div class="informes-master-rows">
+          <div class="informes-master-row">
+            <ul id="informes-types-list-pasar" class="doc-types-master-list informes-master-list" aria-label="Opción Pasar a grado superior"></ul>
             <div class="combo-wrapper informes-master-combo" id="informes-grado-combo-wrapper">
               <input
                 type="text"
@@ -1050,7 +1051,8 @@
               <ul id="informes-grados-list" class="combo-listbox informes-master-dropdown" role="listbox" aria-label="Lista de grados" hidden></ul>
             </div>
           </div>
-          <div class="informes-master-section">
+          <div class="informes-master-row">
+            <ul id="informes-types-list-tema" class="doc-types-master-list informes-master-list" aria-label="Opción Lectura de un tema"></ul>
             <div class="combo-wrapper informes-master-combo" id="informes-actividad-combo-wrapper">
               <input
                 type="text"
@@ -1073,6 +1075,9 @@
               </button>
               <ul id="informes-actividades-list" class="combo-listbox informes-master-dropdown" role="listbox" aria-label="Lista de actividades" hidden></ul>
             </div>
+          </div>
+          <div class="informes-master-row">
+            <ul id="informes-types-list-informe" class="doc-types-master-list informes-master-list" aria-label="Opción Informe"></ul>
           </div>
         </div>
       </section>
