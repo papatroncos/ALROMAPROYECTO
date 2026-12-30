@@ -10512,7 +10512,7 @@ export function createUIController(dom) {
             aDiv.textContent = `ACUERDO:\n${item.acuerdo}`;
             info.appendChild(aDiv);
           }
-          if (item.origin === "auto" && isEditingAcuerdo) {
+          if (isEditingAcuerdo) {
             const editor = document.createElement("div");
             editor.className = "orden-dia-acuerdo-editor";
             const ta = document.createElement("textarea");
@@ -10562,7 +10562,7 @@ export function createUIController(dom) {
           const ctrls = document.createElement("div");
           ctrls.className = "plancha-header-controls";
 
-          if (!isEditingAcuerdo && item.origin === "auto") {
+          if (!isEditingAcuerdo) {
             const acBtn = document.createElement("button");
             acBtn.type = "button";
             acBtn.className = "btn-acuerdo";
@@ -10652,7 +10652,9 @@ export function createUIController(dom) {
           });
           ctrls.appendChild(delBtn);
 
-          headerRow.appendChild(ctrls);
+          if (!isEditingAcuerdo) {
+            headerRow.appendChild(ctrls);
+          }
         }
 
         row.appendChild(headerRow);
