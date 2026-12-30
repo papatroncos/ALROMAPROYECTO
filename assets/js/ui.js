@@ -3604,7 +3604,7 @@ export function createUIController(dom) {
         actaInformes.forEach((item, idx) => {
           const li = document.createElement("li");
           li.style.whiteSpace = "pre-wrap";
-          const isInf = item.tipo === "informe";
+          const isInf = item.tipo === "informe" || item.tipo === "pedido";
           const isTema = item.tipo === "lectura-tema";
           const tipoLabel =
             (Array.isArray(state.informesTypes)
@@ -8970,7 +8970,7 @@ export function createUIController(dom) {
       list.forEach((item, idx) => {
         const isEditing = editingInformeId === item.id;
         const isTema = item.tipo === "lectura-tema";
-        const isInforme = item.tipo === "informe";
+        const isInforme = item.tipo === "informe" || item.tipo === "pedido";
         const row = document.createElement("div");
         row.className = "plancha-accordion-item";
         const headerRow = document.createElement("div");
@@ -9992,6 +9992,7 @@ export function createUIController(dom) {
     const pedidoPersonaToggle = document.getElementById("pedido-persona-toggle");
     const pedidoPersonaListbox = document.getElementById("pedido-persona-listbox");
     const pedidoTemaEl = document.getElementById("pedido-tema");
+    const pedidoContenidoTa = document.getElementById("pedido-contenido-textarea");
     const pedidoEstadoOrdenDia = document.getElementById("pedido-estado-orden-dia");
     const btnSavePedido = document.getElementById("btn-save-pedido");
     const btnCancelPedido = document.getElementById("btn-cancel-pedido");
@@ -10038,6 +10039,22 @@ export function createUIController(dom) {
       pedidoTemaEl.addEventListener("input", () => applyCeremonialInputConversion(pedidoTemaEl));
       attachCeremonialPasteHandler(pedidoTemaEl, () => {});
     }
+    if (pedidoContenidoTa && !pedidoContenidoTa.dataset.pedBound) {
+      pedidoContenidoTa.dataset.pedBound = "1";
+      pedidoContenidoTa.addEventListener("input", () => applyCeremonialInputConversion(pedidoContenidoTa));
+      attachCeremonialPasteHandler(pedidoContenidoTa, () => {});
+      pedidoContenidoTa.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const pos = pedidoContenidoTa.selectionStart ?? pedidoContenidoTa.value.length;
+          pedidoContenidoTa.value =
+            pedidoContenidoTa.value.slice(0, pos) +
+            "\n• " +
+            pedidoContenidoTa.value.slice(pedidoContenidoTa.selectionEnd ?? pos);
+          pedidoContenidoTa.selectionStart = pedidoContenidoTa.selectionEnd = pos + 3;
+        }
+      });
+    }
     if (pedidoPersonaToggle && !pedidoPersonaToggle.dataset.pedBound) {
       pedidoPersonaToggle.dataset.pedBound = "1";
       pedidoPersonaToggle.addEventListener("click", (e) => {
@@ -10081,6 +10098,7 @@ export function createUIController(dom) {
         if (pedidoPersonaInput) pedidoPersonaInput.value = "";
         if (pedidoPersonaListbox) pedidoPersonaListbox.hidden = true;
         if (pedidoTemaEl) pedidoTemaEl.value = "";
+        if (pedidoContenidoTa) pedidoContenidoTa.value = "• ";
         if (pedidoEstadoOrdenDia) pedidoEstadoOrdenDia.checked = false;
         if (informesPedidoPanel) informesPedidoPanel.hidden = false;
         if (pedidoPersonaInput) setTimeout(() => pedidoPersonaInput.focus(), 0);
@@ -10097,8 +10115,10 @@ export function createUIController(dom) {
       btnSavePedido.addEventListener("click", () => {
         const personaId = String(selectedPedidoPersonaId || "").trim();
         const tema = String(pedidoTemaEl?.value || "").trim();
+        const contenido = normalizeInformeBullets(pedidoContenidoTa?.value || "");
         if (!personaId) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
         if (!tema) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema o asunto del pedido." }); return; }
+        if (!contenido) { openAlertDialog({ title: "Contenido requerido", message: "Escribe al menos una viñeta con el contenido del pedido." }); return; }
         const estado = pedidoEstadoOrdenDia?.checked ? "aceptado" : "no-confirmado";
         const pObj = (state.registered || []).find((p) => p && p.id === personaId);
         const list = ensureInformesPedidos();
@@ -10110,7 +10130,7 @@ export function createUIController(dom) {
           gradoDestino: "",
           actividad: "",
           tema,
-          contenido: "",
+          contenido,
           estado,
           fechaPosposicion: "",
           orden: list.length + 1,
@@ -10120,6 +10140,7 @@ export function createUIController(dom) {
         selectedPedidoPersonaId = "";
         if (pedidoPersonaInput) pedidoPersonaInput.value = "";
         if (pedidoTemaEl) pedidoTemaEl.value = "";
+        if (pedidoContenidoTa) pedidoContenidoTa.value = "";
         if (pedidoEstadoOrdenDia) pedidoEstadoOrdenDia.checked = false;
         if (informesPedidoPanel) informesPedidoPanel.hidden = true;
         if (typeof window.__syncOrdenDelDia === "function") window.__syncOrdenDelDia();
@@ -10350,7 +10371,7 @@ export function createUIController(dom) {
           headerRow.appendChild(badge);
 
           const src = item.origin === "auto" ? findSourceRecord(item) : null;
-          const isInf = item.tipo === "informe";
+          const isInf = item.tipo === "informe" || item.tipo === "pedido";
           const isTema = item.tipo === "lectura-tema";
 
           const editRow = document.createElement("div");
