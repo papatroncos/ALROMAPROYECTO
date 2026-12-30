@@ -9372,10 +9372,18 @@ export function createUIController(dom) {
             delB.appendChild(createSvgIcon("trash"));
             delB.addEventListener("click", (ev) => {
               ev.stopPropagation();
-              setList(getList().filter((x) => x.id !== item.id));
-              persistAppState();
-              render();
-              if (onChange) onChange();
+              openConfirmDialog({
+                title: "¿Eliminar opción?",
+                message: `¿Seguro que deseas eliminar “${item.name}”?`,
+                confirmLabel: "Eliminar",
+                confirmVariant: "danger",
+                onConfirm: () => {
+                  setList(getList().filter((x) => x.id !== item.id));
+                  persistAppState();
+                  render();
+                  if (onChange) onChange();
+                },
+              });
             });
             li.appendChild(span);
             li.appendChild(editB);
