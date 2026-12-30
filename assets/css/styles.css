@@ -3414,3 +3414,80 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+#informes-grado-panel,
+#informes-tema-panel,
+#informes-informe-panel,
+.informes-edit-fieldset {
+  position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #94a3b8 !important;
+  border-radius: 10px !important;
+  padding: 1.2rem 1rem 0.95rem !important;
+  margin-top: 1rem !important;
+  background: var(--card-bg, #fff) !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+}
+
+.informes-form-type-badge {
+  position: absolute;
+  top: -0.68rem;
+  left: 0.95rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  background: var(--card-bg, #fff);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: var(--primary, #1e3a8a);
+  z-index: 3;
+  white-space: nowrap;
+  max-width: calc(100% - 2rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 700px) {
+  #informes-grado-panel .informes-grado-row,
+  #informes-tema-panel .informes-grado-row,
+  #informes-informe-panel .informes-grado-row,
+  .informes-edit-fieldset .informes-grado-row {
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  #informes-grado-panel .informes-grado-row > .combo-input,
+  #informes-grado-panel .informes-grado-row > .btn-primary,
+  #informes-grado-panel .informes-grado-row > .btn-secondary,
+  #informes-tema-panel .informes-grado-row > .combo-input,
+  #informes-tema-panel .informes-grado-row > .btn-primary,
+  #informes-tema-panel .informes-grado-row > .btn-secondary,
+  #informes-informe-panel .informes-grado-row > .combo-input,
+  #informes-informe-panel .informes-grado-row > .btn-primary,
+  #informes-informe-panel .informes-grado-row > .btn-secondary {
+    min-height: 40px;
+  }
+}
+
+.informes-master-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.informes-master-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(180px, 0.85fr);
+  gap: 0.6rem 1rem;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .informes-master-row {
+    grid-template-columns: 1fr;
+  }
+}
