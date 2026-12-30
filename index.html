@@ -1018,6 +1018,65 @@
         </div>
       </section>
 
+      <section class="card informes-master-card" aria-labelledby="informes-config-title">
+        <div class="master-header">
+          <h3 class="sub-title" id="informes-config-title" style="margin: 0;">INFORMES Y PEDIDOS</h3>
+        </div>
+        <div class="informes-master-grid">
+          <div class="informes-master-section">
+            <ul id="informes-types-list" class="doc-types-master-list informes-master-list" aria-label="Opciones de Informes y Pedidos"></ul>
+          </div>
+          <div class="informes-master-section">
+            <div class="combo-wrapper informes-master-combo" id="informes-grado-combo-wrapper">
+              <input
+                type="text"
+                id="informes-grado-add-input"
+                class="combo-input"
+                role="combobox"
+                autocomplete="off"
+                aria-expanded="false"
+                aria-controls="informes-grados-list"
+                aria-label="Grados"
+                placeholder="Grados"
+              />
+              <button
+                type="button"
+                id="informes-grado-combo-toggle"
+                class="combo-toggle"
+                aria-label="Abrir lista de grados"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <ul id="informes-grados-list" class="combo-listbox informes-master-dropdown" role="listbox" aria-label="Lista de grados" hidden></ul>
+            </div>
+          </div>
+          <div class="informes-master-section">
+            <div class="combo-wrapper informes-master-combo" id="informes-actividad-combo-wrapper">
+              <input
+                type="text"
+                id="informes-actividad-add-input"
+                class="combo-input"
+                role="combobox"
+                autocomplete="off"
+                aria-expanded="false"
+                aria-controls="informes-actividades-list"
+                aria-label="Actividades"
+                placeholder="Actividades"
+              />
+              <button
+                type="button"
+                id="informes-actividad-combo-toggle"
+                class="combo-toggle"
+                aria-label="Abrir lista de actividades"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <ul id="informes-actividades-list" class="combo-listbox informes-master-dropdown" role="listbox" aria-label="Lista de actividades" hidden></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="sack-config-title">
         <div class="sack-config-grid">
           <div class="sack-config-field">

@@ -3313,3 +3313,104 @@ body {
   cursor: not-allowed;
   pointer-events: auto;
 }
+
+/* Plantilla maestra - INFORMES Y PEDIDOS (compacto y armonioso) */
+.informes-master-card {
+  padding: 1.25rem 1.5rem;
+}
+
+.informes-master-card .master-header {
+  margin-bottom: 0.9rem;
+}
+
+.informes-master-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.35fr) minmax(180px, 0.85fr) minmax(180px, 0.85fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.informes-master-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.informes-master-add-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.informes-master-add-row .combo-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+}
+
+.informes-master-add-row .btn-secondary {
+  flex: 0 0 auto;
+  padding: 0 0.85rem;
+  min-height: 38px;
+}
+
+.informes-master-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.informes-master-list .doc-type-master-item {
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem !important;
+  min-height: 38px;
+  background: var(--card-bg, #fff);
+}
+
+@media (max-width: 960px) {
+  .informes-master-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.informes-master-combo {
+  position: relative;
+  width: 100%;
+}
+
+.informes-master-combo .combo-input {
+  min-height: 38px;
+  height: 38px;
+}
+
+.informes-master-dropdown {
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 40;
+}
+
+.informes-master-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border-color, #eef2f6);
+}
+
+.informes-master-dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.informes-master-dropdown-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

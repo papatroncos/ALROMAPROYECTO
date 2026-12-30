@@ -3606,11 +3606,11 @@ export function createUIController(dom) {
           li.style.whiteSpace = "pre-wrap";
           const isInf = item.tipo === "informe";
           const isTema = item.tipo === "lectura-tema";
-          const tipoLabel = isInf
-            ? "Informe"
-            : isTema
-              ? "Lectura de un tema"
-              : "Pasar a grado superior";
+          const tipoLabel =
+            (Array.isArray(state.informesTypes)
+              ? state.informesTypes.find((t) => t && t.id === item.tipo)?.name
+              : "") ||
+            (isInf ? "Informe" : isTema ? "Lectura de un tema" : "Pasar a grado superior");
           const detalle = isInf
             ? item.personaNombre || "—"
             : isTema
@@ -8442,12 +8442,244 @@ export function createUIController(dom) {
     renderAuthTypesCatalog();
     renderAuthList();
 
-    // --- INFORMES Y PEDIDOS (Pasar a grado superior) ---
+    // --- INFORMES Y PEDIDOS (Catálogos configurables + formularios) ---
+    const getInformesTypes = () => {
+      if (!Array.isArray(state.informesTypes) || state.informesTypes.length === 0) {
+        state.informesTypes = [
+          { id: "pasar-grado-superior", name: "Pasar a grado superior" },
+          { id: "lectura-tema", name: "Lectura de un tema" },
+          { id: "informe", name: "Informe" },
+        ];
+      }
+      return state.informesTypes;
+    };
+    const getInformesTypeLabel = (tipoId) => {
+      const found = getInformesTypes().find((t) => t && t.id === tipoId);
+      if (found && found.name) return found.name;
+      if (tipoId === "informe") return "Informe";
+      if (tipoId === "lectura-tema") return "Lectura de un tema";
+      return "Pasar a grado superior";
+    };
+    const getInformesGrados = () => {
+      if (!Array.isArray(state.informesGrados) || state.informesGrados.length === 0) {
+        state.informesGrados = [
+          { id: "grado-companero", name: "Compañero" },
+          { id: "grado-maestro", name: "Maestro" },
+        ];
+      }
+      return state.informesGrados;
+    };
+    const getInformesActividades = () => {
+      if (!Array.isArray(state.informesActividades) || state.informesActividades.length === 0) {
+        state.informesActividades = [
+          { id: "act-trazado", name: "Trazado" },
+          { id: "act-trabajo-1", name: "Trabajo 1" },
+          { id: "act-trabajo-2", name: "Trabajo 2" },
+        ];
+      }
+      return state.informesActividades;
+    };
+    const fillSelectFromCatalog = (selectEl, items, placeholder, selectedVal = "") => {
+      if (!selectEl) return;
+      const prev = selectedVal || selectEl.value || "";
+      selectEl.innerHTML = "";
+      if (placeholder) {
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = placeholder;
+        ph.disabled = true;
+        ph.hidden = true;
+        selectEl.appendChild(ph);
+      }
+      const values = new Set();
+      items.forEach((it) => {
+        if (!it || !it.name) return;
+        const opt = document.createElement("option");
+        opt.value = it.name;
+        opt.textContent = it.name;
+        selectEl.appendChild(opt);
+        values.add(it.name);
+      });
+      if (prev && values.has(prev)) {
+        selectEl.value = prev;
+      } else if (placeholder) {
+        selectEl.value = "";
+      }
+    };
     const toggleInformesSilencioEl = document.getElementById("toggle-informes-silencio");
     const btnInformesAdd = document.getElementById("btn-informes-add");
     const informesAddWrapper = document.getElementById("informes-add-wrapper");
     const informesAddMenu = document.getElementById("informes-add-menu");
     const informesGradoPanel = document.getElementById("informes-grado-panel");
+    const renderInformesAddMenu = () => {
+      if (!informesAddMenu) return;
+      informesAddMenu.innerHTML = "";
+      getInformesTypes().forEach((t) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "informes-add-menu-item";
+        b.setAttribute("role", "menuitem");
+        b.dataset.informesAction = t.id;
+        b.textContent = t.name;
+        informesAddMenu.appendChild(b);
+      });
+    };
+    const closeAllInformesPanels = () => {
+      const gp = document.getElementById("informes-grado-panel");
+      const tp = document.getElementById("informes-tema-panel");
+      const ip = document.getElementById("informes-informe-panel");
+      if (gp) gp.hidden = true;
+      if (tp) tp.hidden = true;
+      if (ip) ip.hidden = true;
+      if (informesAddMenu) informesAddMenu.hidden = true;
+      if (btnInformesAdd) btnInformesAdd.setAttribute("aria-expanded", "false");
+    };
+    const bindSimpleMasterCatalog = ({
+      listId,
+      addInputId,
+      addBtnId,
+      getList,
+      setList,
+      prefix,
+      onChange,
+      allowAdd = true,
+      allowDelete = true,
+    }) => {
+      const listEl = document.getElementById(listId);
+      const addInput = addInputId ? document.getElementById(addInputId) : null;
+      const addBtn = addBtnId ? document.getElementById(addBtnId) : null;
+      if (!listEl) return;
+      let editingId = null;
+
+      const render = () => {
+        const items = getList();
+        listEl.innerHTML = "";
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "doc-type-master-item";
+          li.style.display = "flex";
+          li.style.alignItems = "center";
+          li.style.gap = "0.5rem";
+          li.style.padding = "0.35rem 0.5rem";
+
+          if (editingId === item.id) {
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.className = "combo-input";
+            inp.style.flex = "1 1 auto";
+            inp.value = item.name;
+            const commitEdit = () => {
+              const nextName = String(inp.value || "").trim();
+              if (!nextName) {
+                openAlertDialog({ title: "Valor requerido", message: "El nombre no puede estar vacío." });
+                return;
+              }
+              const key = normalizeDocTypeKey(nextName);
+              const dup = getList().some(
+                (x) => x.id !== item.id && normalizeDocTypeKey(x.name) === key
+              );
+              if (dup) {
+                openAlertDialog({ title: "Duplicado", message: "Ya existe una opción con ese nombre." });
+                return;
+              }
+              const next = getList().map((x) => (x.id === item.id ? { ...x, name: nextName } : x));
+              setList(next);
+              editingId = null;
+              persistAppState();
+              render();
+              if (onChange) onChange();
+            };
+            inp.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                ev.stopPropagation();
+                commitEdit();
+              } else if (ev.key === "Escape") {
+                ev.preventDefault();
+                ev.stopPropagation();
+                editingId = null;
+                render();
+              }
+            });
+            const saveB = document.createElement("button");
+            saveB.type = "button";
+            saveB.className = "icon-btn icon-btn-sm check-btn";
+            saveB.title = "Guardar";
+            saveB.appendChild(createSvgIcon("check"));
+            saveB.addEventListener("click", commitEdit);
+            const cancelB = document.createElement("button");
+            cancelB.type = "button";
+            cancelB.className = "icon-btn icon-btn-sm close-btn";
+            cancelB.title = "Cancelar";
+            cancelB.appendChild(createSvgIcon("close"));
+            cancelB.addEventListener("click", () => {
+              editingId = null;
+              render();
+            });
+            li.appendChild(inp);
+            li.appendChild(saveB);
+            li.appendChild(cancelB);
+          } else {
+            const span = document.createElement("span");
+            span.style.flex = "1 1 auto";
+            span.textContent = item.name;
+            const editB = document.createElement("button");
+            editB.type = "button";
+            editB.className = "icon-btn icon-btn-sm edit-btn";
+            editB.title = "Editar";
+            editB.appendChild(createSvgIcon("edit"));
+            editB.addEventListener("click", () => {
+              editingId = item.id;
+              render();
+            });
+            li.appendChild(span);
+            li.appendChild(editB);
+            if (allowDelete) {
+              const delB = document.createElement("button");
+              delB.type = "button";
+              delB.className = "icon-btn icon-btn-sm cancel-btn";
+              delB.title = "Eliminar";
+              delB.appendChild(createSvgIcon("trash"));
+              delB.addEventListener("click", () => {
+                const next = getList().filter((x) => x.id !== item.id);
+                setList(next);
+                persistAppState();
+                render();
+                if (onChange) onChange();
+              });
+              li.appendChild(delB);
+            }
+          }
+          listEl.appendChild(li);
+        });
+      };
+
+      if (allowAdd && addBtn && addInput && !addBtn.dataset.infCatBound) {
+        addBtn.dataset.infCatBound = "1";
+        addBtn.addEventListener("click", () => {
+          const name = String(addInput.value || "").trim();
+          if (!name) {
+            openAlertDialog({ title: "Valor requerido", message: "Escribe un nombre antes de agregar." });
+            return;
+          }
+          const key = normalizeDocTypeKey(name);
+          if (getList().some((x) => normalizeDocTypeKey(x.name) === key)) {
+            openAlertDialog({ title: "Duplicado", message: "Ya existe una opción con ese nombre." });
+            return;
+          }
+          const next = [
+            ...getList(),
+            { id: `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name },
+          ];
+          setList(next);
+          addInput.value = "";
+          persistAppState();
+          render();
+          if (onChange) onChange();
+        });
+      }
+      render();
+    };
     const informesPersonaWrapper = document.getElementById("informes-persona-wrapper");
     const informesPersonaInput = document.getElementById("informes-persona-input");
     const informesPersonaToggle = document.getElementById("informes-persona-toggle");
@@ -8612,9 +8844,7 @@ export function createUIController(dom) {
       }
       if (btnInformesAdd) btnInformesAdd.disabled = isSilencio;
       if (isSilencio) {
-        if (informesAddMenu) informesAddMenu.hidden = true;
-        if (btnInformesAdd) btnInformesAdd.setAttribute("aria-expanded", "false");
-        if (informesGradoPanel) informesGradoPanel.hidden = true;
+        closeAllInformesPanels();
       }
     };
 
@@ -8679,13 +8909,8 @@ export function createUIController(dom) {
           } else if (isTema) {
             aSel = document.createElement("select");
             aSel.className = "combo-input informes-grado-select";
-            ["Trazado", "Trabajo 1", "Trabajo 2"].forEach((act) => {
-              const opt = document.createElement("option");
-              opt.value = act;
-              opt.textContent = act;
-              aSel.appendChild(opt);
-            });
-            aSel.value = item.actividad || "Trazado";
+            fillSelectFromCatalog(aSel, getInformesActividades(), "Actividad", item.actividad || "");
+            aSel.value = item.actividad || "";
 
             tIn = document.createElement("input");
             tIn.type = "text";
@@ -8700,13 +8925,8 @@ export function createUIController(dom) {
           } else {
             gSel = document.createElement("select");
             gSel.className = "combo-input informes-grado-select";
-            ["Compañero", "Maestro"].forEach((g) => {
-              const opt = document.createElement("option");
-              opt.value = g;
-              opt.textContent = g;
-              gSel.appendChild(opt);
-            });
-            gSel.value = item.gradoDestino || "Compañero";
+            fillSelectFromCatalog(gSel, getInformesGrados(), "Grado", item.gradoDestino || "");
+            gSel.value = item.gradoDestino || "";
           }
 
           let lOrd = null;
@@ -8831,7 +9051,7 @@ export function createUIController(dom) {
           info.style.minWidth = "0";
           const top = document.createElement("div");
           top.style.fontWeight = "600";
-          top.textContent = `${idx + 1}. ${isInforme ? "Informe" : isTema ? "Lectura de un tema" : "Pasar a grado superior"}`;
+          top.textContent = `${idx + 1}. ${getInformesTypeLabel(item.tipo)}`;
           const sub = document.createElement("div");
           sub.style.fontSize = "0.9rem";
           sub.style.color = "var(--text-muted, #475569)";
@@ -8944,12 +9164,12 @@ export function createUIController(dom) {
         const btn = e.target.closest("[data-informes-action]");
         if (!btn) return;
         const action = btn.dataset.informesAction;
-        informesAddMenu.hidden = true;
-        if (btnInformesAdd) btnInformesAdd.setAttribute("aria-expanded", "false");
+        closeAllInformesPanels();
         if (action === "pasar-grado-superior" && informesGradoPanel) {
           selectedInformePersonaId = "";
           if (informesPersonaInput) informesPersonaInput.value = "";
           if (informesPersonaListbox) informesPersonaListbox.hidden = true;
+          fillSelectFromCatalog(informesGradoDestino, getInformesGrados(), "Grado", "");
           if (informesGradoDestino) informesGradoDestino.value = "";
           if (informesEstadoAceptado) informesEstadoAceptado.checked = false;
           if (informesEstadoPosponer) informesEstadoPosponer.checked = false;
@@ -9025,8 +9245,234 @@ export function createUIController(dom) {
       });
     }
 
+    renderInformesAddMenu();
+    fillSelectFromCatalog(informesGradoDestino, getInformesGrados(), "Grado", informesGradoDestino?.value || "");
     syncInformesSilencioUI();
     renderInformesList();
+
+    bindSimpleMasterCatalog({
+      listId: "informes-types-list",
+      addInputId: null,
+      addBtnId: null,
+      getList: getInformesTypes,
+      setList: (next) => { state.informesTypes = next; },
+      prefix: "inftype",
+      allowAdd: false,
+      allowDelete: false,
+      onChange: () => {
+        renderInformesAddMenu();
+        renderInformesList();
+      },
+    });
+    const closeOtherMasterDropdowns = (exceptListEl) => {
+      document.querySelectorAll(".informes-master-dropdown").forEach((el) => {
+        if (el !== exceptListEl) el.hidden = true;
+      });
+    };
+    const bindCompactMasterCombobox = ({
+      wrapperId,
+      inputId,
+      toggleId,
+      listId,
+      getList,
+      setList,
+      prefix,
+      onChange,
+    }) => {
+      const wrapper = document.getElementById(wrapperId);
+      const input = document.getElementById(inputId);
+      const toggle = document.getElementById(toggleId);
+      const listEl = document.getElementById(listId);
+      if (!wrapper || !input || !listEl) return;
+      let editingId = null;
+
+      const render = () => {
+        const items = getList();
+        listEl.innerHTML = "";
+        if (items.length === 0) {
+          const empty = document.createElement("li");
+          empty.className = "combo-empty";
+          empty.textContent = "Sin opciones registradas.";
+          listEl.appendChild(empty);
+          return;
+        }
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "informes-master-dropdown-item";
+          li.setAttribute("role", "option");
+
+          if (editingId === item.id) {
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.className = "combo-input";
+            inp.style.flex = "1 1 auto";
+            inp.style.minWidth = "0";
+            inp.style.minHeight = "32px";
+            inp.value = item.name;
+            inp.addEventListener("click", (ev) => ev.stopPropagation());
+            const saveB = document.createElement("button");
+            saveB.type = "button";
+            saveB.className = "icon-btn icon-btn-sm check-btn";
+            saveB.title = "Guardar";
+            saveB.appendChild(createSvgIcon("check"));
+            saveB.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              const nextName = String(inp.value || "").trim();
+              if (!nextName) {
+                openAlertDialog({ title: "Valor requerido", message: "El nombre no puede estar vacío." });
+                return;
+              }
+              const key = normalizeDocTypeKey(nextName);
+              if (getList().some((x) => x.id !== item.id && normalizeDocTypeKey(x.name) === key)) {
+                openAlertDialog({ title: "Duplicado", message: "Ya existe una opción con ese nombre." });
+                return;
+              }
+              setList(getList().map((x) => (x.id === item.id ? { ...x, name: nextName } : x)));
+              editingId = null;
+              persistAppState();
+              render();
+              if (onChange) onChange();
+            });
+            const cancelB = document.createElement("button");
+            cancelB.type = "button";
+            cancelB.className = "icon-btn icon-btn-sm close-btn";
+            cancelB.title = "Cancelar";
+            cancelB.appendChild(createSvgIcon("close"));
+            cancelB.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              editingId = null;
+              render();
+            });
+            li.appendChild(inp);
+            li.appendChild(saveB);
+            li.appendChild(cancelB);
+          } else {
+            const span = document.createElement("span");
+            span.className = "informes-master-dropdown-label";
+            span.textContent = item.name;
+            span.addEventListener("click", () => {
+              input.value = item.name;
+              listEl.hidden = true;
+              input.setAttribute("aria-expanded", "false");
+            });
+            const editB = document.createElement("button");
+            editB.type = "button";
+            editB.className = "icon-btn icon-btn-sm edit-btn";
+            editB.title = "Editar";
+            editB.appendChild(createSvgIcon("edit"));
+            editB.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              editingId = item.id;
+              render();
+            });
+            const delB = document.createElement("button");
+            delB.type = "button";
+            delB.className = "icon-btn icon-btn-sm cancel-btn";
+            delB.title = "Eliminar";
+            delB.appendChild(createSvgIcon("trash"));
+            delB.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              setList(getList().filter((x) => x.id !== item.id));
+              persistAppState();
+              render();
+              if (onChange) onChange();
+            });
+            li.appendChild(span);
+            li.appendChild(editB);
+            li.appendChild(delB);
+          }
+          listEl.appendChild(li);
+        });
+      };
+
+      const addCurrentInput = () => {
+        const name = String(input.value || "").trim();
+        if (!name) return;
+        const key = normalizeDocTypeKey(name);
+        if (getList().some((x) => normalizeDocTypeKey(x.name) === key)) {
+          openAlertDialog({ title: "Duplicado", message: "Ya existe una opción con ese nombre." });
+          return;
+        }
+        setList([
+          ...getList(),
+          { id: `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name },
+        ]);
+        input.value = "";
+        persistAppState();
+        render();
+        listEl.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+        if (onChange) onChange();
+      };
+
+      if (!input.dataset.infComboBound) {
+        input.dataset.infComboBound = "1";
+        input.addEventListener("focus", () => {
+          closeOtherMasterDropdowns(listEl);
+          listEl.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+          render();
+        });
+        input.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            addCurrentInput();
+          } else if (ev.key === "Escape") {
+            listEl.hidden = true;
+            input.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+      if (toggle && !toggle.dataset.infComboBound) {
+        toggle.dataset.infComboBound = "1";
+        toggle.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const open = listEl.hidden;
+          closeOtherMasterDropdowns(open ? listEl : null);
+          listEl.hidden = !open;
+          input.setAttribute("aria-expanded", String(open));
+          if (open) render();
+        });
+      }
+      if (!wrapper.dataset.infComboDocBound) {
+        wrapper.dataset.infComboDocBound = "1";
+        document.addEventListener("click", (ev) => {
+          if (listEl.hidden) return;
+          if (wrapper.contains(ev.target)) return;
+          listEl.hidden = true;
+          input.setAttribute("aria-expanded", "false");
+        });
+      }
+      render();
+    };
+
+    bindCompactMasterCombobox({
+      wrapperId: "informes-grado-combo-wrapper",
+      inputId: "informes-grado-add-input",
+      toggleId: "informes-grado-combo-toggle",
+      listId: "informes-grados-list",
+      getList: getInformesGrados,
+      setList: (next) => { state.informesGrados = next; },
+      prefix: "infgrado",
+      onChange: () => {
+        fillSelectFromCatalog(informesGradoDestino, getInformesGrados(), "Grado", informesGradoDestino?.value || "");
+        renderInformesList();
+      },
+    });
+    bindCompactMasterCombobox({
+      wrapperId: "informes-actividad-combo-wrapper",
+      inputId: "informes-actividad-add-input",
+      toggleId: "informes-actividad-combo-toggle",
+      listId: "informes-actividades-list",
+      getList: getInformesActividades,
+      setList: (next) => { state.informesActividades = next; },
+      prefix: "infact",
+      onChange: () => {
+        const ta = document.getElementById("tema-actividad");
+        fillSelectFromCatalog(ta, getInformesActividades(), "Actividad", ta?.value || "");
+        renderInformesList();
+      },
+    });
 
     // --- Lectura de un tema ---
     const informesTemaPanel = document.getElementById("informes-tema-panel");
@@ -9145,10 +9591,11 @@ export function createUIController(dom) {
       informesAddMenu.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-informes-action]");
         if (!btn || btn.dataset.informesAction !== "lectura-tema") return;
-        if (informesGradoPanel) informesGradoPanel.hidden = true;
+        closeAllInformesPanels();
         selectedTemaPersonaId = "";
         if (temaPersonaInput) temaPersonaInput.value = "";
         if (temaPersonaListbox) temaPersonaListbox.hidden = true;
+        fillSelectFromCatalog(temaActividadEl, getInformesActividades(), "Actividad", "");
         if (temaActividadEl) temaActividadEl.value = "";
         if (temaTextoEl) temaTextoEl.value = "";
         if (temaEstadoAceptado) temaEstadoAceptado.checked = false;
@@ -9331,8 +9778,7 @@ export function createUIController(dom) {
       informesAddMenu.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-informes-action]");
         if (!btn || btn.dataset.informesAction !== "informe") return;
-        if (informesGradoPanel) informesGradoPanel.hidden = true;
-        if (informesTemaPanel) informesTemaPanel.hidden = true;
+        closeAllInformesPanels();
         selectedInfPersonaId = "";
         if (infPersonaInput) infPersonaInput.value = "";
         if (infPersonaListbox) infPersonaListbox.hidden = true;

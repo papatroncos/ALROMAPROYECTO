@@ -73,6 +73,29 @@ export function createDefaultTrazadosAnteriores() {
   return [{ id: createId(), fecha: "", aprobacion: "" }];
 }
 
+export function createDefaultInformesTypes() {
+  return [
+    { id: "pasar-grado-superior", name: "Pasar a grado superior" },
+    { id: "lectura-tema", name: "Lectura de un tema" },
+    { id: "informe", name: "Informe" },
+  ];
+}
+
+export function createDefaultInformesGrados() {
+  return [
+    { id: "grado-companero", name: "Compañero" },
+    { id: "grado-maestro", name: "Maestro" },
+  ];
+}
+
+export function createDefaultInformesActividades() {
+  return [
+    { id: "act-trazado", name: "Trazado" },
+    { id: "act-trabajo-1", name: "Trabajo 1" },
+    { id: "act-trabajo-2", name: "Trabajo 2" },
+  ];
+}
+
 export function createInitialState() {
   return {
     tenida: createDefaultTenida(),
@@ -101,6 +124,10 @@ export function createInitialState() {
     selectedIds: [],
 
     historialTenidas: [],
+
+    informesTypes: createDefaultInformesTypes(),
+    informesGrados: createDefaultInformesGrados(),
+    informesActividades: createDefaultInformesActividades(),
   };
 }
 
@@ -191,6 +218,18 @@ export function replaceState(nextState) {
   state.autorizacionesTypes = Array.isArray(nextState.autorizacionesTypes)
     ? nextState.autorizacionesTypes
     : undefined;
+  state.informesTypes =
+    Array.isArray(nextState.informesTypes) && nextState.informesTypes.length > 0
+      ? nextState.informesTypes
+      : createDefaultInformesTypes();
+  state.informesGrados =
+    Array.isArray(nextState.informesGrados) && nextState.informesGrados.length > 0
+      ? nextState.informesGrados
+      : createDefaultInformesGrados();
+  state.informesActividades =
+    Array.isArray(nextState.informesActividades) && nextState.informesActividades.length > 0
+      ? nextState.informesActividades
+      : createDefaultInformesActividades();
 }
 
 export function createId() {

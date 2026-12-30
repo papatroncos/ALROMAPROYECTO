@@ -47,6 +47,9 @@ export function saveState() {
         documentTypes: state.documentTypes,
         normativaTypes: state.normativaTypes,
         autorizacionesTypes: state.autorizacionesTypes,
+        informesTypes: state.informesTypes,
+        informesGrados: state.informesGrados,
+        informesActividades: state.informesActividades,
       })
     );
   } catch (err) {
@@ -571,6 +574,42 @@ export function loadState() {
             typeof item.id === "string" && item.id.trim()
               ? item.id.trim()
               : `authtype-${idx}`,
+          name: item.name.trim(),
+        }));
+    }
+
+    if (Array.isArray(parsed.informesTypes) && parsed.informesTypes.length > 0) {
+      state.informesTypes = parsed.informesTypes
+        .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+        .map((item, idx) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim()
+              : `inftype-${idx}`,
+          name: item.name.trim(),
+        }));
+    }
+
+    if (Array.isArray(parsed.informesGrados) && parsed.informesGrados.length > 0) {
+      state.informesGrados = parsed.informesGrados
+        .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+        .map((item, idx) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim()
+              : `infgrado-${idx}`,
+          name: item.name.trim(),
+        }));
+    }
+
+    if (Array.isArray(parsed.informesActividades) && parsed.informesActividades.length > 0) {
+      state.informesActividades = parsed.informesActividades
+        .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
+        .map((item, idx) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim()
+              : `infact-${idx}`,
           name: item.name.trim(),
         }));
     }
