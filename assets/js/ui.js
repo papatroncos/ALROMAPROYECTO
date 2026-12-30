@@ -9186,16 +9186,16 @@ export function createUIController(dom) {
             b.className = "informes-estado-badge is-aceptado";
             b.textContent = "Pasa a Orden del Día.";
             controls.appendChild(b);
-          } else if (isInforme) {
-            const b = document.createElement("span");
-            b.className = "informes-estado-badge is-no-confirmado";
-            b.textContent = "No confirmado.";
-            controls.appendChild(b);
           } else if (item.estado === "posponer") {
             const b = document.createElement("span");
             b.className = "informes-estado-badge is-posponer";
             const fd = formatInformeFecha(item.fechaPosposicion);
             b.textContent = fd ? `Se posterga hasta el: ${fd}` : "Se posterga hasta el:";
+            controls.appendChild(b);
+          } else {
+            const b = document.createElement("span");
+            b.className = "informes-estado-badge is-no-confirmado";
+            b.textContent = "No confirmado.";
             controls.appendChild(b);
           }
           const editBtn = document.createElement("button");

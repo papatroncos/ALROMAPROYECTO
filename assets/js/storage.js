@@ -507,6 +507,10 @@ export function loadState() {
         orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
       }));
     state.tenida.informesSilencio = Boolean(parsed.tenida?.informesSilencio);
+    state.tenida.ordenDelDia =
+      parsed.tenida && typeof parsed.tenida === "object" && Array.isArray(parsed.tenida.ordenDelDia)
+        ? parsed.tenida.ordenDelDia.filter((x) => x && typeof x === "object" && x.id)
+        : [];
 
     state.dispatchSettings =
       parsed.dispatchSettings && typeof parsed.dispatchSettings === "object"

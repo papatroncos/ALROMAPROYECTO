@@ -630,6 +630,9 @@ export function buildCurrentTenidaSnapshot() {
       orden: typeof item.orden === "number" && item.orden > 0 ? item.orden : idx + 1,
     })),
     informesSilencio: Boolean(state.tenida?.informesSilencio),
+    ordenDelDia: Array.isArray(state.tenida?.ordenDelDia)
+      ? state.tenida.ordenDelDia.map((x) => ({ ...x }))
+      : [],
     plancha: (() => {
       const pl = state.tenida.plancha || createDefaultPlancha();
       let remitenteName = "";
