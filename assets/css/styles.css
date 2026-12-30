@@ -4058,3 +4058,268 @@ input[type="date"]:focus {
     opacity: 0.1;
   }
 }
+
+/* =====================================================================
+   Propuesta local: Acta Premium (solo CSS decorativo)
+   ===================================================================== */
+:root {
+  --acta-bg: #f3f1ec;
+  --acta-ivory: #fdfcf8;
+  --acta-cream: #f7f3ea;
+  --acta-gold: #a98b4f;
+  --acta-gold-border: rgba(169, 139, 79, 0.36);
+  --acta-gold-soft: rgba(169, 139, 79, 0.14);
+  --acta-ink: #1b2a41;
+  --acta-muted: #6b655c;
+  --acta-shadow: 0 6px 20px -14px rgba(27, 42, 65, 0.16), 0 1px 3px rgba(169, 139, 79, 0.08);
+  --card-bg: #fdfcf8;
+  --primary: #1b2a41;
+}
+
+body {
+  background-color: var(--acta-bg);
+  background-image:
+    linear-gradient(180deg, rgba(253, 252, 248, 0.55) 0%, rgba(243, 241, 236, 0.9) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80' fill='none'%3E%3Cpath d='M40 12L68 40L40 68L12 40Z' stroke='%23a98b4f' stroke-opacity='0.06' stroke-width='0.7'/%3E%3Ccircle cx='40' cy='40' r='1.5' fill='%23a98b4f' fill-opacity='0.09'/%3E%3C/svg%3E");
+  color: var(--acta-ink);
+}
+
+/* Encabezado estilo documento oficial (claro, marfil y dorado apagado) */
+.view-header {
+  background: linear-gradient(180deg, var(--acta-ivory) 0%, var(--acta-cream) 100%);
+  border: 1px solid var(--acta-gold-border);
+  box-shadow: var(--acta-shadow);
+  padding: 1.2rem 1.5rem;
+}
+
+.view-header::after {
+  opacity: 0.16;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none'%3E%3Cpath d='M40 8L72 40L40 72L8 40Z' stroke='%23a98b4f' stroke-width='1.5'/%3E%3Cpath d='M40 20L60 40L40 60L20 40Z' stroke='%231b2a41' stroke-opacity='0.5' stroke-width='1'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%23a98b4f'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.view-header .view-title {
+  color: var(--acta-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.05em;
+}
+
+.view-header .view-subtitle {
+  color: var(--acta-muted);
+}
+
+/* Sidebar crema / gris cálido */
+.sidebar,
+.app-sidebar {
+  background: linear-gradient(180deg, #faf7f0 0%, #f2ede2 100%);
+  border-right: 1px solid var(--acta-gold-border);
+}
+
+.nav-item.active,
+.sidebar-link.active,
+.tab-btn.active {
+  background: rgba(27, 42, 65, 0.08);
+  color: var(--acta-ink);
+  border-color: var(--acta-gold-border);
+  box-shadow: inset 3px 0 0 var(--acta-gold);
+}
+
+/* Tarjetas principales como secciones de acta ceremonial */
+.card {
+  background: var(--acta-ivory);
+  border: 1px solid var(--acta-gold-border);
+  border-radius: 10px;
+  box-shadow: var(--acta-shadow);
+}
+
+.card::before {
+  height: 1px;
+  left: 14px;
+  right: 14px;
+  background: linear-gradient(90deg, transparent, var(--acta-gold-border) 18%, var(--acta-gold) 50%, var(--acta-gold-border) 82%, transparent);
+}
+
+.card-title,
+.sub-title {
+  color: var(--acta-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.05em;
+}
+
+.card-title::before {
+  content: "◆ ";
+  color: var(--acta-gold);
+  font-size: 0.72em;
+  vertical-align: 0.08em;
+}
+
+.card-header,
+.master-header,
+.informes-pedidos-header {
+  border-bottom: 1px solid var(--acta-gold-soft);
+}
+
+/* Subsecciones internas en fondo crema */
+.despacho-inner-card {
+  background: var(--acta-cream);
+  border: 1px solid rgba(169, 139, 79, 0.28);
+  border-left: 3px solid var(--acta-gold);
+}
+
+#informes-pedidos-card .plancha-accordion-item {
+  background: #fffefa;
+  border: 1px solid rgba(169, 139, 79, 0.25);
+}
+
+#orden-dia-card {
+  background: linear-gradient(180deg, var(--acta-ivory) 0%, #f9f5eb 100%);
+  border: 1px solid var(--acta-gold-border);
+}
+
+#orden-dia-card::before {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--acta-gold) 30%, var(--acta-gold) 70%, transparent);
+}
+
+.orden-dia-item {
+  background: #fffefa;
+  border: 1px solid rgba(169, 139, 79, 0.28);
+  border-left: 3px solid var(--acta-gold);
+}
+
+.orden-dia-acuerdo-display {
+  background: var(--acta-cream);
+  border-left: 3px solid var(--acta-gold);
+  color: var(--acta-ink);
+}
+
+/* Botones sobrios */
+.btn-primary,
+.btn-save-plancha {
+  background: var(--acta-ink);
+  border-color: var(--acta-ink);
+  color: #fdfcf8;
+}
+
+.btn-primary:hover,
+.btn-save-plancha:hover {
+  background: #131f30;
+}
+
+.btn-secondary,
+.btn-new-plancha-toggle {
+  background: var(--acta-ivory);
+  border-color: var(--acta-gold-border);
+  color: var(--acta-ink);
+}
+
+.btn-secondary:hover,
+.btn-new-plancha-toggle:hover {
+  background: var(--acta-cream);
+  border-color: var(--acta-gold);
+}
+
+/* Fieldsets armonizados */
+#informes-grado-panel,
+#informes-tema-panel,
+#informes-informe-panel,
+#informes-pedido-panel,
+#orden-dia-manual-panel,
+.informes-edit-fieldset {
+  background: var(--acta-ivory) !important;
+  border-color: var(--acta-gold-border) !important;
+}
+
+.informes-form-type-badge {
+  background: var(--acta-ivory);
+  color: var(--acta-ink);
+}
+
+/* Modal y vista previa */
+.modal-card,
+.modal-dialog {
+  background: var(--acta-ivory);
+  border: 1px solid var(--acta-gold-border);
+}
+
+/* =====================================================================
+   Identidad masónica: Escuadra y Compás minimalista (sin "G", solo CSS)
+   ===================================================================== */
+:root {
+  --masonic-emblem-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Ccircle cx='50' cy='12' r='4.5' stroke='%23a98b4f' stroke-width='3'/%3E%3Cpath d='M48 16L20 84M52 16L80 84' stroke='%23a98b4f' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M16 54L50 86L84 54' stroke='%23a98b4f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M33 44A26 26 0 0 0 67 44' stroke='%23a98b4f' stroke-width='2' stroke-linecap='round' opacity='0.75'/%3E%3C/svg%3E");
+  --masonic-emblem-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none'%3E%3Ccircle cx='60' cy='14' r='5' stroke='%231b2a41' stroke-opacity='0.035' stroke-width='2.5'/%3E%3Cpath d='M58 19L24 100M62 19L96 100' stroke='%231b2a41' stroke-opacity='0.035' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M18 64L60 102L102 64' stroke='%23a98b4f' stroke-opacity='0.045' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* 4. Marca de agua muy tenue en el fondo general */
+body {
+  background-image:
+    var(--masonic-emblem-watermark),
+    linear-gradient(180deg, rgba(253, 252, 248, 0.55) 0%, rgba(243, 241, 236, 0.92) 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right 6% bottom 8%, center center;
+  background-size: 320px 320px, cover;
+  background-attachment: fixed;
+}
+
+/* 1. Encabezado principal: insignia institucional a la derecha y junto al título */
+.view-header::after {
+  background: var(--masonic-emblem-gold) center/contain no-repeat;
+  opacity: 0.24;
+  width: 78px;
+  height: 78px;
+  right: 1.4rem;
+}
+
+.view-header .view-title::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin-right: 0.55rem;
+  vertical-align: -4px;
+  background: var(--masonic-emblem-gold) center/contain no-repeat;
+}
+
+/* 2. Sidebar: emblema discreto encima de la navegación */
+.sidebar::before,
+.app-sidebar::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 38px;
+  margin: 0.9rem auto 0.65rem;
+  background: var(--masonic-emblem-gold) center/contain no-repeat;
+  opacity: 0.9;
+}
+
+/* 3. Detalle decorativo junto al título de Actas / Creación de acta */
+#actas-guardadas-title::before,
+#tenida-general-title::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 0.45rem;
+  vertical-align: -3px;
+  background: var(--masonic-emblem-gold) center/contain no-repeat;
+}
+
+@media (max-width: 699px) {
+  body {
+    background-size: 200px 200px, cover;
+    background-position: center bottom 24px, center center;
+  }
+
+  .view-header::after {
+    width: 52px;
+    height: 52px;
+    right: 0.75rem;
+    opacity: 0.16;
+  }
+
+  .view-header .view-title::before {
+    width: 19px;
+    height: 19px;
+    margin-right: 0.4rem;
+    vertical-align: -3px;
+  }
+}
