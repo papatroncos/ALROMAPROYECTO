@@ -3635,6 +3635,23 @@ export function createUIController(dom) {
       }
     }
 
+    const actaOrdenDia = Array.isArray(acta.ordenDelDia) ? acta.ordenDelDia : [];
+    if (actaOrdenDia.length > 0) {
+      addPreviewSection("ORDEN DEL DÍA");
+      const ul = document.createElement("ul");
+      ul.className = "view-acta-list";
+      actaOrdenDia.forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.style.whiteSpace = "pre-wrap";
+        const parts = [`${idx + 1}. ${item.title || "—"}`];
+        if (item.detail) parts.push(item.detail);
+        if (item.contenido) parts.push(item.contenido);
+        li.textContent = parts.join("\n");
+        ul.appendChild(li);
+      });
+      viewActaModalBody.appendChild(ul);
+    }
+
     const sc = acta.sackCirculation;
     if (sc && (sc.beneficenciaChecked || sc.proSackChecked)) {
       addPreviewSection(acta.sackCirculationTitle || "CIRCULACIÓN DE LOS SACOS");
@@ -5887,6 +5904,24 @@ export function createUIController(dom) {
 
       const controlsWrap = document.createElement("div");
       controlsWrap.className = "plancha-header-controls";
+      const odPlLabel = document.createElement("label");
+      odPlLabel.className = "despacho-orden-dia-label";
+      odPlLabel.addEventListener("click", (ev) => ev.stopPropagation());
+      const odPlCheck = document.createElement("input");
+      odPlCheck.type = "checkbox";
+      odPlCheck.checked = Boolean(pl.pasaOrdenDia);
+      odPlCheck.addEventListener("change", (ev) => {
+        ev.stopPropagation();
+        pl.pasaOrdenDia = odPlCheck.checked;
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        odPlLabel.classList.toggle("is-checked", odPlCheck.checked);
+        if (typeof window.__syncOrdenDelDia === "function") window.__syncOrdenDelDia();
+      });
+      odPlLabel.classList.toggle("is-checked", Boolean(pl.pasaOrdenDia));
+      odPlLabel.appendChild(odPlCheck);
+      odPlLabel.appendChild(document.createTextNode("Pasa a Orden del Día"));
+      controlsWrap.appendChild(odPlLabel);
 
       const chevron = createChevronSvg();
       chevron.classList.add("plancha-accordion-chevron");
@@ -6470,6 +6505,24 @@ export function createUIController(dom) {
 
         const controlsWrap = document.createElement("div");
         controlsWrap.className = "plancha-header-controls";
+        const odGlpLabel = document.createElement("label");
+        odGlpLabel.className = "despacho-orden-dia-label";
+        odGlpLabel.addEventListener("click", (ev) => ev.stopPropagation());
+        const odGlpCheck = document.createElement("input");
+        odGlpCheck.type = "checkbox";
+        odGlpCheck.checked = Boolean(doc.pasaOrdenDia);
+        odGlpCheck.addEventListener("change", (ev) => {
+          ev.stopPropagation();
+          doc.pasaOrdenDia = odGlpCheck.checked;
+          isCurrentTenidaDirty = true;
+          persistAppState();
+          odGlpLabel.classList.toggle("is-checked", odGlpCheck.checked);
+          if (typeof window.__syncOrdenDelDia === "function") window.__syncOrdenDelDia();
+        });
+        odGlpLabel.classList.toggle("is-checked", Boolean(doc.pasaOrdenDia));
+        odGlpLabel.appendChild(odGlpCheck);
+        odGlpLabel.appendChild(document.createTextNode("Pasa a Orden del Día"));
+        controlsWrap.appendChild(odGlpLabel);
 
         const chevronBtn = document.createElement("button");
         chevronBtn.type = "button";
@@ -7671,6 +7724,24 @@ export function createUIController(dom) {
 
         const controls = document.createElement("div");
         controls.className = "plancha-header-controls";
+        const odNormLabel = document.createElement("label");
+        odNormLabel.className = "despacho-orden-dia-label";
+        odNormLabel.addEventListener("click", (ev) => ev.stopPropagation());
+        const odNormCheck = document.createElement("input");
+        odNormCheck.type = "checkbox";
+        odNormCheck.checked = Boolean(doc.pasaOrdenDia);
+        odNormCheck.addEventListener("change", (ev) => {
+          ev.stopPropagation();
+          doc.pasaOrdenDia = odNormCheck.checked;
+          isCurrentTenidaDirty = true;
+          persistAppState();
+          odNormLabel.classList.toggle("is-checked", odNormCheck.checked);
+          if (typeof window.__syncOrdenDelDia === "function") window.__syncOrdenDelDia();
+        });
+        odNormLabel.classList.toggle("is-checked", Boolean(doc.pasaOrdenDia));
+        odNormLabel.appendChild(odNormCheck);
+        odNormLabel.appendChild(document.createTextNode("Pasa a Orden del Día"));
+        controls.appendChild(odNormLabel);
         const chevBtn = document.createElement("button");
         chevBtn.type = "button";
         chevBtn.className = "icon-btn icon-btn-sm";
@@ -8272,6 +8343,24 @@ export function createUIController(dom) {
         headerRow.appendChild(headerBtn);
         const controls = document.createElement("div");
         controls.className = "plancha-header-controls";
+        const odAuthLabel = document.createElement("label");
+        odAuthLabel.className = "despacho-orden-dia-label";
+        odAuthLabel.addEventListener("click", (ev) => ev.stopPropagation());
+        const odAuthCheck = document.createElement("input");
+        odAuthCheck.type = "checkbox";
+        odAuthCheck.checked = Boolean(doc.pasaOrdenDia);
+        odAuthCheck.addEventListener("change", (ev) => {
+          ev.stopPropagation();
+          doc.pasaOrdenDia = odAuthCheck.checked;
+          isCurrentTenidaDirty = true;
+          persistAppState();
+          odAuthLabel.classList.toggle("is-checked", odAuthCheck.checked);
+          if (typeof window.__syncOrdenDelDia === "function") window.__syncOrdenDelDia();
+        });
+        odAuthLabel.classList.toggle("is-checked", Boolean(doc.pasaOrdenDia));
+        odAuthLabel.appendChild(odAuthCheck);
+        odAuthLabel.appendChild(document.createTextNode("Pasa a Orden del Día"));
+        controls.appendChild(odAuthLabel);
         const chevBtn = document.createElement("button");
         chevBtn.type = "button";
         chevBtn.className = "icon-btn icon-btn-sm";
@@ -9487,6 +9576,8 @@ export function createUIController(dom) {
       prefix: "infgrado",
       onChange: () => {
         fillSelectFromCatalog(informesGradoDestino, getInformesGrados(), "Grado", informesGradoDestino?.value || "");
+        const odGr = document.getElementById("orden-dia-manual-grado");
+        fillSelectFromCatalog(odGr, getInformesGrados(), "Grado", odGr?.value || "");
         renderInformesList();
       },
     });
@@ -9501,6 +9592,8 @@ export function createUIController(dom) {
       onChange: () => {
         const ta = document.getElementById("tema-actividad");
         fillSelectFromCatalog(ta, getInformesActividades(), "Actividad", ta?.value || "");
+        const odAct = document.getElementById("orden-dia-manual-actividad");
+        fillSelectFromCatalog(odAct, getInformesActividades(), "Actividad", odAct?.value || "");
         renderInformesList();
       },
     });
@@ -9874,6 +9967,600 @@ export function createUIController(dom) {
         syncInformesSilencioUI();
       });
     }
+    // --- ORDEN DEL DÍA ---
+    const ordenDiaListEl = document.getElementById("orden-dia-list");
+    const btnOrdenDiaAdd = document.getElementById("btn-orden-dia-add");
+    const ordenDiaAddWrapper = document.getElementById("orden-dia-add-wrapper");
+    const ordenDiaAddMenu = document.getElementById("orden-dia-add-menu");
+    const ordenDiaManualPanel = document.getElementById("orden-dia-manual-panel");
+    const ordenDiaManualTypeLabel = document.getElementById("orden-dia-manual-type-label");
+    const ordenDiaManualPersonaWrapper = document.getElementById("orden-dia-persona-wrapper");
+    const ordenDiaManualPersonaInput = document.getElementById("orden-dia-persona-input");
+    const ordenDiaManualPersonaToggle = document.getElementById("orden-dia-persona-toggle");
+    const ordenDiaManualPersonaListbox = document.getElementById("orden-dia-persona-listbox");
+    let selectedOrdenDiaPersonaId = "";
+    const renderOrdenDiaPersonaListbox = (query = "") => {
+      if (!ordenDiaManualPersonaListbox) return;
+      ordenDiaManualPersonaListbox.innerHTML = "";
+      const qKey = normalizeDocTypeKey(query);
+      const seen = new Set();
+      const people = (Array.isArray(state.registered) ? state.registered : [])
+        .filter((p) => p && p.id && p.name && !seen.has(p.id) && (seen.add(p.id), true))
+        .filter((p) => !qKey || normalizeDocTypeKey(p.name).includes(qKey))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), "es", { sensitivity: "base" }));
+      if (people.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "combo-empty";
+        empty.textContent = "No se encontraron miembros.";
+        ordenDiaManualPersonaListbox.appendChild(empty);
+        return;
+      }
+      people.forEach((p) => {
+        const li = document.createElement("li");
+        li.className = "informes-persona-option";
+        li.setAttribute("role", "option");
+        const av = document.createElement("span");
+        av.className = "informes-persona-avatar";
+        av.textContent = getPersonInitials(p.name);
+        const nm = document.createElement("span");
+        nm.textContent = p.name;
+        li.appendChild(av);
+        li.appendChild(nm);
+        li.addEventListener("click", () => {
+          selectedOrdenDiaPersonaId = p.id;
+          if (ordenDiaManualPersonaInput) ordenDiaManualPersonaInput.value = p.name;
+          ordenDiaManualPersonaListbox.hidden = true;
+          if (ordenDiaManualPersonaInput) ordenDiaManualPersonaInput.setAttribute("aria-expanded", "false");
+        });
+        ordenDiaManualPersonaListbox.appendChild(li);
+      });
+    };
+    if (ordenDiaManualPersonaToggle && !ordenDiaManualPersonaToggle.dataset.odPersonaBound) {
+      ordenDiaManualPersonaToggle.dataset.odPersonaBound = "1";
+      ordenDiaManualPersonaToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!ordenDiaManualPersonaListbox) return;
+        const open = ordenDiaManualPersonaListbox.hidden;
+        ordenDiaManualPersonaListbox.hidden = !open;
+        if (ordenDiaManualPersonaInput) ordenDiaManualPersonaInput.setAttribute("aria-expanded", String(open));
+        if (open) renderOrdenDiaPersonaListbox("");
+      });
+    }
+    if (ordenDiaManualPersonaInput && !ordenDiaManualPersonaInput.dataset.odPersonaBound) {
+      ordenDiaManualPersonaInput.dataset.odPersonaBound = "1";
+      ordenDiaManualPersonaInput.addEventListener("focus", () => {
+        if (ordenDiaManualPersonaListbox) ordenDiaManualPersonaListbox.hidden = false;
+        ordenDiaManualPersonaInput.setAttribute("aria-expanded", "true");
+        renderOrdenDiaPersonaListbox("");
+      });
+      ordenDiaManualPersonaInput.addEventListener("input", () => {
+        selectedOrdenDiaPersonaId = "";
+        if (ordenDiaManualPersonaListbox) ordenDiaManualPersonaListbox.hidden = false;
+        renderOrdenDiaPersonaListbox(ordenDiaManualPersonaInput.value);
+      });
+    }
+    if (ordenDiaManualPersonaWrapper && !ordenDiaManualPersonaWrapper.dataset.odPersonaDocBound) {
+      ordenDiaManualPersonaWrapper.dataset.odPersonaDocBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!ordenDiaManualPersonaListbox || ordenDiaManualPersonaListbox.hidden) return;
+        if (ordenDiaManualPersonaWrapper.contains(e.target)) return;
+        ordenDiaManualPersonaListbox.hidden = true;
+        if (ordenDiaManualPersonaInput) ordenDiaManualPersonaInput.setAttribute("aria-expanded", "false");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && ordenDiaManualPersonaListbox && !ordenDiaManualPersonaListbox.hidden) {
+          ordenDiaManualPersonaListbox.hidden = true;
+          if (ordenDiaManualPersonaInput) ordenDiaManualPersonaInput.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    const ordenDiaManualGrado = document.getElementById("orden-dia-manual-grado");
+    const ordenDiaManualActividad = document.getElementById("orden-dia-manual-actividad");
+    const ordenDiaManualTema = document.getElementById("orden-dia-manual-tema");
+    const ordenDiaManualContenido = document.getElementById("orden-dia-manual-contenido");
+    const btnSaveOrdenDiaManual = document.getElementById("btn-save-orden-dia-manual");
+    const btnCancelOrdenDiaManual = document.getElementById("btn-cancel-orden-dia-manual");
+    let activeOrdenDiaManualTipo = "";
+
+    const ensureOrdenDelDia = () => {
+      if (!state.tenida) return [];
+      if (!Array.isArray(state.tenida.ordenDelDia)) state.tenida.ordenDelDia = [];
+      return state.tenida.ordenDelDia;
+    };
+
+    const buildActiveAutoOrdenDiaSources = () => {
+      const sources = [];
+      (Array.isArray(state.tenida?.informesPedidos) ? state.tenida.informesPedidos : []).forEach((it) => {
+        if (!it || it.estado !== "aceptado") return;
+        const isInf = it.tipo === "informe";
+        const isTema = it.tipo === "lectura-tema";
+        const detail = isInf
+          ? [it.personaNombre || "—", it.tema ? `TEMA: ${it.tema}` : ""].filter(Boolean).join(" — ")
+          : isTema
+            ? [it.personaNombre || "—", it.actividad || "", it.tema ? `TEMA: ${it.tema}` : ""].filter(Boolean).join(" — ")
+            : [it.personaNombre || "—", it.gradoDestino || ""].filter(Boolean).join(" — ");
+        sources.push({
+          sourceType: "informes-pedidos",
+          sourceId: it.id,
+          tipo: it.tipo,
+          title: getInformesTypeLabel(it.tipo),
+          detail,
+          contenido: isInf ? (it.contenido || "") : "",
+        });
+      });
+      const pushDocs = (arr, sourceType, sectionLabel) => {
+        (Array.isArray(arr) ? arr : []).forEach((doc) => {
+          if (!doc || !doc.pasaOrdenDia) return;
+          const ref = doc.reference || doc.numero || "";
+          const ttl = doc.title || doc.asunto || doc.descripcion || "";
+          sources.push({
+            sourceType,
+            sourceId: doc.id,
+            tipo: sourceType,
+            title: sectionLabel,
+            detail: [doc.typeLabel || "", ref, ttl].filter(Boolean).join(" — "),
+            contenido: doc.contenido || "",
+          });
+        });
+      };
+      pushDocs(state.tenida?.documentosGlp, "docs-glp", state.dispatchSettings?.documentsTitle || "Decretos y Resoluciones de GLP");
+      pushDocs(state.tenida?.documentosNormativa, "normativa", state.dispatchSettings?.normativaTitle || "Normativa, Disposiciones y Ordenamientos");
+      pushDocs(state.tenida?.documentosAutorizaciones, "autorizaciones", state.dispatchSettings?.autorizacionesTitle || "Autorizaciones, Ceses y Quites");
+      pushDocs(state.tenida?.planchas, "planchas", state.dispatchSettings?.plansTitle || "Planchas");
+      return sources;
+    };
+
+    const syncOrdenDelDia = () => {
+      const current = ensureOrdenDelDia();
+      const activeSources = buildActiveAutoOrdenDiaSources();
+      const activeMap = new Map(activeSources.map((s) => [`${s.sourceType}:${s.sourceId}`, s]));
+      const next = [];
+      const seenKeys = new Set();
+      current.forEach((item) => {
+        if (item.origin === "manual") {
+          next.push(item);
+          return;
+        }
+        const key = `${item.sourceType}:${item.sourceId}`;
+        const fresh = activeMap.get(key);
+        if (fresh) {
+          next.push({ ...item, title: fresh.title, detail: fresh.detail, contenido: fresh.contenido });
+          seenKeys.add(key);
+        }
+      });
+      activeSources.forEach((s) => {
+        const key = `${s.sourceType}:${s.sourceId}`;
+        if (!seenKeys.has(key)) {
+          next.push({
+            id: `od-auto-${s.sourceType}-${s.sourceId}`,
+            origin: "auto",
+            ...s,
+          });
+        }
+      });
+      state.tenida.ordenDelDia = next;
+    };
+
+    let editingOrdenDiaId = null;
+
+    const findSourceRecord = (item) => {
+      if (!item || item.origin !== "auto") return null;
+      if (item.sourceType === "informes-pedidos") {
+        return (state.tenida?.informesPedidos || []).find((x) => x && x.id === item.sourceId) || null;
+      }
+      if (item.sourceType === "docs-glp") {
+        return (state.tenida?.documentosGlp || []).find((x) => x && x.id === item.sourceId) || null;
+      }
+      if (item.sourceType === "normativa") {
+        return (state.tenida?.documentosNormativa || []).find((x) => x && x.id === item.sourceId) || null;
+      }
+      if (item.sourceType === "autorizaciones") {
+        return (state.tenida?.documentosAutorizaciones || []).find((x) => x && x.id === item.sourceId) || null;
+      }
+      if (item.sourceType === "planchas") {
+        return (state.tenida?.planchas || []).find((x) => x && x.id === item.sourceId) || null;
+      }
+      return null;
+    };
+
+    const renderOrdenDelDia = () => {
+      if (!ordenDiaListEl) return;
+      const list = ensureOrdenDelDia();
+      ordenDiaListEl.hidden = list.length === 0;
+      ordenDiaListEl.innerHTML = "";
+      list.forEach((item, idx) => {
+        const isEditing = editingOrdenDiaId === item.id;
+        const canEdit = item.origin === "manual" || item.sourceType === "informes-pedidos";
+        const row = document.createElement("div");
+        row.className = "plancha-accordion-item orden-dia-item";
+        const headerRow = document.createElement("div");
+        headerRow.className = "plancha-accordion-header-row";
+        headerRow.style.padding = "10px 12px";
+
+        if (isEditing && canEdit) {
+          headerRow.classList.add("informes-edit-fieldset");
+          headerRow.style.flexDirection = "column";
+          headerRow.style.alignItems = "stretch";
+          const badge = document.createElement("div");
+          badge.className = "informes-form-type-badge";
+          badge.textContent = getInformesTypeLabel(item.tipo);
+          headerRow.appendChild(badge);
+
+          const src = item.origin === "auto" ? findSourceRecord(item) : null;
+          const isInf = item.tipo === "informe";
+          const isTema = item.tipo === "lectura-tema";
+
+          const editRow = document.createElement("div");
+          editRow.className = "informes-grado-row";
+
+          const pSel = document.createElement("select");
+          pSel.className = "combo-input";
+          pSel.style.flex = "0 1 280px";
+          pSel.style.minWidth = "180px";
+          fillPersonaOptions(pSel, src ? src.personaId : (item.personaId || ""));
+
+          let gSel = null;
+          let aSel = null;
+          let tIn = null;
+          let cTa = null;
+          if (isInf) {
+            tIn = document.createElement("input");
+            tIn.type = "text";
+            tIn.className = "combo-input";
+            tIn.placeholder = "TEMA";
+            tIn.value = src ? (src.tema || "") : (item.tema || "");
+            cTa = document.createElement("textarea");
+            cTa.className = "plancha-contenido-textarea";
+            cTa.rows = 3;
+            cTa.style.width = "100%";
+            cTa.style.marginTop = "6px";
+            cTa.value = src ? (src.contenido || "• ") : (item.contenido || "• ");
+          } else if (isTema) {
+            aSel = document.createElement("select");
+            aSel.className = "combo-input informes-grado-select";
+            fillSelectFromCatalog(aSel, getInformesActividades(), "Actividad", src ? src.actividad : (item.actividad || ""));
+            tIn = document.createElement("input");
+            tIn.type = "text";
+            tIn.className = "combo-input";
+            tIn.placeholder = "TEMA";
+            tIn.value = src ? (src.tema || "") : (item.tema || "");
+          } else {
+            gSel = document.createElement("select");
+            gSel.className = "combo-input informes-grado-select";
+            fillSelectFromCatalog(gSel, getInformesGrados(), "Grado", src ? src.gradoDestino : (item.gradoDestino || ""));
+          }
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "icon-btn icon-btn-sm check-btn";
+          saveBtn.style.marginLeft = "auto";
+          saveBtn.title = "Guardar cambios";
+          saveBtn.appendChild(createSvgIcon("check"));
+          saveBtn.addEventListener("click", () => {
+            const pid = String(pSel.value || "").trim();
+            if (!pid) { openAlertDialog({ title: "Registro incompleto", message: "Selecciona un miembro." }); return; }
+            const pObj = (state.registered || []).find((p) => p && p.id === pid);
+            const pName = pObj ? pObj.name : "";
+            if (isInf) {
+              const tm = String(tIn?.value || "").trim();
+              const clean = normalizeInformeBullets(cTa?.value || "");
+              if (!tm) { openAlertDialog({ title: "Registro incompleto", message: "Escribe el tema." }); return; }
+              if (!clean) { openAlertDialog({ title: "Contenido requerido", message: "Escribe al menos una viñeta." }); return; }
+              if (src) {
+                src.personaId = pid; src.personaNombre = pName; src.tema = tm; src.contenido = clean;
+              } else {
+                item.personaId = pid; item.personaNombre = pName; item.tema = tm;
+                item.detail = `${pName} — TEMA: ${tm}`; item.contenido = clean;
+              }
+            } else if (isTema) {
+              const act = String(aSel?.value || "").trim();
+              const tm = String(tIn?.value || "").trim();
+              if (!act) { openAlertDialog({ title: "Registro incompleto", message: "Selecciona una actividad." }); return; }
+              if (!tm) { openAlertDialog({ title: "Registro incompleto", message: "Escribe el tema." }); return; }
+              if (src) {
+                src.personaId = pid; src.personaNombre = pName; src.actividad = act; src.tema = tm;
+              } else {
+                item.personaId = pid; item.personaNombre = pName; item.actividad = act; item.tema = tm;
+                item.detail = `${pName} — ${act} — TEMA: ${tm}`;
+              }
+            } else {
+              const gr = String(gSel?.value || "").trim();
+              if (!gr) { openAlertDialog({ title: "Registro incompleto", message: "Selecciona un grado." }); return; }
+              if (src) {
+                src.personaId = pid; src.personaNombre = pName; src.gradoDestino = gr;
+              } else {
+                item.personaId = pid; item.personaNombre = pName; item.gradoDestino = gr;
+                item.detail = `${pName} — ${gr}`;
+              }
+            }
+            editingOrdenDiaId = null;
+            isCurrentTenidaDirty = true;
+            syncOrdenDelDia();
+            persistAppState();
+            renderInformesList();
+            renderOrdenDelDia();
+          });
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "icon-btn icon-btn-sm close-btn";
+          cancelBtn.title = "Cancelar";
+          cancelBtn.appendChild(createSvgIcon("close"));
+          cancelBtn.addEventListener("click", () => {
+            editingOrdenDiaId = null;
+            renderOrdenDelDia();
+          });
+
+          editRow.appendChild(pSel);
+          if (gSel) editRow.appendChild(gSel);
+          if (aSel) editRow.appendChild(aSel);
+          if (tIn) editRow.appendChild(tIn);
+          editRow.appendChild(saveBtn);
+          editRow.appendChild(cancelBtn);
+          headerRow.appendChild(editRow);
+          if (cTa) headerRow.appendChild(cTa);
+        } else {
+          const info = document.createElement("div");
+          info.style.flex = "1 1 auto";
+          info.style.minWidth = "0";
+          const top = document.createElement("div");
+          top.style.fontWeight = "600";
+          top.textContent = `${idx + 1}. ${item.title || "—"}`;
+          info.appendChild(top);
+          if (item.detail) {
+            const sub = document.createElement("div");
+            sub.style.fontSize = "0.9rem";
+            sub.style.color = "var(--text-muted, #475569)";
+            sub.textContent = item.detail;
+            info.appendChild(sub);
+          }
+          if (item.contenido) {
+            const cDiv = document.createElement("div");
+            cDiv.style.fontSize = "0.86rem";
+            cDiv.style.marginTop = "4px";
+            cDiv.style.whiteSpace = "pre-wrap";
+            cDiv.textContent = item.contenido;
+            info.appendChild(cDiv);
+          }
+          headerRow.appendChild(info);
+
+          const ctrls = document.createElement("div");
+          ctrls.className = "plancha-header-controls";
+
+          if (canEdit) {
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "icon-btn icon-btn-sm edit-btn";
+            editBtn.title = "Editar";
+            editBtn.appendChild(createSvgIcon("edit"));
+            editBtn.addEventListener("click", () => {
+              editingOrdenDiaId = item.id;
+              renderOrdenDelDia();
+            });
+            ctrls.appendChild(editBtn);
+          }
+
+          const upBtn = document.createElement("button");
+          upBtn.type = "button";
+          upBtn.className = "icon-btn icon-btn-sm";
+          upBtn.title = "Subir";
+          upBtn.textContent = "▲";
+          upBtn.disabled = idx === 0;
+          upBtn.addEventListener("click", () => {
+            if (idx <= 0) return;
+            const arr = ensureOrdenDelDia();
+            [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+            isCurrentTenidaDirty = true;
+            persistAppState();
+            renderOrdenDelDia();
+          });
+          const downBtn = document.createElement("button");
+          downBtn.type = "button";
+          downBtn.className = "icon-btn icon-btn-sm";
+          downBtn.title = "Bajar";
+          downBtn.textContent = "▼";
+          downBtn.disabled = idx === list.length - 1;
+          downBtn.addEventListener("click", () => {
+            const arr = ensureOrdenDelDia();
+            if (idx >= arr.length - 1) return;
+            [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+            isCurrentTenidaDirty = true;
+            persistAppState();
+            renderOrdenDelDia();
+          });
+          ctrls.appendChild(upBtn);
+          ctrls.appendChild(downBtn);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "plancha-delete-btn";
+          delBtn.title = item.origin === "manual" ? "Eliminar" : "Quitar de Orden del Día";
+          delBtn.appendChild(createSvgIcon("trash"));
+          delBtn.addEventListener("click", () => {
+            openConfirmDialog({
+              title: item.origin === "manual" ? "¿Eliminar de Orden del Día?" : "¿Quitar de Orden del Día?",
+              message: `Se quitará “${item.title || "este registro"}” de Orden del Día.`,
+              confirmLabel: item.origin === "manual" ? "Eliminar" : "Quitar",
+              confirmVariant: "danger",
+              onConfirm: () => {
+                if (item.origin === "manual") {
+                  state.tenida.ordenDelDia = ensureOrdenDelDia().filter((x) => x.id !== item.id);
+                } else {
+                  const src = findSourceRecord(item);
+                  if (src) {
+                    if (item.sourceType === "informes-pedidos") {
+                      src.estado = item.tipo === "informe" ? "no-confirmado" : "";
+                    } else {
+                      src.pasaOrdenDia = false;
+                    }
+                  }
+                  syncOrdenDelDia();
+                }
+                isCurrentTenidaDirty = true;
+                persistAppState();
+                renderInformesList();
+                renderOrdenDelDia();
+              },
+            });
+          });
+          ctrls.appendChild(delBtn);
+
+          headerRow.appendChild(ctrls);
+        }
+
+        row.appendChild(headerRow);
+        ordenDiaListEl.appendChild(row);
+      });
+    };
+
+    const renderOrdenDiaAddMenu = () => {
+      if (!ordenDiaAddMenu) return;
+      ordenDiaAddMenu.innerHTML = "";
+      getInformesTypes().forEach((t) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "informes-add-menu-item";
+        b.setAttribute("role", "menuitem");
+        b.dataset.odAction = t.id;
+        b.textContent = t.name;
+        ordenDiaAddMenu.appendChild(b);
+      });
+    };
+
+    if (btnOrdenDiaAdd && !btnOrdenDiaAdd.dataset.odBound) {
+      btnOrdenDiaAdd.dataset.odBound = "1";
+      btnOrdenDiaAdd.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!ordenDiaAddMenu) return;
+        const open = ordenDiaAddMenu.hidden;
+        ordenDiaAddMenu.hidden = !open;
+        btnOrdenDiaAdd.setAttribute("aria-expanded", String(open));
+      });
+    }
+    if (ordenDiaAddMenu && !ordenDiaAddMenu.dataset.odBound) {
+      ordenDiaAddMenu.dataset.odBound = "1";
+      ordenDiaAddMenu.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-od-action]");
+        if (!btn) return;
+        activeOrdenDiaManualTipo = btn.dataset.odAction;
+        ordenDiaAddMenu.hidden = true;
+        if (btnOrdenDiaAdd) btnOrdenDiaAdd.setAttribute("aria-expanded", "false");
+        if (ordenDiaManualTypeLabel) ordenDiaManualTypeLabel.textContent = getInformesTypeLabel(activeOrdenDiaManualTipo);
+        selectedOrdenDiaPersonaId = "";
+        if (ordenDiaManualPersonaInput) ordenDiaManualPersonaInput.value = "";
+        if (ordenDiaManualPersonaListbox) ordenDiaManualPersonaListbox.hidden = true;
+        fillSelectFromCatalog(ordenDiaManualGrado, getInformesGrados(), "Grado", "");
+        fillSelectFromCatalog(ordenDiaManualActividad, getInformesActividades(), "Actividad", "");
+        if (ordenDiaManualTema) ordenDiaManualTema.value = "";
+        if (ordenDiaManualContenido) ordenDiaManualContenido.value = "• ";
+        const isInf = activeOrdenDiaManualTipo === "informe";
+        const isTema = activeOrdenDiaManualTipo === "lectura-tema";
+        if (ordenDiaManualGrado) ordenDiaManualGrado.hidden = isInf || isTema;
+        if (ordenDiaManualActividad) ordenDiaManualActividad.hidden = !isTema;
+        if (ordenDiaManualTema) ordenDiaManualTema.hidden = !(isInf || isTema);
+        if (ordenDiaManualContenido) ordenDiaManualContenido.hidden = !isInf;
+        if (ordenDiaManualPanel) ordenDiaManualPanel.hidden = false;
+      });
+    }
+    if (ordenDiaAddWrapper && !ordenDiaAddWrapper.dataset.odDocBound) {
+      ordenDiaAddWrapper.dataset.odDocBound = "1";
+      document.addEventListener("click", (e) => {
+        if (!ordenDiaAddMenu || ordenDiaAddMenu.hidden) return;
+        if (ordenDiaAddWrapper.contains(e.target)) return;
+        ordenDiaAddMenu.hidden = true;
+        if (btnOrdenDiaAdd) btnOrdenDiaAdd.setAttribute("aria-expanded", "false");
+      });
+    }
+    if (btnCancelOrdenDiaManual && !btnCancelOrdenDiaManual.dataset.odBound) {
+      btnCancelOrdenDiaManual.dataset.odBound = "1";
+      btnCancelOrdenDiaManual.addEventListener("click", () => {
+        if (ordenDiaManualPanel) ordenDiaManualPanel.hidden = true;
+        activeOrdenDiaManualTipo = "";
+      });
+    }
+    if (ordenDiaManualTema && !ordenDiaManualTema.dataset.odBound) {
+      ordenDiaManualTema.dataset.odBound = "1";
+      ordenDiaManualTema.addEventListener("input", () => applyCeremonialInputConversion(ordenDiaManualTema));
+      attachCeremonialPasteHandler(ordenDiaManualTema, () => {});
+    }
+    if (ordenDiaManualContenido && !ordenDiaManualContenido.dataset.odBound) {
+      ordenDiaManualContenido.dataset.odBound = "1";
+      ordenDiaManualContenido.addEventListener("input", () => applyCeremonialInputConversion(ordenDiaManualContenido));
+      attachCeremonialPasteHandler(ordenDiaManualContenido, () => {});
+      ordenDiaManualContenido.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          const pos = ordenDiaManualContenido.selectionStart ?? ordenDiaManualContenido.value.length;
+          ordenDiaManualContenido.value =
+            ordenDiaManualContenido.value.slice(0, pos) +
+            "\n• " +
+            ordenDiaManualContenido.value.slice(ordenDiaManualContenido.selectionEnd ?? pos);
+          ordenDiaManualContenido.selectionStart = ordenDiaManualContenido.selectionEnd = pos + 3;
+        }
+      });
+    }
+    if (btnSaveOrdenDiaManual && !btnSaveOrdenDiaManual.dataset.odBound) {
+      btnSaveOrdenDiaManual.dataset.odBound = "1";
+      btnSaveOrdenDiaManual.addEventListener("click", () => {
+        const pid = String(selectedOrdenDiaPersonaId || "").trim();
+        if (!pid) { openAlertDialog({ title: "Registro incompleto", message: "Selecciona un miembro." }); return; }
+        const pObj = (state.registered || []).find((p) => p && p.id === pid);
+        const pName = pObj ? pObj.name : "";
+        const isInf = activeOrdenDiaManualTipo === "informe";
+        const isTema = activeOrdenDiaManualTipo === "lectura-tema";
+        let detail = pName;
+        let contenido = "";
+        let gradoDestino = "";
+        let actividad = "";
+        let tema = "";
+        if (isInf) {
+          tema = String(ordenDiaManualTema?.value || "").trim();
+          contenido = normalizeInformeBullets(ordenDiaManualContenido?.value || "");
+          if (!tema) { openAlertDialog({ title: "Registro incompleto", message: "Escribe el tema." }); return; }
+          if (!contenido) { openAlertDialog({ title: "Contenido requerido", message: "Escribe al menos una viñeta." }); return; }
+          detail = `${pName} — TEMA: ${tema}`;
+        } else if (isTema) {
+          actividad = String(ordenDiaManualActividad?.value || "").trim();
+          tema = String(ordenDiaManualTema?.value || "").trim();
+          if (!actividad) { openAlertDialog({ title: "Registro incompleto", message: "Selecciona una actividad." }); return; }
+          if (!tema) { openAlertDialog({ title: "Registro incompleto", message: "Escribe el tema." }); return; }
+          detail = `${pName} — ${actividad} — TEMA: ${tema}`;
+        } else {
+          gradoDestino = String(ordenDiaManualGrado?.value || "").trim();
+          if (!gradoDestino) { openAlertDialog({ title: "Registro incompleto", message: "Selecciona un grado." }); return; }
+          detail = `${pName} — ${gradoDestino}`;
+        }
+        ensureOrdenDelDia().push({
+          id: `od-manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          origin: "manual",
+          sourceType: "manual",
+          sourceId: "",
+          tipo: activeOrdenDiaManualTipo,
+          title: getInformesTypeLabel(activeOrdenDiaManualTipo),
+          personaId: pid,
+          personaNombre: pName,
+          gradoDestino,
+          actividad,
+          tema,
+          detail,
+          contenido,
+        });
+        isCurrentTenidaDirty = true;
+        persistAppState();
+        if (ordenDiaManualPanel) ordenDiaManualPanel.hidden = true;
+        activeOrdenDiaManualTipo = "";
+        renderOrdenDelDia();
+      });
+    }
+
+    window.__syncOrdenDelDia = () => {
+      syncOrdenDelDia();
+      renderOrdenDelDia();
+    };
+    renderOrdenDiaAddMenu();
+    syncOrdenDelDia();
+    renderOrdenDelDia();
+
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }

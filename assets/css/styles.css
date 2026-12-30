@@ -3491,3 +3491,144 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ORDEN DEL DÍA y checkbox en DESPACHO */
+.despacho-orden-dia-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted, #475569);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.despacho-orden-dia-label.is-checked {
+  color: #166534;
+  background: #dcfce7;
+  border-color: #86efac;
+  font-weight: 600;
+}
+
+.orden-dia-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.orden-dia-badge.is-auto {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.orden-dia-badge.is-manual {
+  color: #1e3a8a;
+  background: #dbeafe;
+}
+
+.orden-dia-manual-panel {
+  position: relative;
+  border: 1.5px solid #94a3b8;
+  border-radius: 10px;
+  padding: 1.2rem 1rem 0.95rem;
+  margin-top: 1rem;
+  background: var(--card-bg, #fff);
+}
+
+/* Alineación exacta del formulario de ORDEN DEL DÍA con INFORMES Y PEDIDOS */
+#orden-dia-manual-panel .informes-grado-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+#orden-dia-manual-persona {
+  flex: 0 1 320px;
+  min-width: 220px;
+  max-width: 380px;
+  min-height: 40px;
+}
+
+#orden-dia-manual-grado,
+#orden-dia-manual-actividad {
+  flex: 0 0 155px;
+  width: 155px;
+  min-width: 140px;
+  min-height: 40px;
+}
+
+#orden-dia-manual-tema {
+  flex: 1 1 200px;
+  min-width: 160px;
+  max-width: 320px;
+  min-height: 40px;
+}
+
+#orden-dia-manual-panel .informe-form-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+#orden-dia-manual-panel .btn-primary,
+#orden-dia-manual-panel .btn-secondary {
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#orden-dia-manual-contenido {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+
+@media (max-width: 699px) {
+  #orden-dia-manual-panel .informes-grado-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #orden-dia-manual-persona,
+  #orden-dia-manual-grado,
+  #orden-dia-manual-actividad,
+  #orden-dia-manual-tema {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 44px;
+  }
+
+  #orden-dia-manual-panel .informe-form-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}
+
+#orden-dia-persona-wrapper {
+  flex: 0 1 320px;
+  min-width: 220px;
+  max-width: 380px;
+}
+
+@media (max-width: 699px) {
+  #orden-dia-persona-wrapper {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}

@@ -784,6 +784,70 @@
         <div id="informes-pedidos-list" class="planchas-accordion-list" hidden></div>
       </section>
 
+      <section class="card orden-dia-card" id="orden-dia-card" aria-labelledby="orden-dia-title">
+        <div class="informes-pedidos-header">
+          <h3 class="card-title" id="orden-dia-title" style="margin: 0;">ORDEN DEL DÍA</h3>
+          <div class="informes-pedidos-actions">
+            <div class="informes-add-wrapper" id="orden-dia-add-wrapper">
+              <button
+                type="button"
+                id="btn-orden-dia-add"
+                class="btn-new-plancha-toggle"
+                aria-expanded="false"
+                aria-haspopup="menu"
+                aria-controls="orden-dia-add-menu"
+              >
+                + Agregar
+              </button>
+              <div id="orden-dia-add-menu" class="informes-add-menu" role="menu" hidden></div>
+            </div>
+          </div>
+        </div>
+        <div id="orden-dia-manual-panel" class="new-plancha-panel orden-dia-manual-panel" hidden>
+          <div id="orden-dia-manual-type-label" class="informes-form-type-badge"></div>
+          <div class="informes-grado-row">
+            <div class="combo-wrapper" id="orden-dia-persona-wrapper">
+              <input
+                type="text"
+                id="orden-dia-persona-input"
+                class="combo-input"
+                role="combobox"
+                autocomplete="off"
+                aria-expanded="false"
+                aria-autocomplete="list"
+                aria-controls="orden-dia-persona-listbox"
+                aria-label="Selecciona un miembro"
+                placeholder="Selecciona un miembro..."
+              />
+              <button
+                type="button"
+                id="orden-dia-persona-toggle"
+                class="combo-toggle"
+                aria-label="Abrir lista de miembros"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <ul id="orden-dia-persona-listbox" class="combo-listbox" role="listbox" hidden></ul>
+            </div>
+            <select id="orden-dia-manual-grado" class="combo-input informes-grado-select" aria-label="Grado" hidden></select>
+            <select id="orden-dia-manual-actividad" class="combo-input informes-grado-select" aria-label="Actividad" hidden></select>
+            <input type="text" id="orden-dia-manual-tema" class="combo-input" placeholder="TEMA" autocomplete="off" hidden />
+            <div class="informe-form-actions">
+              <button type="button" id="btn-save-orden-dia-manual" class="btn-save-plancha btn-save-plancha-labeled">Guardar</button>
+              <button type="button" id="btn-cancel-orden-dia-manual" class="btn-secondary btn-sm">Cancelar</button>
+            </div>
+          </div>
+          <textarea
+            id="orden-dia-manual-contenido"
+            class="plancha-contenido-textarea"
+            rows="3"
+            placeholder="Contenido del informe..."
+            hidden
+          ></textarea>
+        </div>
+        <div id="orden-dia-list" class="planchas-accordion-list" hidden></div>
+      </section>
+
       <section class="card" id="sack-circulation-card" aria-labelledby="sack-circulation-title">
         <div class="card-header">
           <h3 class="card-title" id="sack-circulation-title">CIRCULACIÓN DE LOS SACOS</h3>
