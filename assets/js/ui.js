@@ -4303,7 +4303,7 @@ export function createUIController(dom) {
       plusSvg.appendChild(p);
     });
     const addSpan = document.createElement("span");
-    addSpan.textContent = "Añadir persona";
+    addSpan.textContent = "Añadir";
     addBtn.appendChild(plusSvg);
     addBtn.appendChild(addSpan);
 

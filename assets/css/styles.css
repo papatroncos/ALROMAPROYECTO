@@ -4969,3 +4969,248 @@ input[type="date"]:focus {
     box-sizing: border-box !important;
   }
 }
+
+
+
+/* =====================================================================
+   Opción C — EXCLUSIVO de CREACIÓN DE ACTA > Cargos (#s1-boxes)
+   Etiqueta flotante compacta con cuadro indicador lateral.
+   No afecta a Plantilla maestra.
+   ===================================================================== */
+#view-acta #s1-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#view-acta #s1-boxes > * {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.65rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#view-acta #s1-boxes > * > :first-child {
+  position: absolute !important;
+  top: 0.14rem !important;
+  left: 0.65rem !important;
+  right: auto !important;
+  width: auto !important;
+  z-index: 4 !important;
+  margin: 0 !important;
+  padding: 0 0.35rem !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  background: #ffffff !important;
+  border: none !important;
+  color: var(--sky-navy, #163254) !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  max-width: calc(100% - 5.5rem) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  pointer-events: none;
+}
+
+#view-acta #s1-boxes > * > .combo-wrapper {
+  order: 1 !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+#view-acta #s1-boxes > * > .combo-wrapper .combo-input {
+  min-height: 40px;
+  height: 40px;
+  min-width: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-acta #s1-boxes > * > :not(:first-child):not(.combo-wrapper) {
+  order: 2 !important;
+  flex: 0 0 58px !important;
+  width: 58px !important;
+  min-width: 52px !important;
+  height: 40px !important;
+  margin-left: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #f4f8fd !important;
+  border: 1px solid var(--sky-border, rgba(41, 82, 130, 0.18)) !important;
+  border-radius: 9px !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  color: var(--sky-navy, #163254) !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 699px) {
+  #view-acta #s1-boxes > * {
+    gap: 0.4rem;
+  }
+
+  #view-acta #s1-boxes > * > :first-child {
+    font-size: 0.68rem !important;
+    padding: 0 0.28rem !important;
+  }
+
+  #view-acta #s1-boxes > * > :not(:first-child):not(.combo-wrapper) {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    min-width: 44px !important;
+  }
+}
+
+/* Encabezado compacto SIN línea separada en CREACIÓN DE ACTA > Cargos */
+#view-acta section[aria-labelledby="registro-title"] > .card-header {
+  margin-bottom: 0.35rem !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+}
+
+#view-acta #s1-boxes {
+  gap: 0.45rem !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+#view-acta #s1-boxes > * {
+  padding-top: 0.6rem !important;
+}
+
+#view-acta #s1-boxes > * > :first-child {
+  top: 0.22rem !important;
+  left: 0.65rem !important;
+  right: auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  background: #ffffff !important;
+  padding: 0 0.2rem !important;
+  line-height: 1.05 !important;
+  z-index: 4 !important;
+}
+
+/* =====================================================================
+   Opción A — EXCLUSIVO de CREACIÓN DE ACTA > ASISTENTES (.attendance-group)
+   No afecta a Plantilla maestra ni otras tarjetas.
+   ===================================================================== */
+#view-acta .attendance-group {
+  position: relative;
+  border: 1px solid var(--sky-border, rgba(41, 82, 130, 0.22));
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 1.05rem 0.9rem 0.75rem;
+  margin-top: 0.95rem;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+#view-acta .attendance-group .aa-header-row {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+#view-acta .attendance-group .aa-header-row > .field-label {
+  position: absolute;
+  top: -0.62rem;
+  left: 0.85rem;
+  z-index: 3;
+  margin: 0;
+  padding: 0 0.35rem;
+  background: #ffffff;
+  color: var(--sky-navy, #163254);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: calc(100% - 7.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-acta .attendance-group .aa-header-row > .btn-add-aa {
+  position: absolute;
+  top: -0.95rem;
+  right: 0.85rem;
+  z-index: 3;
+  background: #ffffff;
+  border: 1px solid var(--sky-border-strong, rgba(41, 82, 130, 0.28));
+  border-radius: 8px;
+  padding: 0.28rem 0.65rem;
+  min-height: 30px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sky-navy, #163254);
+  box-shadow: 0 1px 2px rgba(22, 50, 84, 0.06);
+}
+
+#view-acta .attendance-group .aa-header-row > .btn-add-aa:hover {
+  background: #f0f6fd;
+  border-color: var(--sky-accent, #3b82c4);
+}
+
+@media (max-width: 699px) {
+  #view-acta .attendance-group {
+    padding: 1rem 0.65rem 0.65rem;
+  }
+
+  #view-acta .attendance-group .aa-header-row > .field-label {
+    font-size: 0.76rem;
+    left: 0.65rem;
+    max-width: calc(100% - 6.8rem);
+  }
+
+  #view-acta .attendance-group .aa-header-row > .btn-add-aa {
+    right: 0.6rem;
+    padding: 0.24rem 0.52rem;
+    font-size: 0.74rem;
+  }
+}
+
+/* Alinear selector a la izquierda y botón eliminar al extremo derecho en ASISTENTES */
+#view-acta .attendance-group .aa-row,
+#view-acta .attendance-group .attendance-row,
+#view-acta .attendance-group .textbox-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#view-acta .attendance-group .combo-wrapper {
+  order: 1 !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+#view-acta .attendance-group .delete-btn,
+#view-acta .attendance-group .icon-btn.delete-btn {
+  order: 2 !important;
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  margin-left: auto !important;
+}
