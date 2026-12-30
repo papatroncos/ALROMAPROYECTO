@@ -10870,11 +10870,43 @@ export function createUIController(dom) {
             editingDatosInicioKey = null;
             persistAppState();
             syncDatosInicioLabels();
-            renderDatosInicioList();
+            // Conversión inmediata :. y : . -> ∴ en evento input para Grado de los trabajos y DATOS DE INICIO
+    if (!document.body.dataset.gradoCeremonialDelegated) {
+      document.body.dataset.gradoCeremonialDelegated = "1";
+      document.addEventListener("input", (ev) => {
+        const target = ev.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        if (
+          target.id === "tenida-grado" ||
+          target.closest("#tenida-grado-listbox") ||
+          target.closest("#datos-inicio-list")
+        ) {
+          applyCeremonialInputConversion(target);
+        }
+      });
+    }
+
+    renderDatosInicioList();
           };
           const cancel = () => {
             editingDatosInicioKey = null;
-            renderDatosInicioList();
+            // Conversión inmediata :. y : . -> ∴ en evento input para Grado de los trabajos y DATOS DE INICIO
+    if (!document.body.dataset.gradoCeremonialDelegated) {
+      document.body.dataset.gradoCeremonialDelegated = "1";
+      document.addEventListener("input", (ev) => {
+        const target = ev.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        if (
+          target.id === "tenida-grado" ||
+          target.closest("#tenida-grado-listbox") ||
+          target.closest("#datos-inicio-list")
+        ) {
+          applyCeremonialInputConversion(target);
+        }
+      });
+    }
+
+    renderDatosInicioList();
           };
 
           inp.addEventListener("keydown", (ev) => {
@@ -10923,7 +10955,23 @@ export function createUIController(dom) {
           editB.appendChild(createSvgIcon("edit"));
           editB.addEventListener("click", () => {
             editingDatosInicioKey = key;
-            renderDatosInicioList();
+            // Conversión inmediata :. y : . -> ∴ en evento input para Grado de los trabajos y DATOS DE INICIO
+    if (!document.body.dataset.gradoCeremonialDelegated) {
+      document.body.dataset.gradoCeremonialDelegated = "1";
+      document.addEventListener("input", (ev) => {
+        const target = ev.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        if (
+          target.id === "tenida-grado" ||
+          target.closest("#tenida-grado-listbox") ||
+          target.closest("#datos-inicio-list")
+        ) {
+          applyCeremonialInputConversion(target);
+        }
+      });
+    }
+
+    renderDatosInicioList();
           });
 
           li.appendChild(textWrap);
@@ -10932,6 +10980,22 @@ export function createUIController(dom) {
         datosInicioListEl.appendChild(li);
       });
     };
+    // Conversión inmediata :. y : . -> ∴ en evento input para Grado de los trabajos y DATOS DE INICIO
+    if (!document.body.dataset.gradoCeremonialDelegated) {
+      document.body.dataset.gradoCeremonialDelegated = "1";
+      document.addEventListener("input", (ev) => {
+        const target = ev.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        if (
+          target.id === "tenida-grado" ||
+          target.closest("#tenida-grado-listbox") ||
+          target.closest("#datos-inicio-list")
+        ) {
+          applyCeremonialInputConversion(target);
+        }
+      });
+    }
+
     renderDatosInicioList();
 
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
