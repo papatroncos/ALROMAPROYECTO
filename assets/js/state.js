@@ -42,6 +42,7 @@ export function createDefaultTenida() {
     despachoDesierto: false,
     informesPedidos: [],
     informesSilencio: false,
+    ordenDelDia: [],
     plancha: createDefaultPlancha(),
     planchas: [],
   };

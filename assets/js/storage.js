@@ -371,6 +371,7 @@ export function loadState() {
           remitenteId: tipo && typeof item.remitenteId === "string" ? item.remitenteId : "",
           remitenteNombre: typeof item.remitenteNombre === "string" ? item.remitenteNombre : "",
           contenido: typeof item.contenido === "string" ? item.contenido : "",
+          pasaOrdenDia: Boolean(item.pasaOrdenDia),
         };
       });
 
@@ -402,6 +403,7 @@ export function loadState() {
         tipo: typeof item.tipo === "string" ? item.tipo : "",
         referencia: typeof item.referencia === "string" ? item.referencia : "",
         asunto: typeof item.asunto === "string" ? item.asunto : "",
+        pasaOrdenDia: Boolean(item.pasaOrdenDia),
       }));
 
     const rawDocsNormativa =
@@ -418,6 +420,7 @@ export function loadState() {
         tipo: typeof item.tipo === "string" ? item.tipo : "",
         referencia: typeof item.referencia === "string" ? item.referencia : "",
         asunto: typeof item.asunto === "string" ? item.asunto : "",
+        pasaOrdenDia: Boolean(item.pasaOrdenDia),
       }));
 
     // Non-destructive migration: move legacy Normativa types out of documentosGlp
@@ -467,6 +470,7 @@ export function loadState() {
         tipo: typeof item.tipo === "string" ? item.tipo : "",
         referencia: typeof item.referencia === "string" ? item.referencia : "",
         asunto: typeof item.asunto === "string" ? item.asunto : "",
+        pasaOrdenDia: Boolean(item.pasaOrdenDia),
       }));
 
     state.tenida.despachoDesierto = Boolean(parsed.tenida?.despachoDesierto);

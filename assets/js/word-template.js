@@ -641,6 +641,47 @@ export function buildWordDocument(docx, snapshot, buffers) {
     });
   }
 
+  // --- ORDEN DEL DÍA ---
+  const ordenDelDiaItems = Array.isArray(snapshot?.ordenDelDia) ? snapshot.ordenDelDia : [];
+  if (ordenDelDiaItems.length > 0) {
+    children.push(
+      new Paragraph({
+        spacing: { before: 160, after: 60 },
+        children: [
+          new TextRun({
+            text: "ORDEN DEL DÍA:",
+            bold: true,
+            size: 22,
+          }),
+        ],
+      })
+    );
+    ordenDelDiaItems.forEach((item, idx) => {
+      const textParts = [`${idx + 1}. ${item.title || "—"}`];
+      if (item.detail) textParts.push(item.detail);
+      children.push(
+        new Paragraph({
+          spacing: { after: item.contenido ? 20 : 60 },
+          children: [new TextRun({ text: textParts.join(" — "), size: 22 })],
+        })
+      );
+      if (item.contenido) {
+        String(item.contenido)
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .forEach((line) => {
+            children.push(
+              new Paragraph({
+                indent: { left: 360 },
+                spacing: { after: 30 },
+                children: [new TextRun({ text: line, size: 22 })],
+              })
+            );
+          });
+      }
+    });
+  }
+
   // --- CIRCULACIÓN DE LOS SACOS ---
   const sc = snapshot?.sackCirculation;
   const formatAmount = (val) => {
