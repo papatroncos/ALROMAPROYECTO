@@ -781,6 +781,44 @@
           </div>
         </div>
 
+        <div id="informes-pedido-panel" class="new-plancha-panel" hidden>
+          <div id="informes-pedido-type-label" class="informes-form-type-badge"></div>
+          <div class="informes-grado-row">
+            <div class="combo-wrapper" id="pedido-persona-wrapper">
+              <input
+                type="text"
+                id="pedido-persona-input"
+                class="combo-input"
+                role="combobox"
+                autocomplete="off"
+                aria-expanded="false"
+                aria-autocomplete="list"
+                aria-controls="pedido-persona-listbox"
+                aria-label="Selecciona un miembro"
+                placeholder="Selecciona un miembro..."
+              />
+              <button
+                type="button"
+                id="pedido-persona-toggle"
+                class="combo-toggle"
+                aria-label="Abrir lista de miembros"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <ul id="pedido-persona-listbox" class="combo-listbox" role="listbox" hidden></ul>
+            </div>
+            <input type="text" id="pedido-tema" class="combo-input" placeholder="TEMA" autocomplete="off" style="flex: 1 1 200px; min-width: 160px; max-width: 320px;" />
+            <label class="trazado-radio-label">
+              <input type="checkbox" id="pedido-estado-orden-dia" />
+              <span>Pasa a Orden del Día</span>
+            </label>
+            <div class="informe-form-actions">
+              <button type="button" id="btn-save-pedido" class="btn-save-plancha btn-save-plancha-labeled">Guardar</button>
+              <button type="button" id="btn-cancel-pedido" class="btn-secondary btn-sm">Cancelar</button>
+            </div>
+          </div>
+        </div>
+
         <div id="informes-pedidos-list" class="planchas-accordion-list" hidden></div>
       </section>
 
@@ -1142,6 +1180,9 @@
           </div>
           <div class="informes-master-row">
             <ul id="informes-types-list-informe" class="doc-types-master-list informes-master-list" aria-label="Opción Informe"></ul>
+          </div>
+          <div class="informes-master-row">
+            <ul id="informes-types-list-pedido" class="doc-types-master-list informes-master-list" aria-label="Opción Pedido"></ul>
           </div>
         </div>
       </section>

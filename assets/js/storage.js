@@ -513,7 +513,9 @@ export function loadState() {
     state.tenida.informesSilencio = Boolean(parsed.tenida?.informesSilencio);
     state.tenida.ordenDelDia =
       parsed.tenida && typeof parsed.tenida === "object" && Array.isArray(parsed.tenida.ordenDelDia)
-        ? parsed.tenida.ordenDelDia.filter((x) => x && typeof x === "object" && x.id)
+        ? parsed.tenida.ordenDelDia
+            .filter((x) => x && typeof x === "object" && x.id)
+            .map((x) => ({ ...x, acuerdo: typeof x.acuerdo === "string" ? x.acuerdo : "" }))
         : [];
 
     state.dispatchSettings =
@@ -590,6 +592,7 @@ export function loadState() {
       { id: "pasar-grado-superior", name: "Pasar a grado superior" },
       { id: "lectura-tema", name: "Lectura de un tema" },
       { id: "informe", name: "Informe" },
+      { id: "pedido", name: "Pedido" },
     ];
     if (Array.isArray(parsed.informesTypes) && parsed.informesTypes.length > 0) {
       const cleaned = parsed.informesTypes

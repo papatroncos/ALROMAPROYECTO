@@ -679,6 +679,27 @@ export function buildWordDocument(docx, snapshot, buffers) {
             );
           });
       }
+      if (item.acuerdo) {
+        children.push(
+          new Paragraph({
+            indent: { left: 360 },
+            spacing: { before: 20, after: 20 },
+            children: [new TextRun({ text: "ACUERDO:", bold: true, size: 22 })],
+          })
+        );
+        String(item.acuerdo)
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .forEach((line) => {
+            children.push(
+              new Paragraph({
+                indent: { left: 540 },
+                spacing: { after: 30 },
+                children: [new TextRun({ text: line, size: 22 })],
+              })
+            );
+          });
+      }
     });
   }
 

@@ -79,6 +79,7 @@ export function createDefaultInformesTypes() {
     { id: "pasar-grado-superior", name: "Pasar a grado superior" },
     { id: "lectura-tema", name: "Lectura de un tema" },
     { id: "informe", name: "Informe" },
+    { id: "pedido", name: "Pedido" },
   ];
 }
 
