@@ -5206,7 +5206,11 @@ input[type="date"]:focus {
 }
 
 #view-acta .attendance-group .delete-btn,
-#view-acta .attendance-group .icon-btn.delete-btn {
+#view-acta .attendance-group .icon-btn.delete-btn,
+#view-acta .attendance-group .close-btn,
+#view-acta .attendance-group .cancel-btn,
+#view-acta .attendance-group .icon-btn.close-btn,
+#view-acta .attendance-group .icon-btn.cancel-btn {
   order: 2 !important;
   flex: 0 0 38px !important;
   width: 38px !important;
