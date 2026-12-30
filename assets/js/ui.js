@@ -8974,14 +8974,9 @@ export function createUIController(dom) {
               return;
             }
             if (isInforme) {
-              const tm = String(tIn?.value || "").trim();
+              const tm = normalizeSentencePunctuation(tIn?.value || "");
               if (!tm) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
-              const cleanBullets = String(cTa?.value || "")
-                .split(/\r?\n/)
-                .map((line) => line.replace(/^\s*•\s*/, "").trim())
-                .filter(Boolean)
-                .map((line) => `• ${line}`)
-                .join("\n");
+              const cleanBullets = normalizeInformeBullets(cTa?.value || "");
               if (!cleanBullets) {
                 openAlertDialog({ title: "Contenido requerido", message: "Escribe al menos una viñeta con el contenido del informe." });
                 return;
@@ -8992,7 +8987,7 @@ export function createUIController(dom) {
               item.fechaPosposicion = "";
             } else if (isTema) {
               const act = String(aSel?.value || "").trim();
-              const tm = String(tIn?.value || "").trim();
+              const tm = normalizeSentencePunctuation(tIn?.value || "");
               if (!act) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una actividad." }); return; }
               if (!tm) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
               item.actividad = act;
@@ -9624,7 +9619,7 @@ export function createUIController(dom) {
       btnSaveTema.addEventListener("click", () => {
         const personaId = String(selectedTemaPersonaId || "").trim();
         const actividad = String(temaActividadEl?.value || "").trim();
-        const tema = String(temaTextoEl?.value || "").trim();
+        const tema = normalizeSentencePunctuation(temaTextoEl?.value || "");
         if (!personaId) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
         if (!actividad) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona una actividad." }); return; }
         if (!tema) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
@@ -9676,12 +9671,23 @@ export function createUIController(dom) {
     const btnCancelInf = document.getElementById("btn-cancel-inf");
     let selectedInfPersonaId = "";
 
+    const normalizeSentencePunctuation = (raw) => {
+      const cleaned = String(raw || "").trimEnd();
+      if (!cleaned.trim()) return "";
+      if (/[.!¡?¿:;…]$/.test(cleaned)) return cleaned;
+      const lastToken = cleaned.split(/\s+/).pop() || "";
+      if (/^(https?:\/\/|www\.)/i.test(lastToken) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lastToken)) {
+        return cleaned;
+      }
+      return `${cleaned}.`;
+    };
+
     const normalizeInformeBullets = (raw) =>
       String(raw || "")
         .split(/\r?\n/)
         .map((line) => line.replace(/^\s*•\s*/, "").trim())
         .filter(Boolean)
-        .map((line) => `• ${line}`)
+        .map((line) => `• ${normalizeSentencePunctuation(line)}`)
         .join("\n");
 
     const renderInfPersonaListbox = (query = "") => {
@@ -9807,7 +9813,7 @@ export function createUIController(dom) {
       btnSaveInf.dataset.infEstBound = "1";
       btnSaveInf.addEventListener("click", () => {
         const personaId = String(selectedInfPersonaId || "").trim();
-        const tema = String(infTemaEl?.value || "").trim();
+        const tema = normalizeSentencePunctuation(infTemaEl?.value || "");
         const contenido = normalizeInformeBullets(infContenidoTa?.value || "");
         if (!personaId) { openAlertDialog({ title: "Informe incompleto", message: "Selecciona un miembro." }); return; }
         if (!tema) { openAlertDialog({ title: "Informe incompleto", message: "Escribe el tema." }); return; }
