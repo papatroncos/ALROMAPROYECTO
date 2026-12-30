@@ -3736,3 +3736,19 @@ body {
   gap: 6px;
   justify-content: flex-end;
 }
+
+#informes-pedido-panel .informe-form-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 699px) {
+  #informes-pedido-panel .informe-form-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}

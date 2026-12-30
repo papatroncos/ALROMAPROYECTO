@@ -10564,19 +10564,19 @@ export function createUIController(dom) {
           const ctrls = document.createElement("div");
           ctrls.className = "plancha-header-controls";
 
-          if (item.origin === "auto") {
+          if (!isEditingAcuerdo && item.origin === "auto") {
             const acBtn = document.createElement("button");
             acBtn.type = "button";
             acBtn.className = "btn-acuerdo";
             acBtn.textContent = "ACUERDO";
             acBtn.addEventListener("click", () => {
-              editingAcuerdoId = editingAcuerdoId === item.id ? null : item.id;
+              editingAcuerdoId = item.id;
               renderOrdenDelDia();
             });
             ctrls.appendChild(acBtn);
           }
 
-          if (canEdit) {
+          if (!isEditingAcuerdo && canEdit) {
             const editBtn = document.createElement("button");
             editBtn.type = "button";
             editBtn.className = "icon-btn icon-btn-sm edit-btn";
