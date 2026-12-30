@@ -2142,6 +2142,12 @@ export function createUIController(dom) {
       }
       return;
     }
+    const saved = saveCurrentActa(editingHistoryId || lastSavedHistoryId);
+    if (saved && saved.ok && saved.id) {
+      lastSavedHistoryId = saved.id;
+      isCurrentTenidaDirty = false;
+      renderHistory();
+    }
   });
 
   btnNuevaTenida.addEventListener("click", () => {
@@ -3446,13 +3452,14 @@ export function createUIController(dom) {
     });
     viewActaModalBody.appendChild(meta);
 
-    const apTitle = document.createElement("h4");
-    apTitle.textContent = "APERTURA";
-    const apText = document.createElement("p");
-    apText.className = "view-acta-apertura";
-    apText.textContent = acta.apertura || "";
-    viewActaModalBody.appendChild(apTitle);
-    viewActaModalBody.appendChild(apText);
+    // Sección APERTURA oculta temporalmente de la vista previa.
+    // const apTitle = document.createElement("h4");
+    // apTitle.textContent = "APERTURA";
+    // const apText = document.createElement("p");
+    // apText.className = "view-acta-apertura";
+    // apText.textContent = acta.apertura || "";
+    // viewActaModalBody.appendChild(apTitle);
+    // viewActaModalBody.appendChild(apText);
 
     const rolesTitle = document.createElement("h4");
     rolesTitle.textContent = "CARGOS";
@@ -3505,6 +3512,160 @@ export function createUIController(dom) {
         trazadosUl.appendChild(li);
       });
       viewActaModalBody.appendChild(trazadosUl);
+    }
+
+    const addPreviewSection = (titleText) => {
+      const h = document.createElement("h4");
+      h.className = "view-acta-section-title";
+      h.textContent = titleText;
+      viewActaModalBody.appendChild(h);
+    };
+
+    const docsGlp = Array.isArray(acta.documentosGlp) ? acta.documentosGlp : [];
+    const docsNorm = Array.isArray(acta.documentosNormativa) ? acta.documentosNormativa : [];
+    const docsAuth = Array.isArray(acta.documentosAutorizaciones) ? acta.documentosAutorizaciones : [];
+    const actaPlanchas = Array.isArray(acta.planchas) ? acta.planchas : [];
+    const hasDespacho =
+      Boolean(acta.despachoDesierto) ||
+      docsGlp.length > 0 ||
+      docsNorm.length > 0 ||
+      docsAuth.length > 0 ||
+      actaPlanchas.length > 0;
+
+    if (hasDespacho) {
+      addPreviewSection("DESPACHO");
+      if (acta.despachoDesierto) {
+        const p = document.createElement("p");
+        p.className = "view-acta-apertura";
+        p.textContent = "Desierto.";
+        viewActaModalBody.appendChild(p);
+      }
+      const appendDocList = (heading, arr) => {
+        if (!arr.length) return;
+        const sub = document.createElement("div");
+        sub.style.fontWeight = "600";
+        sub.style.marginTop = "6px";
+        sub.textContent = heading;
+        viewActaModalBody.appendChild(sub);
+        const ul = document.createElement("ul");
+        ul.className = "view-acta-list";
+        arr.forEach((d) => {
+          const li = document.createElement("li");
+          const parts = [d.tipo, d.referencia].filter(Boolean).join(" — ");
+          li.textContent = d.asunto ? `${parts}: ${d.asunto}` : parts || "—";
+          ul.appendChild(li);
+        });
+        viewActaModalBody.appendChild(ul);
+      };
+      appendDocList(
+        acta.dispatchSettings?.documentsTitle || "DECRETOS Y RESOLUCIONES DE GLP",
+        docsGlp
+      );
+      appendDocList(
+        acta.dispatchSettings?.normativaTitle || "Normativa, Disposiciones y Ordenamientos de la G∴L∴P∴",
+        docsNorm
+      );
+      appendDocList(
+        acta.dispatchSettings?.autorizacionesTitle || "Autorizaciones, Ceses y Quites",
+        docsAuth
+      );
+      if (actaPlanchas.length > 0) {
+        const sub = document.createElement("div");
+        sub.style.fontWeight = "600";
+        sub.style.marginTop = "6px";
+        sub.textContent = acta.dispatchSettings?.plansTitle || "PLANCHAS";
+        viewActaModalBody.appendChild(sub);
+        const ul = document.createElement("ul");
+        ul.className = "view-acta-list";
+        actaPlanchas.forEach((pl) => {
+          const li = document.createElement("li");
+          const num = pl.sinNumero ? "S/N" : pl.numero || "S/N";
+          const rem = pl.remitenteNombre || "—";
+          li.style.whiteSpace = "pre-wrap";
+          li.textContent = `Número: ${num} · De: ${rem}${pl.contenido ? `\nContenido: ${pl.contenido}` : ""}`;
+          ul.appendChild(li);
+        });
+        viewActaModalBody.appendChild(ul);
+      }
+    }
+
+    const actaInformes = Array.isArray(acta.informesPedidos) ? acta.informesPedidos : [];
+    if (acta.informesSilencio || actaInformes.length > 0) {
+      addPreviewSection("INFORMES Y PEDIDOS");
+      if (acta.informesSilencio) {
+        const p = document.createElement("p");
+        p.className = "view-acta-apertura";
+        p.textContent = "Silencio.";
+        viewActaModalBody.appendChild(p);
+      }
+      if (actaInformes.length > 0) {
+        const ul = document.createElement("ul");
+        ul.className = "view-acta-list";
+        actaInformes.forEach((item, idx) => {
+          const li = document.createElement("li");
+          li.style.whiteSpace = "pre-wrap";
+          const isInf = item.tipo === "informe";
+          const isTema = item.tipo === "lectura-tema";
+          const tipoLabel = isInf
+            ? "Informe"
+            : isTema
+              ? "Lectura de un tema"
+              : "Pasar a grado superior";
+          const detalle = isInf
+            ? item.personaNombre || "—"
+            : isTema
+              ? `${item.personaNombre || "—"} — ${item.actividad || "—"}`
+              : `${item.personaNombre || "—"} — ${item.gradoDestino || "—"}`;
+          const estadoLabel =
+            item.estado === "aceptado"
+              ? "Pasa a Orden del Día."
+              : item.estado === "posponer"
+                ? `Se posterga hasta el: ${item.fechaPosposicion ? isoToDisplayDate(item.fechaPosposicion) : "—"}`
+                : isInf
+                  ? "No confirmado."
+                  : "";
+          const lines = [`${idx + 1}. ${tipoLabel} — ${detalle}`];
+          if ((isTema || isInf) && item.tema) lines.push(`TEMA: ${item.tema}`);
+          if (isInf && item.contenido) lines.push(item.contenido);
+          if (estadoLabel) lines.push(estadoLabel);
+          li.textContent = lines.join("\n");
+          ul.appendChild(li);
+        });
+        viewActaModalBody.appendChild(ul);
+      }
+    }
+
+    const sc = acta.sackCirculation;
+    if (sc && (sc.beneficenciaChecked || sc.proSackChecked)) {
+      addPreviewSection(acta.sackCirculationTitle || "CIRCULACIÓN DE LOS SACOS");
+      const ul = document.createElement("ul");
+      ul.className = "view-acta-list";
+      const fmtSoles = (v) => {
+        const n = Number(String(v ?? "").replace(",", "."));
+        return Number.isFinite(n) ? `S/ ${n.toFixed(2)}` : "";
+      };
+      if (sc.beneficenciaChecked) {
+        const li = document.createElement("li");
+        const amt = fmtSoles(sc.beneficenciaAmount);
+        li.textContent = amt ? `Beneficencia: ${amt}` : "Beneficencia";
+        ul.appendChild(li);
+      }
+      if (sc.proSackChecked) {
+        const li = document.createElement("li");
+        const amt = fmtSoles(sc.proSackAmount);
+        const lbl = acta.proSackLabel || "Logia";
+        li.textContent = amt ? `${lbl}: ${amt}` : lbl;
+        ul.appendChild(li);
+      }
+      viewActaModalBody.appendChild(ul);
+    }
+
+    if (acta.conclusion === "unanimidad" || acta.conclusion === "mayoria") {
+      addPreviewSection("CONCLUSIONES");
+      const p = document.createElement("p");
+      p.className = "view-acta-apertura";
+      p.textContent = acta.conclusion === "unanimidad" ? "Por Unanimidad." : "Por Mayoría.";
+      viewActaModalBody.appendChild(p);
     }
 
     viewActaModal.hidden = false;

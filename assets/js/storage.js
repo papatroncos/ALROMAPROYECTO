@@ -490,7 +490,9 @@ export function loadState() {
         tema: typeof item.tema === "string" ? item.tema : "",
         contenido: typeof item.contenido === "string" ? item.contenido : "",
         estado:
-          item.estado === "aceptado" || item.estado === "posponer"
+          item.estado === "aceptado" ||
+          item.estado === "posponer" ||
+          item.estado === "no-confirmado"
             ? item.estado
             : "",
         fechaPosposicion:
