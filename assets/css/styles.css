@@ -4905,3 +4905,67 @@ input[type="date"]:focus {
     box-sizing: border-box;
   }
 }
+
+/* =====================================================================
+   Selectores REALES en móvil: #s1-selected-list y .slot-role-label
+   ===================================================================== */
+@media (max-width: 699px) {
+  #s1-selected-list,
+  #template-roles-list,
+  #master-roles-list {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #s1-selected-list > li,
+  #template-roles-list > li,
+  #master-roles-list > li {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.4rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  #s1-selected-list .slot-role-label,
+  #s1-selected-list .cargo-row-label {
+    flex: 0 0 auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  #s1-selected-list .slot-person-name,
+  #s1-selected-list .person-name,
+  #s1-selected-list > li > span:not(.slot-role-label) {
+    flex: 1 1 120px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  #s1-selected-list .slot-actions,
+  #s1-selected-list .person-actions,
+  #s1-selected-list > li > div:last-child {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    gap: 0.25rem !important;
+  }
+
+  #s1-selected-list .combo-wrapper,
+  #s1-selected-list .combo-input {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
