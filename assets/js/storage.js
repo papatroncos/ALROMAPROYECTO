@@ -51,6 +51,7 @@ export function saveState() {
         informesGrados: state.informesGrados,
         informesActividades: state.informesActividades,
         defaultTenidaData: state.defaultTenidaData,
+        attendanceSettings: state.attendanceSettings,
       })
     );
   } catch (err) {
@@ -294,7 +295,11 @@ export function loadState() {
     state.sackCirculationTitle =
       typeof parsed.sackCirculationTitle === "string"
         ? parsed.sackCirculationTitle
-        : "CIRCULACIÓN DE LOS SACOS";
+        : "Circulación de los sacos";
+    if (state.sackCirculationTitle.trim() === "∴ CIRCULACIÓN ∴ DE ∴ SACOS") {
+      state.sackCirculationTitle = "∴ Circulación ∴ de ∴ sacos";
+      cleaned = true;
+    }
     state.proSackLabel =
       typeof parsed.proSackLabel === "string"
         ? parsed.proSackLabel
@@ -645,6 +650,22 @@ export function loadState() {
             gradoTrabajo: typeof parsed.defaultTenidaData.gradoTrabajo === "string" ? parsed.defaultTenidaData.gradoTrabajo : "",
           }
         : { tipo: "", gradoTrabajo: "" };
+
+    const defaultAttSet = {
+      aa: { label: "En la Col∴ de AA∴:", visible: true },
+      cc: { label: "En la Col∴ de CC∴:", visible: true },
+      mm: { label: "En la Col∴ de MM∴:", visible: true },
+      oriente: { label: "En el Or∴:", visible: true },
+    };
+    const nextAttSet = {};
+    ["aa", "cc", "mm", "oriente"].forEach((k) => {
+      const raw = parsed.attendanceSettings && parsed.attendanceSettings[k];
+      nextAttSet[k] = {
+        label: raw && typeof raw.label === "string" && raw.label.trim() ? raw.label.trim() : defaultAttSet[k].label,
+        visible: raw ? raw.visible !== false : true,
+      };
+    });
+    state.attendanceSettings = nextAttSet;
 
     const sanitizedOverrides = {};
     if (

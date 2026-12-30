@@ -5218,3 +5218,8 @@ input[type="date"]:focus {
   height: 38px !important;
   margin-left: auto !important;
 }
+
+/* Formato tipo oración en el título de la cabecera */
+.view-header .view-title {
+  text-transform: none !important;
+}

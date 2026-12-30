@@ -4267,8 +4267,12 @@ export function createUIController(dom) {
     const isAddingThisGroup = !isDesierto && activeAttendanceComposer === groupKey;
 
     const sectionEl = document.createElement("div");
+    const attCfg = (state.attendanceSettings && state.attendanceSettings[groupKey]) || null;
     sectionEl.className = "attendance-group";
     sectionEl.dataset.group = groupKey;
+    if (attCfg && attCfg.visible === false) {
+      sectionEl.hidden = true;
+    }
 
     const headerRow = document.createElement("div");
     headerRow.className = "aa-header-row";
@@ -4276,7 +4280,7 @@ export function createUIController(dom) {
     const labelEl = document.createElement("label");
     labelEl.className = "field-label";
     labelEl.setAttribute("for", "att-input-" + groupKey);
-    labelEl.textContent = label;
+    labelEl.textContent = (attCfg && attCfg.label) ? attCfg.label : label;
     headerRow.appendChild(labelEl);
 
     const addBtn = document.createElement("button");
@@ -4309,7 +4313,126 @@ export function createUIController(dom) {
 
     addBtn.addEventListener("click", () => {
       activeAttendanceComposer = groupKey;
-      renderAttendanceDistribution();
+      // --- ASISTENTES (Plantilla maestra: renombrar y ocultar/mostrar) ---
+    const ensureAttendanceSettings = () => {
+      const defaults = {
+        aa: { label: "En la Col∴ de AA∴:", visible: true },
+        cc: { label: "En la Col∴ de CC∴:", visible: true },
+        mm: { label: "En la Col∴ de MM∴:", visible: true },
+        oriente: { label: "En el Or∴:", visible: true },
+      };
+      if (!state.attendanceSettings || typeof state.attendanceSettings !== "object") {
+        state.attendanceSettings = defaults;
+      }
+      ["aa", "cc", "mm", "oriente"].forEach((k) => {
+        if (!state.attendanceSettings[k] || typeof state.attendanceSettings[k] !== "object") {
+          state.attendanceSettings[k] = { ...defaults[k] };
+        }
+      });
+      return state.attendanceSettings;
+    };
+    const asistentesConfigListEl = document.getElementById("asistentes-config-list");
+    let editingAsistenteCfgKey = null;
+    const renderAsistentesConfigList = () => {
+      if (!asistentesConfigListEl) return;
+      const cfg = ensureAttendanceSettings();
+      asistentesConfigListEl.innerHTML = "";
+      ["aa", "cc", "mm", "oriente"].forEach((key) => {
+        const item = cfg[key];
+        const li = document.createElement("li");
+        li.className = "doc-type-master-item";
+        li.style.display = "flex";
+        li.style.alignItems = "center";
+        li.style.gap = "0.5rem";
+        li.style.padding = "0.4rem 0.65rem";
+        li.style.opacity = item.visible === false ? "0.55" : "1";
+
+        if (editingAsistenteCfgKey === key) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "combo-input";
+          inp.style.flex = "1 1 auto";
+          inp.style.minWidth = "0";
+          inp.style.minHeight = "34px";
+          inp.style.height = "34px";
+          inp.value = item.label;
+          inp.addEventListener("input", () => applyCeremonialInputConversion(inp));
+          attachCeremonialPasteHandler(inp, () => {});
+          const commit = () => {
+            const val = String(inp.value || "").trim();
+            if (!val) {
+              openAlertDialog({ title: "Valor requerido", message: "El nombre no puede quedar vacío." });
+              return;
+            }
+            item.label = val;
+            editingAsistenteCfgKey = null;
+            persistAppState();
+            renderAsistentesConfigList();
+            renderAttendanceDistribution();
+          };
+          const cancel = () => {
+            editingAsistenteCfgKey = null;
+            renderAsistentesConfigList();
+          };
+          inp.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") { ev.preventDefault(); commit(); }
+            else if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+          });
+          const saveB = document.createElement("button");
+          saveB.type = "button";
+          saveB.className = "icon-btn icon-btn-sm check-btn";
+          saveB.title = "Guardar";
+          saveB.appendChild(createSvgIcon("check"));
+          saveB.addEventListener("click", commit);
+          const cancelB = document.createElement("button");
+          cancelB.type = "button";
+          cancelB.className = "icon-btn icon-btn-sm close-btn";
+          cancelB.title = "Cancelar";
+          cancelB.appendChild(createSvgIcon("close"));
+          cancelB.addEventListener("click", cancel);
+          li.appendChild(inp);
+          li.appendChild(saveB);
+          li.appendChild(cancelB);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          const span = document.createElement("span");
+          span.style.flex = "1 1 auto";
+          span.style.minWidth = "0";
+          span.style.fontWeight = "500";
+          span.textContent = item.label;
+          const editB = document.createElement("button");
+          editB.type = "button";
+          editB.className = "icon-btn icon-btn-sm edit-btn";
+          editB.title = "Editar nombre";
+          editB.appendChild(createSvgIcon("edit"));
+          editB.addEventListener("click", () => {
+            editingAsistenteCfgKey = key;
+            renderAsistentesConfigList();
+          });
+          const visB = document.createElement("button");
+          visB.type = "button";
+          visB.className = "icon-btn icon-btn-sm";
+          visB.title = item.visible === false ? "Mostrar sección" : "Ocultar sección";
+          visB.setAttribute("aria-label", item.visible === false ? "Mostrar sección" : "Ocultar sección");
+          visB.innerHTML = item.visible === false
+            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+          visB.addEventListener("click", () => {
+            item.visible = item.visible === false;
+            persistAppState();
+            renderAsistentesConfigList();
+            renderAttendanceDistribution();
+          });
+          li.appendChild(span);
+          li.appendChild(editB);
+          li.appendChild(visB);
+        }
+        asistentesConfigListEl.appendChild(li);
+      });
+    };
+    renderAsistentesConfigList();
+
+    renderAttendanceDistribution();
       const inp = document.getElementById("att-input-" + groupKey);
       if (inp) inp.focus();
     });
@@ -4622,7 +4745,126 @@ export function createUIController(dom) {
         const cancelAdd = () => {
           if (activeAttendanceComposer !== groupKey) return;
           activeAttendanceComposer = null;
-          renderAttendanceDistribution();
+          // --- ASISTENTES (Plantilla maestra: renombrar y ocultar/mostrar) ---
+    const ensureAttendanceSettings = () => {
+      const defaults = {
+        aa: { label: "En la Col∴ de AA∴:", visible: true },
+        cc: { label: "En la Col∴ de CC∴:", visible: true },
+        mm: { label: "En la Col∴ de MM∴:", visible: true },
+        oriente: { label: "En el Or∴:", visible: true },
+      };
+      if (!state.attendanceSettings || typeof state.attendanceSettings !== "object") {
+        state.attendanceSettings = defaults;
+      }
+      ["aa", "cc", "mm", "oriente"].forEach((k) => {
+        if (!state.attendanceSettings[k] || typeof state.attendanceSettings[k] !== "object") {
+          state.attendanceSettings[k] = { ...defaults[k] };
+        }
+      });
+      return state.attendanceSettings;
+    };
+    const asistentesConfigListEl = document.getElementById("asistentes-config-list");
+    let editingAsistenteCfgKey = null;
+    const renderAsistentesConfigList = () => {
+      if (!asistentesConfigListEl) return;
+      const cfg = ensureAttendanceSettings();
+      asistentesConfigListEl.innerHTML = "";
+      ["aa", "cc", "mm", "oriente"].forEach((key) => {
+        const item = cfg[key];
+        const li = document.createElement("li");
+        li.className = "doc-type-master-item";
+        li.style.display = "flex";
+        li.style.alignItems = "center";
+        li.style.gap = "0.5rem";
+        li.style.padding = "0.4rem 0.65rem";
+        li.style.opacity = item.visible === false ? "0.55" : "1";
+
+        if (editingAsistenteCfgKey === key) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "combo-input";
+          inp.style.flex = "1 1 auto";
+          inp.style.minWidth = "0";
+          inp.style.minHeight = "34px";
+          inp.style.height = "34px";
+          inp.value = item.label;
+          inp.addEventListener("input", () => applyCeremonialInputConversion(inp));
+          attachCeremonialPasteHandler(inp, () => {});
+          const commit = () => {
+            const val = String(inp.value || "").trim();
+            if (!val) {
+              openAlertDialog({ title: "Valor requerido", message: "El nombre no puede quedar vacío." });
+              return;
+            }
+            item.label = val;
+            editingAsistenteCfgKey = null;
+            persistAppState();
+            renderAsistentesConfigList();
+            renderAttendanceDistribution();
+          };
+          const cancel = () => {
+            editingAsistenteCfgKey = null;
+            renderAsistentesConfigList();
+          };
+          inp.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") { ev.preventDefault(); commit(); }
+            else if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+          });
+          const saveB = document.createElement("button");
+          saveB.type = "button";
+          saveB.className = "icon-btn icon-btn-sm check-btn";
+          saveB.title = "Guardar";
+          saveB.appendChild(createSvgIcon("check"));
+          saveB.addEventListener("click", commit);
+          const cancelB = document.createElement("button");
+          cancelB.type = "button";
+          cancelB.className = "icon-btn icon-btn-sm close-btn";
+          cancelB.title = "Cancelar";
+          cancelB.appendChild(createSvgIcon("close"));
+          cancelB.addEventListener("click", cancel);
+          li.appendChild(inp);
+          li.appendChild(saveB);
+          li.appendChild(cancelB);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          const span = document.createElement("span");
+          span.style.flex = "1 1 auto";
+          span.style.minWidth = "0";
+          span.style.fontWeight = "500";
+          span.textContent = item.label;
+          const editB = document.createElement("button");
+          editB.type = "button";
+          editB.className = "icon-btn icon-btn-sm edit-btn";
+          editB.title = "Editar nombre";
+          editB.appendChild(createSvgIcon("edit"));
+          editB.addEventListener("click", () => {
+            editingAsistenteCfgKey = key;
+            renderAsistentesConfigList();
+          });
+          const visB = document.createElement("button");
+          visB.type = "button";
+          visB.className = "icon-btn icon-btn-sm";
+          visB.title = item.visible === false ? "Mostrar sección" : "Ocultar sección";
+          visB.setAttribute("aria-label", item.visible === false ? "Mostrar sección" : "Ocultar sección");
+          visB.innerHTML = item.visible === false
+            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+          visB.addEventListener("click", () => {
+            item.visible = item.visible === false;
+            persistAppState();
+            renderAsistentesConfigList();
+            renderAttendanceDistribution();
+          });
+          li.appendChild(span);
+          li.appendChild(editB);
+          li.appendChild(visB);
+        }
+        asistentesConfigListEl.appendChild(li);
+      });
+    };
+    renderAsistentesConfigList();
+
+    renderAttendanceDistribution();
           const nextAddBtn = attendanceGroupsContainer.querySelector(
             '.attendance-group[data-group="' + groupKey + '"] .btn-add-aa'
           );
@@ -10879,7 +11121,9 @@ export function createUIController(dom) {
         if (
           target.id === "tenida-grado" ||
           target.closest("#tenida-grado-listbox") ||
-          target.closest("#datos-inicio-list")
+          target.closest("#datos-inicio-list") ||
+          target.closest("#s1-selected-list") ||
+          target.classList.contains("slot-role-label-input")
         ) {
           applyCeremonialInputConversion(target);
         }
@@ -10899,7 +11143,9 @@ export function createUIController(dom) {
         if (
           target.id === "tenida-grado" ||
           target.closest("#tenida-grado-listbox") ||
-          target.closest("#datos-inicio-list")
+          target.closest("#datos-inicio-list") ||
+          target.closest("#s1-selected-list") ||
+          target.classList.contains("slot-role-label-input")
         ) {
           applyCeremonialInputConversion(target);
         }
@@ -10964,7 +11210,9 @@ export function createUIController(dom) {
         if (
           target.id === "tenida-grado" ||
           target.closest("#tenida-grado-listbox") ||
-          target.closest("#datos-inicio-list")
+          target.closest("#datos-inicio-list") ||
+          target.closest("#s1-selected-list") ||
+          target.classList.contains("slot-role-label-input")
         ) {
           applyCeremonialInputConversion(target);
         }
@@ -10989,7 +11237,9 @@ export function createUIController(dom) {
         if (
           target.id === "tenida-grado" ||
           target.closest("#tenida-grado-listbox") ||
-          target.closest("#datos-inicio-list")
+          target.closest("#datos-inicio-list") ||
+          target.closest("#s1-selected-list") ||
+          target.classList.contains("slot-role-label-input")
         ) {
           applyCeremonialInputConversion(target);
         }
@@ -11020,6 +11270,125 @@ export function createUIController(dom) {
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }
+    // --- ASISTENTES (Plantilla maestra: renombrar y ocultar/mostrar) ---
+    const ensureAttendanceSettings = () => {
+      const defaults = {
+        aa: { label: "En la Col∴ de AA∴:", visible: true },
+        cc: { label: "En la Col∴ de CC∴:", visible: true },
+        mm: { label: "En la Col∴ de MM∴:", visible: true },
+        oriente: { label: "En el Or∴:", visible: true },
+      };
+      if (!state.attendanceSettings || typeof state.attendanceSettings !== "object") {
+        state.attendanceSettings = defaults;
+      }
+      ["aa", "cc", "mm", "oriente"].forEach((k) => {
+        if (!state.attendanceSettings[k] || typeof state.attendanceSettings[k] !== "object") {
+          state.attendanceSettings[k] = { ...defaults[k] };
+        }
+      });
+      return state.attendanceSettings;
+    };
+    const asistentesConfigListEl = document.getElementById("asistentes-config-list");
+    let editingAsistenteCfgKey = null;
+    const renderAsistentesConfigList = () => {
+      if (!asistentesConfigListEl) return;
+      const cfg = ensureAttendanceSettings();
+      asistentesConfigListEl.innerHTML = "";
+      ["aa", "cc", "mm", "oriente"].forEach((key) => {
+        const item = cfg[key];
+        const li = document.createElement("li");
+        li.className = "doc-type-master-item";
+        li.style.display = "flex";
+        li.style.alignItems = "center";
+        li.style.gap = "0.5rem";
+        li.style.padding = "0.4rem 0.65rem";
+        li.style.opacity = item.visible === false ? "0.55" : "1";
+
+        if (editingAsistenteCfgKey === key) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "combo-input";
+          inp.style.flex = "1 1 auto";
+          inp.style.minWidth = "0";
+          inp.style.minHeight = "34px";
+          inp.style.height = "34px";
+          inp.value = item.label;
+          inp.addEventListener("input", () => applyCeremonialInputConversion(inp));
+          attachCeremonialPasteHandler(inp, () => {});
+          const commit = () => {
+            const val = String(inp.value || "").trim();
+            if (!val) {
+              openAlertDialog({ title: "Valor requerido", message: "El nombre no puede quedar vacío." });
+              return;
+            }
+            item.label = val;
+            editingAsistenteCfgKey = null;
+            persistAppState();
+            renderAsistentesConfigList();
+            renderAttendanceDistribution();
+          };
+          const cancel = () => {
+            editingAsistenteCfgKey = null;
+            renderAsistentesConfigList();
+          };
+          inp.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") { ev.preventDefault(); commit(); }
+            else if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+          });
+          const saveB = document.createElement("button");
+          saveB.type = "button";
+          saveB.className = "icon-btn icon-btn-sm check-btn";
+          saveB.title = "Guardar";
+          saveB.appendChild(createSvgIcon("check"));
+          saveB.addEventListener("click", commit);
+          const cancelB = document.createElement("button");
+          cancelB.type = "button";
+          cancelB.className = "icon-btn icon-btn-sm close-btn";
+          cancelB.title = "Cancelar";
+          cancelB.appendChild(createSvgIcon("close"));
+          cancelB.addEventListener("click", cancel);
+          li.appendChild(inp);
+          li.appendChild(saveB);
+          li.appendChild(cancelB);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          const span = document.createElement("span");
+          span.style.flex = "1 1 auto";
+          span.style.minWidth = "0";
+          span.style.fontWeight = "500";
+          span.textContent = item.label;
+          const editB = document.createElement("button");
+          editB.type = "button";
+          editB.className = "icon-btn icon-btn-sm edit-btn";
+          editB.title = "Editar nombre";
+          editB.appendChild(createSvgIcon("edit"));
+          editB.addEventListener("click", () => {
+            editingAsistenteCfgKey = key;
+            renderAsistentesConfigList();
+          });
+          const visB = document.createElement("button");
+          visB.type = "button";
+          visB.className = "icon-btn icon-btn-sm";
+          visB.title = item.visible === false ? "Mostrar sección" : "Ocultar sección";
+          visB.setAttribute("aria-label", item.visible === false ? "Mostrar sección" : "Ocultar sección");
+          visB.innerHTML = item.visible === false
+            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+          visB.addEventListener("click", () => {
+            item.visible = item.visible === false;
+            persistAppState();
+            renderAsistentesConfigList();
+            renderAttendanceDistribution();
+          });
+          li.appendChild(span);
+          li.appendChild(editB);
+          li.appendChild(visB);
+        }
+        asistentesConfigListEl.appendChild(li);
+      });
+    };
+    renderAsistentesConfigList();
+
     renderAttendanceDistribution();
     renderTrazadosAnteriores();
     renderHistoryList();

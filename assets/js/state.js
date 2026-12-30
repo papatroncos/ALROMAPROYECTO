@@ -98,6 +98,15 @@ export function createDefaultInformesActividades() {
   ];
 }
 
+export function createDefaultAttendanceSettings() {
+  return {
+    aa: { label: "En la Col∴ de AA∴:", visible: true },
+    cc: { label: "En la Col∴ de CC∴:", visible: true },
+    mm: { label: "En la Col∴ de MM∴:", visible: true },
+    oriente: { label: "En el Or∴:", visible: true },
+  };
+}
+
 export function createInitialState() {
   return {
     tenida: createDefaultTenida(),
@@ -131,6 +140,7 @@ export function createInitialState() {
     informesGrados: createDefaultInformesGrados(),
     informesActividades: createDefaultInformesActividades(),
     defaultTenidaData: { tipo: "", gradoTrabajo: "" },
+    attendanceSettings: createDefaultAttendanceSettings(),
   };
 }
 
@@ -240,6 +250,10 @@ export function replaceState(nextState) {
           gradoTrabajo: typeof nextState.defaultTenidaData.gradoTrabajo === "string" ? nextState.defaultTenidaData.gradoTrabajo : "",
         }
       : { tipo: "", gradoTrabajo: "" };
+  state.attendanceSettings =
+    nextState.attendanceSettings && typeof nextState.attendanceSettings === "object"
+      ? { ...createDefaultAttendanceSettings(), ...nextState.attendanceSettings }
+      : createDefaultAttendanceSettings();
 }
 
 export function createId() {
