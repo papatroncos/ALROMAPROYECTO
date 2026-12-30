@@ -8896,6 +8896,13 @@ export function createUIController(dom) {
       const [y, m, d] = iso.split("-");
       return `${d}/${m}/${y}`;
     };
+    const isValidIsoDate4 = (iso) => {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+      const [y, m, d] = iso.split("-").map(Number);
+      if (y < 1000 || y > 9999 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+    };
 
     const ensureInformesPedidos = () => {
       if (!state.tenida) return [];
@@ -9056,6 +9063,7 @@ export function createUIController(dom) {
           lPo.appendChild(rPo); lPo.appendChild(document.createTextNode("Se posterga hasta el:"));
           const fIn = document.createElement("input");
           fIn.type = "date"; fIn.className = "combo-input informes-fecha-input";
+          fIn.min = "1000-01-01"; fIn.max = "9999-12-31";
           fIn.value = item.estado === "posponer" ? (item.fechaPosposicion || "") : "";
           fIn.hidden = !rPo.checked;
           const syncEditF = () => { fIn.hidden = !rPo.checked; if (!rPo.checked) fIn.value = ""; };
@@ -9074,8 +9082,8 @@ export function createUIController(dom) {
             if (!pid) { openAlertDialog({ title: "Pedido incompleto", message: "Selecciona un miembro." }); return; }
             const nextEstado = rAc.checked ? "aceptado" : rPo.checked ? "posponer" : "";
             const nextFecha = nextEstado === "posponer" ? String(fIn.value || "").trim() : "";
-            if (nextEstado === "posponer" && !nextFecha) {
-              openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
+            if (nextEstado === "posponer" && !isValidIsoDate4(nextFecha)) {
+              openAlertDialog({ title: "Fecha inválida", message: "Ingresa una fecha válida con año de exactamente 4 dígitos." });
               return;
             }
             if (isInforme) {
@@ -9111,6 +9119,7 @@ export function createUIController(dom) {
             }
             editingInformeId = null;
             isCurrentTenidaDirty = true;
+            if (typeof window.__syncOrdenDelDia === "function") window.__syncOrdenDelDia();
             persistAppState();
             renderInformesList();
           });
@@ -9222,6 +9231,7 @@ export function createUIController(dom) {
                 state.tenida.informesPedidos = ensureInformesPedidos().filter((x) => x.id !== item.id);
                 if (editingInformeId === item.id) editingInformeId = null;
                 isCurrentTenidaDirty = true;
+                if (typeof window.__syncOrdenDelDia === "function") window.__syncOrdenDelDia();
                 persistAppState();
                 renderInformesList();
                 syncInformesSilencioUI();
@@ -9314,8 +9324,8 @@ export function createUIController(dom) {
             : "";
         const fechaPosposicion =
           estado === "posponer" ? String(informesFechaPosposicion?.value || "").trim() : "";
-        if (estado === "posponer" && !fechaPosposicion) {
-          openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
+        if (estado === "posponer" && !isValidIsoDate4(fechaPosposicion)) {
+          openAlertDialog({ title: "Fecha inválida", message: "Ingresa una fecha válida con año de exactamente 4 dígitos." });
           return;
         }
         const pObj = (state.registered || []).find((p) => p && p.id === personaId);
@@ -9746,8 +9756,8 @@ export function createUIController(dom) {
         if (!tema) { openAlertDialog({ title: "Pedido incompleto", message: "Escribe el tema." }); return; }
         const estado = temaEstadoAceptado?.checked ? "aceptado" : temaEstadoPosponer?.checked ? "posponer" : "";
         const fechaPosposicion = estado === "posponer" ? String(temaFechaPosposicion?.value || "").trim() : "";
-        if (estado === "posponer" && !fechaPosposicion) {
-          openAlertDialog({ title: "Fecha requerida", message: "Selecciona la fecha de posposición." });
+        if (estado === "posponer" && !isValidIsoDate4(fechaPosposicion)) {
+          openAlertDialog({ title: "Fecha inválida", message: "Ingresa una fecha válida con año de exactamente 4 dígitos." });
           return;
         }
         const pObj = (state.registered || []).find((p) => p && p.id === personaId);

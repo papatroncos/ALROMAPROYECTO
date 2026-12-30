@@ -3632,3 +3632,39 @@ body {
     max-width: none;
   }
 }
+
+/* Responsive intermedio y móvil para ORDEN DEL DÍA (evita desbordamiento en 768px y 440px) */
+#orden-dia-manual-panel,
+#orden-dia-manual-panel .informes-grado-row,
+#orden-dia-manual-contenido {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+#orden-dia-manual-panel .informes-grado-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+  #orden-dia-manual-panel .informes-grado-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #orden-dia-persona-wrapper,
+  #orden-dia-manual-persona,
+  #orden-dia-manual-grado,
+  #orden-dia-manual-actividad,
+  #orden-dia-manual-tema {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  #orden-dia-manual-panel .informe-form-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}
