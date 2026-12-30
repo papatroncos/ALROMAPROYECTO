@@ -578,8 +578,13 @@ export function loadState() {
         }));
     }
 
+    const DEFAULT_INFORMES_TYPES = [
+      { id: "pasar-grado-superior", name: "Pasar a grado superior" },
+      { id: "lectura-tema", name: "Lectura de un tema" },
+      { id: "informe", name: "Informe" },
+    ];
     if (Array.isArray(parsed.informesTypes) && parsed.informesTypes.length > 0) {
-      state.informesTypes = parsed.informesTypes
+      const cleaned = parsed.informesTypes
         .filter((item) => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
         .map((item, idx) => ({
           id:
@@ -588,6 +593,13 @@ export function loadState() {
               : `inftype-${idx}`,
           name: item.name.trim(),
         }));
+      const seenIds = new Set(cleaned.map((x) => x.id));
+      DEFAULT_INFORMES_TYPES.forEach((def) => {
+        if (!seenIds.has(def.id)) {
+          cleaned.push({ ...def });
+        }
+      });
+      state.informesTypes = cleaned;
     }
 
     if (Array.isArray(parsed.informesGrados) && parsed.informesGrados.length > 0) {
