@@ -10998,6 +10998,25 @@ export function createUIController(dom) {
 
     renderDatosInicioList();
 
+    // Desactivar autocompletado/autofill invasivo de Chrome en todos los combobox personalizados
+    document
+      .querySelectorAll('.combo-input, [role="combobox"], .combo-wrapper input[type="text"]')
+      .forEach((inp, idx) => {
+        if (inp.type === "date") return;
+        if (inp.dataset.autofillBlocked === "1") return;
+        inp.dataset.autofillBlocked = "1";
+        inp.setAttribute("autocomplete", "new-password");
+        inp.setAttribute("autocorrect", "off");
+        inp.setAttribute("autocapitalize", "off");
+        inp.setAttribute("spellcheck", "false");
+        inp.setAttribute("data-lpignore", "true");
+        inp.setAttribute("data-form-type", "other");
+        const currentName = (inp.getAttribute("name") || "").toLowerCase();
+        if (!currentName || /name|nombre|address|dir|email|card|cc|pay|tel|phone/.test(currentName)) {
+          inp.setAttribute("name", `alroma_combo_${inp.id || idx}`);
+        }
+      });
+
     if (proTemporeInput && document.activeElement !== proTemporeInput) {
       proTemporeInput.value = state.proTemporeText || "";
     }
