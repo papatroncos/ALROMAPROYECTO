@@ -10534,9 +10534,8 @@ export function createUIController(dom) {
             actions.className = "orden-dia-acuerdo-actions";
             const saveAc = document.createElement("button");
             saveAc.type = "button";
-            saveAc.className = "icon-btn icon-btn-sm check-btn";
-            saveAc.title = "Guardar acuerdo";
-            saveAc.appendChild(createSvgIcon("check"));
+            saveAc.className = "btn-save-plancha btn-save-plancha-labeled";
+            saveAc.textContent = "GUARDAR ACUERDO";
             saveAc.addEventListener("click", () => {
               item.acuerdo = normalizeInformeBullets(ta.value || "");
               editingAcuerdoId = null;
@@ -10546,9 +10545,8 @@ export function createUIController(dom) {
             });
             const cancelAc = document.createElement("button");
             cancelAc.type = "button";
-            cancelAc.className = "icon-btn icon-btn-sm close-btn";
-            cancelAc.title = "Cancelar";
-            cancelAc.appendChild(createSvgIcon("close"));
+            cancelAc.className = "btn-secondary btn-sm";
+            cancelAc.textContent = "CANCELAR";
             cancelAc.addEventListener("click", () => {
               editingAcuerdoId = null;
               renderOrdenDelDia();
